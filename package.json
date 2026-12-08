@@ -1,0 +1,9 @@
+{
+  "name": "cartagena-driver",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "data": "node scripts/fetch.mjs && node scripts/build.mjs && node scripts/extras.mjs && python -I scripts/catastro.py",
+    "test": "node --test tests/*.test.mjs"
+  }
+}

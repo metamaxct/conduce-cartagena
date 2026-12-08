@@ -1,0 +1,49 @@
+// Mando con la disposición estándar de la Gamepad API (Xbox, PlayStation y compatibles).
+const DEAD = 0.15;
+
+export function axis(value) {
+  const size = Math.abs(value);
+  return size < DEAD ? 0 : Math.sign(value) * Math.min(1, (size - DEAD) / (1 - DEAD));
+}
+
+const stronger = (a, b) => (Math.abs(b) > Math.abs(a) ? b : a);
+
+export function mergeInput(keyboard, pad) {
+  if (!pad) return keyboard;
+  return {
+    throttle: stronger(keyboard.throttle, pad.throttle),
+    steer: stronger(keyboard.steer, pad.steer),
+    handbrake: keyboard.handbrake || pad.handbrake,
+  };
+}
+
+// Gatillos para acelerar y frenar, stick izquierdo o cruceta para girar,
+// A freno de mano, Y cámara, B o Start recolocar.
+export function createPad({ onCamera, onReset, onStatus, source = () => navigator.getGamepads?.() ?? [] }) {
+  let previous = [];
+  let connected = false;
+  return {
+    read() {
+      const pads = [...source()].filter((p) => p && p.connected);
+      const pad = pads.find((p) => p.mapping === 'standard') ?? pads[0];
+      if (Boolean(pad) !== connected) {
+        connected = Boolean(pad);
+        previous = [];
+        onStatus(connected ? 'Mando conectado · RT acelera, LT frena, A freno de mano, Y cámara, B recoloca' : '');
+      }
+      if (!pad) return null;
+      const down = (i) => Boolean(pad.buttons[i]?.pressed);
+      const value = (i) => pad.buttons[i]?.value ?? 0;
+      const pressed = (i) => down(i) && !previous[i];
+      if (pressed(3)) onCamera();
+      if (pressed(1) || pressed(9)) onReset();
+      previous = pad.buttons.map((b) => b.pressed);
+      const cross = (down(14) ? 1 : 0) - (down(15) ? 1 : 0);
+      return {
+        throttle: value(7) - value(6),
+        steer: stronger(-axis(pad.axes[0] ?? 0), cross),
+        handbrake: down(0),
+      };
+    },
+  };
+}
