@@ -1,0 +1,63 @@
+[
+ {"building": 28, "name": "Gran Hotel", "features": [
+  {"type": "turret", "where": "corner", "side": "W", "width": 6, "height": 8, "colour": "#e6dcc6", "roof": "#b9ad94", "sign": "granhotel"},
+  {"type": "balustrade", "style": "crests", "width": 30, "height": 1.5, "colour": "#e6dcc6"}
+ ]},
+ {"building": 34, "name": "Palacio de Aguirre", "features": [
+  {"type": "dome", "where": "corner", "side": "S", "width": 5.5, "height": 7, "colour": "#e9dfc3", "roof": "#33384a"},
+  {"type": "mirador", "where": "corner", "side": "S", "width": 3, "height": 7, "colour": "#f2eee2"},
+  {"type": "balustrade", "style": "eaves", "width": 20, "height": 0.8, "colour": "#e9dfc3"}
+ ]},
+ {"building": 14, "name": "Aduanas", "features": [
+  {"type": "pediment", "style": "attic", "side": "NE", "width": 9, "height": 2.8, "colour": "#e9e7e0", "sign": "aduana"},
+  {"type": "balustrade", "style": "parapet", "width": 30, "height": 0.9, "colour": "#e9e7e0"}
+ ]},
+ {"building": 27, "name": "Casa Maestre", "features": [
+  {"type": "pediment", "style": "curve", "side": "SE", "width": 6, "height": 3.5, "colour": "#d8c39a"},
+  {"type": "balustrade", "style": "crests", "side": "SE", "width": 28, "height": 1.5, "colour": "#d8c39a"}
+ ]},
+ {"building": 226, "name": "Casa Cervantes", "features": [
+  {"type": "balustrade", "style": "crests", "side": "E", "width": 28, "height": 1.5, "colour": "#e8e6e0"}
+ ]},
+ {"building": 36, "name": "Casino de Cartagena", "features": [
+  {"type": "balustrade", "style": "crests", "side": "E", "width": 24, "height": 1.2, "colour": "#d9a03c"}
+ ]},
+ {"building": 29, "name": "Casa Pedreño", "features": [
+  {"type": "balustrade", "style": "stone", "width": 12, "height": 1.2, "colour": "#d6d0c2"}
+ ]},
+ {"building": 304, "name": "Casa Dorda", "features": [
+  {"type": "pediment", "style": "crest", "side": "NE", "width": 7, "height": 2.5, "colour": "#e3e1da"}
+ ]},
+ {"building": 894, "name": "Castillo de la Concepción", "features": [
+  {"type": "balustrade", "style": "steel", "side": "SW", "width": 11, "height": 0.8, "colour": "#7a3b2e"}
+ ]},
+ {"building": 900, "name": "Antiguo Hospital de Marina", "features": [
+  {"type": "tiled-roof", "where": "whole", "width": 137, "height": 3, "colour": "#cfb797", "roof": "#b0604a"}
+ ]},
+ {"building": 300, "name": "Antiguo colegio marista", "features": [
+  {"type": "tower", "style": "arcaded", "where": "corner", "side": "SW", "at": [-260.2, 63.9], "width": 5.5, "height": 5, "colour": "#efe3c2", "roof": "#8c5a40"},
+  {"type": "spire", "where": "corner", "side": "SW", "at": [-260.2, 63.9], "width": 0.4, "height": 3, "colour": "#2b2b2b"},
+  {"type": "tower", "style": "arcaded", "where": "corner", "side": "NW", "at": [-266.1, 40], "width": 5.5, "height": 5, "colour": "#efe3c2", "roof": "#8c5a40"},
+  {"type": "spire", "where": "corner", "side": "NW", "at": [-266.1, 40], "width": 0.4, "height": 3, "colour": "#2b2b2b"}
+ ]},
+ {"building": 23, "name": "Palacio Pascual de Riquelme", "features": [
+  {"type": "pediment", "style": "baroque", "side": "SW", "width": 30, "height": 3, "colour": "#d98a6a", "trim": "#9a968c", "parts": [[0.11, 0.2, 0.85], [0.37, 0.13, 0.35], [0.57, 0.13, 0.35], [0.82, 0.34, 1]]}
+ ]},
+ {"building": 258, "name": "Antigua Lonja", "features": [
+  {"type": "pediment", "style": "segmental", "side": "S", "width": 14, "height": 4, "colour": "#e3c47e", "trim": "#9aa0a6"}
+ ]},
+ {"building": 30, "name": "Escuelas Graduadas", "features": [
+  {"type": "pediment", "style": "stepped", "side": "NE", "width": 10, "height": 5, "colour": "#b89a6c", "trim": "#c9c3b4", "sign": "escuelas"}
+ ]},
+ {"building": 319, "name": "Casa Spottorno", "features": [
+  {"type": "mirador", "where": "corner", "side": "W", "width": 3.5, "height": 8, "colour": "#f0ede6"},
+  {"type": "balustrade", "style": "iron", "width": 30, "height": 1, "colour": "#4a4a4a"}
+ ]},
+ {"building": 401, "name": "Casa de Fabián Méndez", "features": [
+  {"type": "mirador", "style": "round", "where": "corner", "at": [-508.3, -559.3], "width": 6, "height": 11, "colour": "#f2f1ea"},
+  {"type": "cupola", "where": "corner", "at": [-508.3, -559.3], "width": 2.5, "height": 2, "colour": "#f2f1ea", "roof": "#b9b9b4"}
+ ]},
+ {"building": 12, "name": "Antiguo Club de Regatas", "features": [
+  {"type": "balustrade", "style": "parapet", "width": 20, "height": 1, "colour": "#f0eee6"}
+ ]}
+]

@@ -1,0 +1,141 @@
+// Los vehículos que se pueden conducir: cómo se mueven, cuánto ocupan y cómo se ven.
+// Formas propias y aproximadas, sin logotipos. Todos miran hacia +z con las ruedas en y = 0.
+import * as THREE from '../vendor/three.module.js';
+import { CAR } from './world.js';
+
+export const VEHICLES = {
+  coche: { name: 'Coche', ...CAR },
+  tuktuk: { name: 'Tuk-tuk', top: 12.5, reverse: 4, accel: 4.5, back: 3, brake: 14, turn: 2.3, grip: 8, half: [0.75, 1.45], camera: [7.5, 3.6], lean: 0 },
+  vespa: { name: 'Vespa', top: 24, reverse: 2, accel: 8, back: 2, brake: 18, turn: 2.4, grip: 11, half: [0.4, 0.95], camera: [5.5, 2.8], lean: 0.04 },
+  tesla: { name: 'Tesla', top: 50, reverse: 9, accel: 17, back: 7, brake: 28, turn: 1.9, grip: 11, half: [1, 2.35], camera: [9.5, 4], lean: 0 },
+};
+
+const paint = (color, extra) => new THREE.MeshLambertMaterial({ color, ...extra });
+
+function kit() {
+  const group = new THREE.Group();
+  const add = (geometry, color, x = 0, y = 0, z = 0) => {
+    const mesh = new THREE.Mesh(geometry, paint(color));
+    mesh.position.set(x, y, z);
+    group.add(mesh);
+    return mesh;
+  };
+  return {
+    group,
+    add,
+    box: (w, h, d, color, x, y, z) => add(new THREE.BoxGeometry(w, h, d), color, x, y, z),
+    ball: (r, color, x, y, z, sx = 1, sy = 1, sz = 1) => add(new THREE.SphereGeometry(r, 16, 12).scale(sx, sy, sz), color, x, y, z),
+    // Barra entre dos puntos.
+    rod(from, to, r, color) {
+      const a = new THREE.Vector3(...from);
+      const b = new THREE.Vector3(...to);
+      const mesh = add(new THREE.CylinderGeometry(r, r, a.distanceTo(b), 8), color);
+      mesh.position.copy(a).lerp(b, 0.5);
+      mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.sub(a).normalize());
+    },
+    wheel(r, width, x, z) {
+      add(new THREE.CylinderGeometry(r, r, width, 20).rotateZ(Math.PI / 2), '#17181a', x, r, z);
+      add(new THREE.CylinderGeometry(r * 0.58, r * 0.58, width + 0.02, 14).rotateZ(Math.PI / 2), '#b8bec4', x, r, z);
+    },
+    // Perfil lateral [z, y] extruido a lo ancho.
+    side(points, width, color, round = 0.08) {
+      const shape = new THREE.Shape(points.map(([z, y]) => new THREE.Vector2(z, y)));
+      const geometry = new THREE.ExtrudeGeometry(shape, { depth: width - round * 2, bevelThickness: round, bevelSize: round, bevelOffset: -round, bevelSegments: 2 });
+      geometry.translate(0, 0, -(width - round * 2) / 2).rotateY(-Math.PI / 2);
+      return add(geometry, color);
+    },
+  };
+}
+
+function coche() {
+  const { group, box, wheel } = kit();
+  box(1.9, 0.55, 4.2, '#c8232c', 0, 0.72, 0);
+  box(1.65, 0.55, 2.0, '#2b3844', 0, 1.25, -0.25);
+  box(1.7, 0.12, 1.7, '#c8232c', 0, 1.56, -0.3);
+  for (const x of [-0.65, 0.65]) {
+    box(0.4, 0.18, 0.08, '#fff4c2', x, 0.8, 2.11);
+    box(0.4, 0.18, 0.08, '#ff3b30', x, 0.8, -2.11);
+  }
+  for (const x of [-0.95, 0.95]) for (const z of [-1.4, 1.4]) wheel(0.38, 0.32, x, z);
+  return group;
+}
+
+// Triciclo turístico: morro redondo, capota sobre cuatro barras, banco trasero y conductor.
+function tuktuk() {
+  const { group, box, ball, rod, wheel, side } = kit();
+  const body = '#1f8a5f';
+  const cream = '#f2e6c4';
+  side([[0.55, 0.45], [1.35, 0.5], [1.4, 0.95], [1.05, 1.35], [0.75, 1.35]], 1.0, body);
+  box(1.35, 0.18, 1.9, body, 0, 0.45, -0.35);
+  box(1.4, 0.75, 0.2, body, 0, 0.95, -1.28);
+  for (const s of [-0.68, 0.68]) box(0.12, 0.4, 1.1, body, s, 0.75, -0.75);
+  box(1.2, 0.18, 0.5, '#7a3b2a', 0, 0.85, -0.95);
+  box(1.2, 0.55, 0.14, '#7a3b2a', 0, 1.2, -1.15);
+  for (const s of [-0.62, 0.62]) {
+    rod([s, 0.5, -1.25], [s, 2.05, -1.2], 0.035, '#d5d9dd');
+    rod([s * 0.75, 1.3, 0.85], [s, 2.05, 0.65], 0.035, '#d5d9dd');
+  }
+  side([[-1.4, 2.0], [0.85, 2.0], [0.75, 2.14], [-0.4, 2.22], [-1.35, 2.12]], 1.45, cream);
+  box(1.1, 0.5, 0.04, '#9fc3cf', 0, 1.62, 0.86).rotation.x = -0.35;
+  ball(0.1, '#fff4c2', 0, 0.95, 1.4);
+  for (const s of [-0.55, 0.55]) box(0.2, 0.14, 0.06, '#ff3b30', s, 0.75, -1.4);
+  rod([-0.32, 1.28, 0.62], [0.32, 1.28, 0.62], 0.025, '#2c3033');
+  // Conductor.
+  box(0.3, 0.12, 0.32, '#2c3033', 0, 0.88, 0.05);
+  box(0.4, 0.6, 0.26, '#3b6ea5', 0, 1.25, 0.1);
+  ball(0.16, '#d9a77c', 0, 1.74, 0.12);
+  for (const s of [-0.2, 0.2]) rod([s, 1.45, 0.15], [s, 1.28, 0.6], 0.05, '#3b6ea5');
+  wheel(0.3, 0.16, 0, 1.2);
+  for (const s of [-0.66, 0.66]) wheel(0.32, 0.18, s, -0.85);
+  return group;
+}
+
+// Escúter clásico: escudo delantero, plataforma, culo redondeado y piloto con casco.
+function vespa() {
+  const { group, box, ball, rod, wheel, side } = kit();
+  const body = '#7fcfc0';
+  ball(0.34, body, 0, 0.6, -0.5, 0.75, 0.82, 1.45);
+  box(0.36, 0.07, 0.75, body, 0, 0.36, 0.2);
+  side([[0.5, 0.36], [0.68, 0.36], [0.78, 1.0], [0.62, 1.02]], 0.46, body, 0.1);
+  ball(0.18, body, 0, 0.55, 0.72, 0.8, 0.7, 1.35);
+  rod([0, 0.35, 0.74], [0, 1.1, 0.64], 0.045, '#b8bec4');
+  rod([-0.33, 1.13, 0.63], [0.33, 1.13, 0.63], 0.025, '#2c3033');
+  ball(0.1, body, 0, 1.12, 0.66, 1.2, 1, 1);
+  ball(0.065, '#fff4c2', 0, 1.12, 0.76);
+  side([[-0.75, 0.84], [0.0, 0.84], [0.05, 0.93], [-0.72, 0.97]], 0.3, '#6b3d28', 0.05);
+  ball(0.05, '#ff3b30', 0, 0.62, -1.0);
+  // Piloto.
+  for (const s of [-0.12, 0.12]) {
+    rod([s, 0.98, -0.3], [s * 1.3, 0.95, 0.18], 0.085, '#34405a');
+    rod([s * 1.3, 0.95, 0.18], [s * 1.3, 0.42, 0.34], 0.07, '#34405a');
+  }
+  rod([0, 0.98, -0.3], [0, 1.52, -0.16], 0.17, '#d9663b');
+  for (const s of [-0.2, 0.2]) rod([s, 1.45, -0.15], [s * 1.5, 1.14, 0.58], 0.055, '#d9663b');
+  ball(0.17, '#f1f1f1', 0, 1.7, -0.11);
+  box(0.24, 0.08, 0.06, '#2b3844', 0, 1.7, 0.05);
+  for (const z of [-0.68, 0.74]) wheel(0.25, 0.12, 0, z);
+  return group;
+}
+
+// Berlina eléctrica: perfil bajo y continuo, techo de cristal y piloto trasero corrido.
+function tesla() {
+  const { group, box, wheel, side } = kit();
+  const white = '#e9ecef';
+  side([[-2.35, 0.42], [2.2, 0.36], [2.38, 0.62], [2.05, 0.84], [1.1, 0.99], [-1.55, 1.06], [-2.3, 0.98], [-2.4, 0.7]], 1.95, white, 0.16);
+  side([[-1.75, 1.0], [-0.85, 1.43], [0.0, 1.5], [0.55, 1.42], [1.35, 0.96]], 1.66, '#1b232b', 0.14);
+  side([[-0.8, 1.44], [0.0, 1.51], [0.35, 1.47], [0.35, 1.5], [0.0, 1.55], [-0.8, 1.48]], 1.4, white, 0.02);
+  box(1.75, 0.07, 0.05, '#ff2d20', 0, 0.9, -2.4);
+  for (const x of [-0.68, 0.68]) box(0.42, 0.08, 0.1, '#eaf6ff', x, 0.72, 2.28);
+  for (const x of [-1.03, 1.03]) box(0.18, 0.12, 0.24, white, x, 1.08, 0.95);
+  box(1.9, 0.16, 4.1, '#20262c', 0, 0.36, 0);
+  for (const x of [-0.92, 0.92]) for (const z of [-1.5, 1.48]) wheel(0.39, 0.28, x, z);
+  return group;
+}
+
+const MODELS = { coche, tuktuk, vespa, tesla };
+
+export function vehicleModel(id) {
+  const model = MODELS[id]();
+  model.rotation.order = 'YXZ';
+  return model;
+}

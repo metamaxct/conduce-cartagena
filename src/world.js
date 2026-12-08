@@ -136,20 +136,23 @@ export function createWorld(data) {
   return { data, heightAt, buildingAt, onRoad, blockedAt, nearestRoad, addObstacle };
 }
 
-const CAR_POINTS = [[0.85, 2], [-0.85, 2], [0.85, -2], [-0.85, -2], [0, 2.1], [0, -2.1], [0.9, 0], [-0.9, 0]];
+// El coche de serie. Los demás vehículos (vehicles.js) cambian estas cifras.
+// Velocidades en m/s, medio ancho y medio largo en m, cámara [detrás, encima].
+export const CAR = { top: 33, reverse: 9, accel: 11, back: 6, brake: 22, turn: 1.9, grip: 9, half: [0.9, 2.1], camera: [9, 4.2], lean: 0 };
 
-export function carBlocked(world, x, z, heading) {
+export function carBlocked(world, x, z, heading, [w, l] = CAR.half) {
   const s = Math.sin(heading);
   const c = Math.cos(heading);
-  for (const [side, front] of CAR_POINTS) {
+  const points = [[w - 0.05, l - 0.1], [0.05 - w, l - 0.1], [w - 0.05, 0.1 - l], [0.05 - w, 0.1 - l], [0, l], [0, -l], [w, 0], [-w, 0]];
+  for (const [side, front] of points) {
     const reason = world.blockedAt(x + front * s + side * c, z + front * c - side * s);
     if (reason) return reason;
   }
   return null;
 }
 
-export function createCar(start) {
-  return { x: start.x, z: start.z, heading: start.heading, vx: 0, vz: 0, speed: 0, hit: null };
+export function createCar(start, spec = CAR) {
+  return { x: start.x, z: start.z, heading: start.heading, vx: 0, vz: 0, speed: 0, hit: null, spec, turning: 0 };
 }
 
 // input: { throttle: -1..1, steer: -1..1 (positivo a la izquierda), handbrake }
@@ -160,19 +163,21 @@ export function stepCar(world, car, input, dt) {
   let side = car.vx * fz - car.vz * fx;
 
   const braking = input.throttle !== 0 && Math.sign(input.throttle) !== Math.sign(forward) && Math.abs(forward) > 0.5;
-  const power = braking ? 22 : input.throttle > 0 ? 11 : 6;
+  const spec = car.spec ?? CAR;
+  const power = braking ? spec.brake : input.throttle > 0 ? spec.accel : spec.back;
   forward += input.throttle * power * dt;
   forward -= forward * (input.handbrake ? 0.9 : 0.18) * dt;
   if (!input.throttle) forward -= Math.sign(forward) * Math.min(Math.abs(forward), 1.5 * dt);
   // La pendiente frena cuesta arriba y empuja cuesta abajo.
   const slope = (world.heightAt(car.x + fx * 2, car.z + fz * 2) - world.heightAt(car.x - fx * 2, car.z - fz * 2)) / 4;
   if (input.throttle || Math.abs(forward) > 0.5) forward -= Math.max(-0.3, Math.min(0.3, slope)) * 6 * dt;
-  forward = Math.max(-9, Math.min(33, forward));
-  side *= Math.exp(-(input.handbrake ? 1.6 : 9) * dt);
+  forward = Math.max(-spec.reverse, Math.min(spec.top, forward));
+  side *= Math.exp(-(input.handbrake ? 1.6 : spec.grip) * dt);
 
   const grip = Math.min(1, Math.abs(forward) / 6);
-  const turn = input.steer * grip * Math.sign(forward) * (input.handbrake ? 2.6 : 1.9) / (1 + Math.abs(forward) / 45);
+  const turn = input.steer * grip * Math.sign(forward) * spec.turn * (input.handbrake ? 1.37 : 1) / (1 + Math.abs(forward) / 45);
   const heading = car.heading + turn * dt;
+  car.turning = turn;
 
   // La velocidad se conserva en los ejes del coche anterior; al girar, parte pasa a lateral.
   car.vx = fx * forward + fz * side;
@@ -181,7 +186,8 @@ export function stepCar(world, car, input, dt) {
   car.hit = null;
   const nx = car.x + car.vx * dt;
   const nz = car.z + car.vz * dt;
-  const reason = carBlocked(world, nx, nz, heading);
+  const blocked = (x, z, angle) => carBlocked(world, x, z, angle, spec.half);
+  const reason = blocked(nx, nz, heading);
   if (!reason) {
     car.x = nx;
     car.z = nz;
@@ -189,11 +195,11 @@ export function stepCar(world, car, input, dt) {
   } else {
     car.hit = reason;
     // Intenta deslizar a lo largo del obstáculo antes de parar en seco.
-    if (!carBlocked(world, nx, car.z, car.heading)) {
+    if (!blocked(nx, car.z, car.heading)) {
       car.x = nx;
       car.vz = 0;
       car.vx *= 0.9;
-    } else if (!carBlocked(world, car.x, nz, car.heading)) {
+    } else if (!blocked(car.x, nz, car.heading)) {
       car.z = nz;
       car.vx = 0;
       car.vz *= 0.9;
@@ -201,7 +207,7 @@ export function stepCar(world, car, input, dt) {
       car.vx *= -0.2;
       car.vz *= -0.2;
     }
-    if (!carBlocked(world, car.x, car.z, heading)) car.heading = heading;
+    if (!blocked(car.x, car.z, heading)) car.heading = heading;
   }
   car.speed = car.vx * Math.sin(car.heading) + car.vz * Math.cos(car.heading);
   return car;
@@ -212,9 +218,9 @@ export function resetCar(world, car) {
   const near = world.nearestRoad(car.x, car.z, 12);
   if (!near) return car;
   for (const angle of [near.angle, near.angle + Math.PI]) {
-    if (!carBlocked(world, near.x, near.z, angle)) {
+    if (!carBlocked(world, near.x, near.z, angle, car.spec?.half)) {
       return Object.assign(car, { x: near.x, z: near.z, heading: angle, vx: 0, vz: 0, speed: 0 });
     }
   }
-  return Object.assign(car, createCar(world.data.start));
+  return Object.assign(car, createCar(world.data.start, car.spec));
 }

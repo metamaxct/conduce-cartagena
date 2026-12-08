@@ -3,8 +3,10 @@
 | Qué | Fuente | Licencia |
 | --- | --- | --- |
 | Calles, edificios, costa, parques y lugares (`data/cartagena.json`) | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), vía Overpass | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) |
+| Árboles, fuentes y contorno del Teatro Romano (`data/extras.json`) | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), vía Overpass | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) |
 | Relieve (`data/cartagena.json`, `terrain`) | MDT05 © [Instituto Geográfico Nacional](https://www.ign.es) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Alturas por plantas (`data/heights.json`) | Dirección General del Catastro, [INSPIRE Buildings](https://www.catastro.hacienda.gob.es) | Datos abiertos con reconocimiento de la fuente |
+| Murallas, recinto militar y monumentos (data/detail.json) | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), vía Overpass | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) |
 | Motor gráfico (`vendor/three.module.js`, r170) | [Three.js](https://threejs.org) | MIT (`vendor/three-LICENSE.txt`) |
 
 El código del juego, el coche, las fachadas dibujadas y los modelos dibujados por código (Teatro
@@ -21,9 +23,12 @@ Descargados de Sketchfab en GLB con texturas de 1k. El juego solo los escala y l
 | [EL ZULO_PATRIMONIO](https://sketchfab.com/3d-models/el-zulo-patrimonio-b7d5f024ab564da6b705a264c69b0bb7) | [nena124p](https://sketchfab.com/nena124p) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [Marinero de reemplazo](https://sketchfab.com/3d-models/marinero-de-reemplazo-2c0a9bedf6954d8187228072954c0d1e) | [jjconesam](https://sketchfab.com/jjconesam) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [submarine_Peral](https://sketchfab.com/3d-models/submarine-peral-92da15a7c72441f99bf2170119e5cd75) | [elenikap](https://sketchfab.com/elenikap) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| [Carmen Conde (Estatua)](https://sketchfab.com/3d-models/carmen-conde-estatua-67e288f264c444b393e2105ef4494a0a) | [JonyCasMan](https://sketchfab.com/JonyCasMan) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| [Escultura de Antonio Álvarez Alonso](https://sketchfab.com/3d-models/escultura-de-antonio-alvarez-alonso-7becc04bbf3743619495138534e4070b) | [ashleymnrq](https://sketchfab.com/ashleymnrq) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 
-La atribución se ve siempre en pantalla. Si se publica el juego, `data/cartagena.json`
-es una base de datos derivada de OSM y debe ofrecerse bajo ODbL.
+La atribución se ve siempre en pantalla. `data/cartagena.json`, `data/extras.json` y
+`data/detail.json` son bases de datos derivadas de OpenStreetMap y se ofrecen bajo
+[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
 
 ## Fotografías de las fachadas (`assets/facades/`)
 
@@ -93,3 +98,68 @@ la misma licencia que su original (en las CC BY-SA es obligatorio).
 - Monumento a los Héroes de Cavite: [Monument of the heroes of Santiago de Cuba and Cavite - Cartagena in Spain 2016 (cropped).jpg](https://commons.wikimedia.org/wiki/File:Monument_of_the_heroes_of_Santiago_de_Cuba_and_Cavite_-_Cartagena_in_Spain_2016_(cropped).jpg), Øyvind Holmstad, CC BY-SA 4.0
 - El Zulo (memorial to victims of terrorism): [El Zulo.jpg](https://commons.wikimedia.org/wiki/File:El_Zulo.jpg), Enrique Freire, CC BY 2.0
 - Maqueta Submarino Peral (outdoor replica per OSM): [Peral Submarine Cartagena,ES 2007.jpg](https://commons.wikimedia.org/wiki/File:Peral_Submarine_Cartagena,ES_2007.jpg), Marcin Floryan, CC BY 2.5
+
+## Fotografías de referencia del Arsenal y de los remates del centro
+
+De Wikimedia Commons. Solo se miraron para modelar; no van incluidas en el juego.
+
+| Qué | Foto | Autor | Licencia |
+| --- | --- | --- | --- |
+| Puerta del Arsenal | [Arsenal Gate of Cartagena in Spain 2016 a.jpg](https://commons.wikimedia.org/wiki/File:Arsenal_Gate_of_Cartagena_in_Spain_2016_a.jpg) | Øyvind Holmstad | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| Puerta del Arsenal | [Arsenal Gate of Cartagena in Spain 2016 b.jpg](https://commons.wikimedia.org/wiki/File:Arsenal_Gate_of_Cartagena_in_Spain_2016_b.jpg) | Øyvind Holmstad | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| Puerta del Arsenal | [Arsenal Gate of Cartagena in Spain 2016 d.jpg](https://commons.wikimedia.org/wiki/File:Arsenal_Gate_of_Cartagena_in_Spain_2016_d.jpg) | Øyvind Holmstad | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| Puerta del Arsenal | [Arsenal Gate of Cartagena in Spain 2016 e.jpg](https://commons.wikimedia.org/wiki/File:Arsenal_Gate_of_Cartagena_in_Spain_2016_e.jpg) | Øyvind Holmstad | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| Puerta del Arsenal | [Entrada al Arsenal.JPG](https://commons.wikimedia.org/wiki/File:Entrada_al_Arsenal.JPG) | Murcianboy | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
+| Muralla de Carlos III | [Muralla de Carlos III (Muralla del Mar).JPG](https://commons.wikimedia.org/wiki/File:Muralla_de_Carlos_III_(Muralla_del_Mar).JPG) | Murcianboy | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
+| Muralla de Carlos III | [Cartagena - Muralla de Carlos III 2017-05-28.jpg](https://commons.wikimedia.org/wiki/File:Cartagena_-_Muralla_de_Carlos_III_2017-05-28.jpg) | Rafa Esteve | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| Muralla de Carlos III | [20211116.Cartagena, Spain.-097.jpg](https://commons.wikimedia.org/wiki/File:20211116.Cartagena,_Spain.-097.jpg) | Bybbisch94, Christian Gebhardt | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| Sentry box (bartizan) on Cartagena city wall | [Bartizan in Cartagena, Murcia, Spain, 2022 January.jpg](https://commons.wikimedia.org/wiki/File:Bartizan_in_Cartagena,_Murcia,_Spain,_2022_January.jpg) | Ximonic (Simo Räsänen) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| Sentry box, Castillo de Galeras | [Garita del Castillo de Galeras.jpg](https://commons.wikimedia.org/wiki/File:Garita_del_Castillo_de_Galeras.jpg) | Daniel-Tordo12 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| Arsenal from Castillo de la Concepcion | [Arsenal of Cartagena from Concepción Castle.jpg](https://commons.wikimedia.org/wiki/File:Arsenal_of_Cartagena_from_Concepci%C3%B3n_Castle.jpg) | John Hughes | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
+| Arsenal and port from Atalaya castle | [Vista del Arsenal y puerto de Cartagena desde el Castillo de Atalaya.jpg](https://commons.wikimedia.org/wiki/File:Vista_del_Arsenal_y_puerto_de_Cartagena_desde_el_Castillo_de_Atalaya.jpg) | DMzlC | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| Arsenal from Atalaya mount | [Arsenal from Atalaya Mount.jpg](https://commons.wikimedia.org/wiki/File:Arsenal_from_Atalaya_Mount.jpg) | P4K1T0 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| Military port | [Cartagenako portu militarra - panoramio.jpg](https://commons.wikimedia.org/wiki/File:Cartagenako_portu_militarra_-_panoramio.jpg) | Ugo Cuesta | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
+| Yellow store houses by the harbour | [Yellow store houses by harbor of Cartagena.jpg](https://commons.wikimedia.org/wiki/File:Yellow_store_houses_by_harbor_of_Cartagena.jpg) | Øyvind Holmstad | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| Bay of Cartagena (Arsenal) | [A bay of Cartagena.jpg](https://commons.wikimedia.org/wiki/File:A_bay_of_Cartagena.jpg) | Øyvind Holmstad | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| Cartagena port 2011 | [Cartagena, Spain, 15 Sept. 2011 - Flickr - PhillipC (1).jpg](https://commons.wikimedia.org/wiki/File:Cartagena,_Spain,_15_Sept._2011_-_Flickr_-_PhillipC_(1).jpg) | Phillip Capper | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
+| Shipyard | [Verftet i Cartagena.jpg](https://commons.wikimedia.org/wiki/File:Verftet_i_Cartagena.jpg) | Øyvind Holmstad | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| Commercial container terminal cranes (not the Arsenal) | [Shipping cranes of Cartagena a.jpg](https://commons.wikimedia.org/wiki/File:Shipping_cranes_of_Cartagena_a.jpg) | Øyvind Holmstad | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| Port quay | [CARTAGENA PUERTO PASEO - panoramio (12).jpg](https://commons.wikimedia.org/wiki/File:CARTAGENA_PUERTO_PASEO_-_panoramio_(12).jpg) | Concepcion AMAT ORTA… | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) |
+| Espalmador Grande submarine shelters | [Diques subterráneos del Espalmador Grande (20200525 084930).jpg](https://commons.wikimedia.org/wiki/File:Diques_subterr%C3%A1neos_del_Espalmador_Grande_(20200525_084930).jpg) | P4K1T0 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| Galerna-class (S-70) submarine | [Galerna Class Attack submarine 1,760 tonnes, Armada Española. (10087431764).jpg](https://commons.wikimedia.org/wiki/File:Galerna_Class_Attack_submarine_1,760_tonnes,_Armada_Espa%C3%B1ola._(10087431764).jpg) | Andrew Thomas from Shrewsbury, UK | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) |
+| Galerna-class (S-70) submarine | [Galerna Class Attack submarine 1,760 tonnes, Armada Española. (10105457425).jpg](https://commons.wikimedia.org/wiki/File:Galerna_Class_Attack_submarine_1,760_tonnes,_Armada_Espa%C3%B1ola._(10105457425).jpg) | Andrew Thomas from Shrewsbury, UK | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) |
+| Submarine in Cartagena 2016 | [Submarine boat black Cartagena a.jpg](https://commons.wikimedia.org/wiki/File:Submarine_boat_black_Cartagena_a.jpg) | Øyvind Holmstad | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| Isaac Peral (S-81) in Cartagena | [PXL 20231229 - Isaac Peral en el puerto de Cartagena.jpg](https://commons.wikimedia.org/wiki/File:PXL_20231229_-_Isaac_Peral_en_el_puerto_de_Cartagena.jpg) | Ismael Olea | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) |
+| Minehunter moored in Seville (not Cartagena, no submarine visible) | [Submarino Tramontana y barco Duero.jpg](https://commons.wikimedia.org/wiki/File:Submarino_Tramontana_y_barco_Duero.jpg) | CarlosVdeHabsburgo | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| Peral submarine of 1888 | [Submarino peral.JPG](https://commons.wikimedia.org/wiki/File:Submarino_peral.JPG) | MdeVicente | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) |
+| Minehunter Sella (M-32) | Sella (M-32) Segura class Minehunter 585 tonnes, Armada Española. (10105471965).jpg | Andrew Thomas from Shrewsbury, UK | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) |
+| Patrol ship Alboran (P-62) | Alborán (P-62) Patrol boat 1,918 tonnes, Armada Española. (10141390934).jpg | Andrew Thomas from Shrewsbury, UK | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) |
+| Patrol ship Meteoro (P-41) | [Meteoro P41.jpg](https://commons.wikimedia.org/wiki/File:Meteoro_P41.jpg) | Diego Quevedo Carmona, Cartagena, 19 de Septiembre de 2011 | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
+| Aerial view of a mole with two ships (hazy) | [Spanish Naval ships, Cartagena Harbour, Spain. (9976147536).jpg](https://commons.wikimedia.org/wiki/File:Spanish_Naval_ships,_Cartagena_Harbour,_Spain._(9976147536).jpg) | Andrew Thomas from Shrewsbury, UK | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) |
+| Navy ships in Cartagena | [Naval boats in Cartagena.jpg](https://commons.wikimedia.org/wiki/File:Naval_boats_in_Cartagena.jpg) | Øyvind Holmstad | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| Palacio Consistorial | [Cartagena City Hall, Murcia (Spain).jpg](https://commons.wikimedia.org/wiki/File:Cartagena_City_Hall,_Murcia_(Spain).jpg) | Enrique Freire | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
+| Palacio Consistorial dome | [City Hall of Cartagena 2016 - dome.jpg](https://commons.wikimedia.org/wiki/File:City_Hall_of_Cartagena_2016_-_dome.jpg) | Øyvind Holmstad | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| Palacio Consistorial | [Palacio Consistorial de Cartagena - Murcia 1.jpg](https://commons.wikimedia.org/wiki/File:Palacio_Consistorial_de_Cartagena_-_Murcia_1.jpg) | Manuel Ramallo | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
+| Gran Hotel | [Cartagena - Gran Hotel 2017-05-27.jpg](https://commons.wikimedia.org/wiki/File:Cartagena_-_Gran_Hotel_2017-05-27.jpg) | Rafa Esteve | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| Gran Hotel | [Gran Hotel Cartagena.jpg](https://commons.wikimedia.org/wiki/File:Gran_Hotel_Cartagena.jpg) | Pedro J Pacheco | [CC BY-SA 3.0 es](https://creativecommons.org/licenses/by-sa/3.0/es/deed.en) |
+| Casino (Palacio de Casa Tilly) | [Palacio del Marqués de Casa Tilly.jpg](https://commons.wikimedia.org/wiki/File:Palacio_del_Marqu%C3%A9s_de_Casa_Tilly.jpg) | Enrique Freire | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
+| Casa Cervantes | Cartagena (Main street). Cervantes house. 1897-1900. Victor Beltri, architect (30219856891).jpg | Josep Bracons from Barcelona, Catalonia | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) |
+| Casa Maestre | [Casa Maestre, Cartagena, España, 2022-07-16, DD 28-30 HDR.jpg](https://commons.wikimedia.org/wiki/File:Casa_Maestre,_Cartagena,_Espa%C3%B1a,_2022-07-16,_DD_28-30_HDR.jpg) | Diego Delso | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| Santa Maria de Gracia | [Cartagena - Iglesia de Santa María de Gracia 07.jpg](https://commons.wikimedia.org/wiki/File:Cartagena_-_Iglesia_de_Santa_Mar%C3%ADa_de_Gracia_07.jpg) | Zarateman | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) |
+| Santo Domingo church | [Iglesia de Santo Domingo (20260601 132748).jpg](https://commons.wikimedia.org/wiki/File:Iglesia_de_Santo_Domingo_(20260601_132748).jpg) | P4K1T0 | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) |
+| Basilica de la Caridad | [20211116.Cartagena, Spain.-094.jpg](https://commons.wikimedia.org/wiki/File:20211116.Cartagena,_Spain.-094.jpg) | Bybbisch94, Christian Gebhardt | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| Antiguo Hospital de Marina | [20211116.Cartagena, Spain.-038.jpg](https://commons.wikimedia.org/wiki/File:20211116.Cartagena,_Spain.-038.jpg) | Bybbisch94, Christian Gebhardt | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| Palacio de Aguirre | [Cartagena - Palacio de Aguirre 02 2017-05-28.jpg](https://commons.wikimedia.org/wiki/File:Cartagena_-_Palacio_de_Aguirre_02_2017-05-28.jpg) | Rafa Esteve | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| Edificio Torres, Calle Mayor | [Victor Beltri construction on Mayor Street in Cartagena in Spain in Jugend Style - h.jpg](https://commons.wikimedia.org/wiki/File:Victor_Beltri_construction_on_Mayor_Street_in_Cartagena_in_Spain_in_Jugend_Style_-_h.jpg) | Øyvind Holmstad | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| CIM (UPCT) | [CIM UPCT 2019 (2).jpg](https://commons.wikimedia.org/wiki/File:CIM_UPCT_2019_(2).jpg) | Comunicación UPCT | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| Iglesia de San Diego | [Church of San Diego Cartagena.jpg](https://commons.wikimedia.org/wiki/File:Church_of_San_Diego_Cartagena.jpg) | Alexandre López | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
+| Palacio de Capitania General | [Naval Hedquarter Palace in Cartagena in Spain b.jpg](https://commons.wikimedia.org/wiki/File:Naval_Hedquarter_Palace_in_Cartagena_in_Spain_b.jpg) | Øyvind Holmstad | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| Catedral de Santa Maria la Vieja ruins | [Cartagena 2022 - apse.jpg](https://commons.wikimedia.org/wiki/File:Cartagena_2022_-_apse.jpg) | Fernando | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| Castillo de la Concepcion (duplicate of raw/photos/791.jpg) | [Cartagena - Castillo de la Concepción 01 2017-05-27.jpg](https://commons.wikimedia.org/wiki/File:Cartagena_-_Castillo_de_la_Concepci%C3%B3n_01_2017-05-27.jpg) | Rafa Esteve | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| Casa Zapata | [Zapeta House in Cartagena in Spain - Holmstad 2016.jpg](https://commons.wikimedia.org/wiki/File:Zapeta_House_in_Cartagena_in_Spain_-_Holmstad_2016.jpg) | Øyvind Holmstad | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| Casa Barthe (duplicate of raw/photos/415.jpg) | [Casa Barthe1.jpg](https://commons.wikimedia.org/wiki/File:Casa_Barthe1.jpg) | Øyvind Holmstad | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) |
+| Submarine Mistral (S-73) in refit, out of the water | [Mistral gran carena.JPG](https://commons.wikimedia.org/wiki/File:Mistral_gran_carena.JPG) | Outisnn | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
+| Museum scale model of the 18th-century Arsenal | [Cartagena y su Arsenal durante el siglo XVIII (20221102 122311).jpg](https://commons.wikimedia.org/wiki/File:Cartagena_y_su_Arsenal_durante_el_siglo_XVIII_(20221102_122311).jpg) | P4K1T0 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| Palacio Consistorial from the port side | [20211116.Cartagena, Spain.-015.jpg](https://commons.wikimedia.org/wiki/File:20211116.Cartagena,_Spain.-015.jpg) | Bybbisch94, Christian Gebhardt | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| Escuelas Graduadas | [Escuelas Graduadas de Cartagena (20241026 115240).jpg](https://commons.wikimedia.org/wiki/File:Escuelas_Graduadas_de_Cartagena_(20241026_115240).jpg) | P4K1T0 | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) |
+| Container terminal and fishing port seen from the east fortification (no old-town landmarks) | [View of Cartagena from the fortification East of the city - 2016 e.jpg](https://commons.wikimedia.org/wiki/File:View_of_Cartagena_from_the_fortification_East_of_the_city_-_2016_e.jpg) | Øyvind Holmstad | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |

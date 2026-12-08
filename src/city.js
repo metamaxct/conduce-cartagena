@@ -223,6 +223,8 @@ function buildingMeshes(world) {
   const roofs = collector();
   const balconies = [];
   world.data.buildings.forEach((building, n) => {
+    // Las naves del Arsenal las dibuja arsenal.js, sin tiendas ni balcones.
+    if (world.industrial?.has(n)) return;
     const { low, top } = buildingSpan(world, building);
     const base = low - 0.5;
     const split = Math.min(low + GROUND_FLOOR, top);
