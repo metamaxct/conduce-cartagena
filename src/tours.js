@@ -31,10 +31,10 @@ export const SIGHTS = [
   { id: 'museonaval', name: 'Museo Naval (submarino Peral original)', at: [-196.6, 241.9],
     fact: 'El submarino original de Isaac Peral, de 1888, se expone en la Sala Isaac Peral del Museo Naval.',
     source: 'https://es.wikipedia.org/wiki/Submarino_Peral' },
-  // La maqueta de la rotonda de Capitanes Ripoll (OpenStreetMap la llama «Maqueta Submarino Peral»).
-  { id: 'peral', name: 'Submarino Peral (monumento de la rotonda)', at: [629.7, -777],
-    fact: 'El Peral original estuvo al aire libre hasta 2012; hoy está en el Museo Naval.',
-    source: 'https://es.wikipedia.org/wiki/Submarino_Peral' },
+  // La réplica de la rotonda de Capitanes Ripoll (OpenStreetMap la llama «Maqueta Submarino Peral»); su centro es PERAL en src/peral.js.
+  { id: 'peral', name: 'Submarino Peral (monumento de la rotonda)', at: [630, -776.1],
+    fact: 'Esta réplica la construyeron alumnos del Instituto Politécnico de Cartagena y desde 2016 está en esta rotonda.',
+    source: 'https://www.upct.es/destacados/cdestacados.php?ubicacion=alumno&id_buscar=6565' },
   { id: 'arqua', name: 'Museo de Arqueología Subacuática', building: 'w226768566',
     fact: 'El museo ARQVA, dedicado a la arqueología bajo el agua, estrenó esta sede en 2008.',
     source: 'https://es.wikipedia.org/wiki/Museo_Nacional_de_Arqueolog%C3%ADa_Subacu%C3%A1tica' },

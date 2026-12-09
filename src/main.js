@@ -219,6 +219,14 @@ async function start() {
     if (document.hidden) sound.context?.suspend();
     else sound.context?.resume();
   });
+  // Interfaz oculta: solo la calle (y los créditos, que han de verse). Se recuerda entre visitas.
+  const setClean = (on) => {
+    document.body.classList.toggle('clean', on);
+    try { localStorage.setItem('interfaz', on ? 'oculta' : 'visible'); } catch { /* sin almacenamiento */ }
+  };
+  const toggleClean = () => setClean(!document.body.classList.contains('clean'));
+  try { if (localStorage.getItem('interfaz') === 'oculta') document.body.classList.add('clean'); } catch { /* sin almacenamiento */ }
+  document.getElementById('ui-toggle').addEventListener('click', (e) => { toggleClean(); e.currentTarget.blur(); });
   addEventListener('keydown', (event) => {
     if (event.code.startsWith('Arrow') || event.code === 'Space') event.preventDefault();
     keys.add(event.code);
@@ -226,6 +234,7 @@ async function start() {
     if (event.code === 'KeyC') farCamera = !farCamera;
     if (event.code === 'KeyM' && !event.repeat) toggleSound();
     if (event.code === 'KeyH' && !event.repeat) ring();
+    if (event.code === 'KeyO' && !event.repeat && !/^(INPUT|TEXTAREA)$/.test(event.target?.tagName)) toggleClean();
     const number = /^(?:Digit|Numpad)([1-9])$/.exec(event.code)?.[1];
     if (number) choose(Object.keys(VEHICLES)[number - 1]);
   });

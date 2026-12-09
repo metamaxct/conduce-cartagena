@@ -1,4 +1,4 @@
-# Cartagena Driver (prototipo)
+# Cartagena Ciudad (prototipo)
 
 Conducción libre por Cartagena, en el navegador, con datos reales: del Faro de Navidad y el de la
 Curra y Cala Cortina hasta el escudo del final de la Alameda de San Antón (unos 2,8 x 3,9 km).
@@ -24,6 +24,9 @@ R recoloca. Con mando: stick izquierdo o cruceta, RT sube y LT baja. En pantalla
 botones ⇧ y ⇩. Vuela entre 1,5 m sobre el suelo, el mar o la azotea y 150 m, a 18 m/s como máximo; no
 atraviesa edificios ni calzadas en alto, y sobrevuela el mar. La altitud se ve junto al velocímetro.
 Al volver a otro vehículo, este se posa donde cabe.
+
+O (o el botón del ojo, arriba) oculta la ayuda, el minimapa, el velocímetro y los botones de vehículo y deja solo la calle y
+los créditos; se recuerda entre visitas.
 
 N abre el mapa (arrastrar, zoom con rueda o pellizco): se busca un monumento, museo, parque o calle, o se
 toca un punto de una calle, y «Ir» calcula la ruta. Se pinta con flechas cian sobre la calzada, con una
@@ -51,12 +54,12 @@ pulsa una tecla o la pantalla: el mando solo no basta.
 ## Modelos 3D de terceros
 
 Los `.glb` van en `assets/models/` y se declaran en `assets/models/manifest.json`:
-`[{"id":"cavite|zulo|marinero|peral","file":"x.glb","title":"…","author":"…","licence":"CC BY 4.0","url":"https://…","turn":0}]`.
+`[{"id":"cavite|zulo|marinero|conde|alonso","file":"x.glb","title":"…","author":"…","licence":"CC BY 4.0","url":"https://…","turn":0}]`.
 El juego los escala, los apoya en el suelo y oculta la versión dibujada. `turn` los gira, en grados.
 
-Hoy hay seis, de Sketchfab y CC BY 4.0: Héroes de Cavite, El Zulo, el Marinero de reemplazo, el
-submarino Peral, Carmen Conde y el busto de Álvarez Alonso. El del submarino es el escaneado de una
-maqueta con peana, no del casco expuesto.
+Hoy hay cinco, de Sketchfab y CC BY 4.0: Héroes de Cavite, El Zulo, el Marinero de reemplazo, Carmen
+Conde y el busto de Álvarez Alonso. El submarino Peral de la rotonda ya no es un modelo de terceros: se
+dibuja en `src/peral.js`.
 
 ## Arsenal, murallas y monumentos
 
@@ -134,8 +137,10 @@ En el tuk-tuk, T (o el botón del panel) empieza los recorridos: recoge a los pa
 monumento antes de que acabe el tiempo (`src/tours.js`). `src/ambient.js` añade rumor de calle y, cerca
 del puerto, agua y gaviotas, generados por el navegador. Hay dos paradas del Peral: el Museo Naval (el
 original está dentro, en la Sala Isaac Peral) y el monumento de la rotonda de Capitanes Ripoll, donde está
-el submarino dibujado en 3D. Ese casco y su estanque copian la fuente donde estuvo el original (Paseo
-Alfonso XII, 2002-2012), no la réplica de la rotonda, que según reseñas es más pequeña.
+la réplica dibujada en 3D (`src/peral.js`): unos 10 m, gris claro, sobre cuatro pilares en un estanque
+rectangular, con las letras CARTAGENA en arco al este. No hay fotos libres de esa réplica: las medidas,
+el estanque, los surtidores, las letras (altura y tipografía) y los parterres salen de fotos de prensa del
+Ayuntamiento miradas sin descargar, de fotos del original de 2012 y de la ortofoto, y son aproximados.
 
 ## Mapa, destinos y ruta
 

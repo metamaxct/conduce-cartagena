@@ -1,6 +1,7 @@
 // Teatro Romano, fuentes y monumentos.
 import * as THREE from '../vendor/three.module.js';
 import { THEATRE, theatrePoint, theatreLevels, blockTheatre } from './theatre.js';
+import { buildPeral } from './peral.js';
 
 function builder() {
   const position = [];
@@ -196,45 +197,10 @@ function zulo(world) {
   return group;
 }
 
-// Submarino Peral en su estanque: casco ahusado azul grisáceo, escotilla, dos hélices
-// doradas, timones y cuatro apoyos. El casco mide unos 22 m.
-function peral(world) {
-  const group = new THREE.Group();
-  const x = 629.7;
-  const z = -777;
-  const road = world.nearestRoad(x, z, 4);
-  group.position.set(x, world.heightAt(x, z), z);
-  group.rotation.y = road?.angle ?? 0;
-  const hull = material('#6f8696');
-  const gold = material('#c9a13b');
-  const dark = material('#3d4347');
-  // El barco va en su propio grupo, separado del estanque.
-  const boat = Object.assign(new THREE.Group(), { name: 'hull' });
-  group.add(boat);
-  put(boat, new THREE.SphereGeometry(1, 24, 18), hull, 0, 2.5, 0).scale.set(1.43, 1.43, 11);
-  put(boat, new THREE.CylinderGeometry(0.55, 0.7, 0.7, 14), hull, 0, 4.05, 5);
-  for (const s of [-1, 1]) {
-    put(boat, new THREE.BoxGeometry(0.1, 1.3, 1), dark, 0, 2.5 + s * 1.2, -10.4);
-    for (let blade = 0; blade < 3; blade++) {
-      const b = put(boat, new THREE.BoxGeometry(0.22, 0.75, 0.06), gold, s * 1.25, 2.5, -9.9);
-      b.rotation.z = (blade * Math.PI * 2) / 3;
-      b.translateY(0.38);
-    }
-  }
-  for (const at of [-6, -2, 2, 6]) put(group, new THREE.BoxGeometry(1.7, 1.2, 0.7), dark, 0, 0.7, at);
-  put(group, new THREE.BoxGeometry(6, 0.25, 26), material('#4fa3c7'), 0, 0.12, 0);
-  for (const s of [-1, 1]) {
-    put(group, new THREE.BoxGeometry(0.4, 0.55, 26.4), material('#dcc7b4'), s * 3.2, 0.25, 0);
-    put(group, new THREE.BoxGeometry(6.8, 0.55, 0.4), material('#dcc7b4'), 0, 0.25, s * 13);
-  }
-  for (const at of [-9, -3, 3, 9]) world.addObstacle(x + Math.sin(group.rotation.y) * at, z + Math.cos(group.rotation.y) * at, 3.6);
-  return group;
-}
-
 export function buildMonuments(world) {
   blockTheatre(world);
   const group = new THREE.Group();
-  const named = Object.entries({ cavite, zulo, peral }).map(([name, make]) => Object.assign(make(world), { name }));
-  group.add(theatre(world), fountains(world), ...named);
+  const named = Object.entries({ cavite, zulo }).map(([name, make]) => Object.assign(make(world), { name }));
+  group.add(theatre(world), fountains(world), buildPeral(world), ...named);
   return group;
 }

@@ -1,5 +1,6 @@
 // Reparte árboles, palmeras y farolas. Solo calcula posiciones, sin gráficos.
 import { pointInRing, isDrivable, SEA_LIMIT, tunnelFrame } from './world.js';
+import { PERAL } from './peral.js';
 
 // Secuencia pseudoaleatoria fija: la ciudad es igual en cada carga.
 function sequence(seed) {
@@ -35,6 +36,8 @@ export function parkTrees(world, mapped = []) {
       for (let z = Math.min(...zs) + 3; z < Math.max(...zs); z += 9) {
         const px = x + (random() - 0.5) * 5;
         const pz = z + (random() - 0.5) * 5;
+        // La isleta de la rotonda del submarino lleva su propio jardín (src/peral.js): ahí no hay árboles.
+        if (Math.hypot(px - PERAL.x, pz - PERAL.z) < PERAL.rim) continue;
         if (!pointInRing(px, pz, area.p) || !isFree(world, px, pz) || !clearOfRoads(world, px, pz, 1.5) || near(mapped, px, pz, 8)) continue;
         out.push({ x: px, z: pz, scale: 0.75 + random() * 0.5, palm: random() < 0.2 });
       }

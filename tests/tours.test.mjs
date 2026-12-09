@@ -9,6 +9,7 @@ import { solidPlaces } from '../src/places.js';
 import { solidForts } from '../src/forts.js';
 import { solidCivic } from '../src/civic.js';
 import { buildMonuments } from '../src/monuments.js';
+import { PERAL } from '../src/peral.js';
 import { buildSeamarks } from '../src/seamarks.js';
 import { buildTunnels } from '../src/tunnels.js';
 import { buildDetails } from '../src/details.js';
@@ -51,7 +52,7 @@ test('todas las paradas existen, están en una calzada libre y cerca de su monum
 test('cada frase es corta y lleva su fuente', () => {
   for (const sight of SIGHTS) {
     assert.ok(sight.fact.length <= 110, sight.id);
-    assert.match(sight.source, /^https:\/\/(es\.wikipedia\.org|turismo\.cartagena\.es|puertodeculturas\.cartagena\.es)\//);
+    assert.match(sight.source, /^https:\/\/(es\.wikipedia\.org|turismo\.cartagena\.es|puertodeculturas\.cartagena\.es|www\.upct\.es)\//);
   }
 });
 
@@ -286,10 +287,8 @@ test('el Museo Naval y el submarino Peral de la rotonda son dos paradas, cada un
   // El nodo «Museo Naval» de OpenStreetMap, a unos 200 m de la Plaza de los Héroes de Cavite, ya en el CIM.
   assert.ok(Math.hypot(museum.centre[0] + 196.6, museum.centre[1] - 241.9) < 1);
   assert.ok(museum.away < 60, `museo a ${Math.round(museum.away)} m de la calzada`);
-  // Y el modelo 3D del submarino está en las mismas coordenadas (models.js y monuments.js).
-  const slot = /peral: \{ x: ([-\d.]+), z: ([-\d.]+)/.exec(readFileSync(new URL('../src/models.js', import.meta.url), 'utf8'));
-  const drawn = /function peral[\s\S]*?const x = ([-\d.]+);\s*const z = ([-\d.]+);/.exec(readFileSync(new URL('../src/monuments.js', import.meta.url), 'utf8'));
-  for (const [x, z] of [[slot[1], slot[2]], [drawn[1], drawn[2]]]) assert.ok(Math.hypot(replica.centre[0] - x, replica.centre[1] - z) < 1);
+  // Y el submarino dibujado (src/peral.js) está en el centro de la isleta, donde la parada.
+  assert.ok(Math.hypot(replica.centre[0] - PERAL.x, replica.centre[1] - PERAL.z) < 1);
   assert.ok(replica.away < 40, `rotonda a ${Math.round(replica.away)} m de la calzada`);
   assert.ok(Math.hypot(museum.x - replica.x, museum.z - replica.z) > 500, 'no son el mismo sitio');
 });

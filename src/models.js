@@ -8,7 +8,6 @@ const SLOTS = {
   cavite: { x: -71.2, z: 198.6, height: 11.8 },
   zulo: { x: -106.2, z: 271.7, height: 3.5 },
   marinero: { x: -32.4, z: 165.4, height: 2.4, radius: 0.8 },
-  peral: { x: 629.7, z: -777, length: 22, lift: 0.2, far: 700 },
   conde: { x: -315.1, z: -377.2, height: 1.5, radius: 1 },
   alonso: { x: -280.4, z: -41.4, height: 2.3, radius: 0.7 },
 };
@@ -46,9 +45,7 @@ export async function loadModels(world, monuments) {
       placed.addLevel(new THREE.Group(), slot.far ?? (slot.height > 8 ? 700 : FAR));
       placed.position.set(slot.x, world.heightAt(slot.x, slot.z) + (slot.lift ?? 0), slot.z);
       placed.rotation.y = turn + THREE.MathUtils.degToRad(entry.turn ?? 0);
-      // El submarino conserva su estanque: solo se oculta el casco dibujado.
-      if (entry.id === 'peral') drawn?.getObjectByName('hull') && (drawn.getObjectByName('hull').visible = false);
-      else if (drawn) drawn.visible = false;
+      if (drawn) drawn.visible = false;
       if (slot.radius) world.addObstacle(slot.x, slot.z, slot.radius);
       monuments.add(placed);
       loaded.push(entry);

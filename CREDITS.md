@@ -24,7 +24,6 @@ Descargados de Sketchfab en GLB con texturas de 1k. El juego solo los escala y l
 | [HÉROES DE CAVITE](https://sketchfab.com/3d-models/heroes-de-cavite-cc935e63b0ae48e99b8ea0d4648941f5) | [lopzles](https://sketchfab.com/lopzles) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [EL ZULO_PATRIMONIO](https://sketchfab.com/3d-models/el-zulo-patrimonio-b7d5f024ab564da6b705a264c69b0bb7) | [nena124p](https://sketchfab.com/nena124p) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [Marinero de reemplazo](https://sketchfab.com/3d-models/marinero-de-reemplazo-2c0a9bedf6954d8187228072954c0d1e) | [jjconesam](https://sketchfab.com/jjconesam) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| [submarine_Peral](https://sketchfab.com/3d-models/submarine-peral-92da15a7c72441f99bf2170119e5cd75) | [elenikap](https://sketchfab.com/elenikap) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [Carmen Conde (Estatua)](https://sketchfab.com/3d-models/carmen-conde-estatua-67e288f264c444b393e2105ef4494a0a) | [JonyCasMan](https://sketchfab.com/JonyCasMan) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [Escultura de Antonio Álvarez Alonso](https://sketchfab.com/3d-models/escultura-de-antonio-alvarez-alonso-7becc04bbf3743619495138534e4070b) | [ashleymnrq](https://sketchfab.com/ashleymnrq) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 
@@ -112,7 +111,7 @@ la misma licencia que su original (en las CC BY-SA es obligatorio).
 - Teatro Romano: [The Roman Theatre of Cartagena 2024 view (1).jpg](https://commons.wikimedia.org/wiki/File:The_Roman_Theatre_of_Cartagena_2024_view_(1).jpg), Blablabalooo, CC BY-SA 4.0
 - Monumento a los Héroes de Cavite: [Monument of the heroes of Santiago de Cuba and Cavite - Cartagena in Spain 2016 (cropped).jpg](https://commons.wikimedia.org/wiki/File:Monument_of_the_heroes_of_Santiago_de_Cuba_and_Cavite_-_Cartagena_in_Spain_2016_(cropped).jpg), Øyvind Holmstad, CC BY-SA 4.0
 - El Zulo (memorial to victims of terrorism): [El Zulo.jpg](https://commons.wikimedia.org/wiki/File:El_Zulo.jpg), Enrique Freire, CC BY 2.0
-- Maqueta Submarino Peral (outdoor replica per OSM): [Peral Submarine Cartagena,ES 2007.jpg](https://commons.wikimedia.org/wiki/File:Peral_Submarine_Cartagena,ES_2007.jpg), Marcin Floryan, CC BY 2.5
+- Submarino Peral original en su antigua fuente del Paseo Alfonso XII (no la réplica de la rotonda): [Peral Submarine Cartagena,ES 2007.jpg](https://commons.wikimedia.org/wiki/File:Peral_Submarine_Cartagena,ES_2007.jpg), Marcin Floryan, CC BY 2.5
 
 ## Fotografías de referencia del Arsenal y de los remates del centro
 
@@ -426,3 +425,10 @@ Solo se miraron para dibujar las formas; ninguna va en el juego.
 - [Hotel Los Habaneros (20200902 114417).jpg](https://commons.wikimedia.org/wiki/File:Hotel_Los_Habaneros_(20200902_114417).jpg), de P4K1T0 (CC BY-SA 4.0)
 - [Cuartel de la Guardia Civil en Cartagena (20200728 081148).jpg](https://commons.wikimedia.org/wiki/File:Cuartel_de_la_Guardia_Civil_en_Cartagena_(20200728_081148).jpg), de P4K1T0 (CC BY-SA 4.0)
 - [Dirección Provincial del Instituto Social de la Marina (20200902 103756).jpg](https://commons.wikimedia.org/wiki/File:Direcci%C3%B3n_Provincial_del_Instituto_Social_de_la_Marina_(20200902_103756).jpg), de P4K1T0 (CC BY-SA 4.0)
+
+### Submarino Peral de la rotonda de Capitanes Ripoll (`src/peral.js`)
+
+- [Peral submarine - rear rudder and propellers - Cartagena, Spain 2012.JPG](https://commons.wikimedia.org/wiki/File:Peral_submarine_-_rear_rudder_and_propellers_-_Cartagena,_Spain_2012.JPG) y [Peral submarine - upper turret - Cartagena, Spain 2012.JPG](https://commons.wikimedia.org/wiki/File:Peral_submarine_-_upper_turret_-_Cartagena,_Spain_2012.JPG), de PePeEfe (CC BY-SA 3.0): muestran el original, solo como referencia.
+- Campus de Alfonso XIII (20210205 173712).jpg, de P4K1T0 (CC BY-SA 4.0): solo para situar el campus.
+- Fotos de prensa del Ayuntamiento de Cartagena y de la UPCT, vistas en el navegador, no descargadas ni usadas: cartagena.es noticias 87604, 66944, 49726 y 38817; UPCT 6552 y 6565.
+- La isleta, el estanque y las letras se situaron también con la ortofoto PNOA (IGN, CC BY 4.0).

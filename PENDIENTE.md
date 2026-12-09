@@ -119,3 +119,9 @@ buenas de todos. Posiciones según OpenStreetMap.
 - [ ] Fachadas dudosas: 403 (la foto cae en San Roque y debería ir en la del Carmen), 409, 485, 301; la 36 es nocturna; hay farola, parasol, árbol o persona en 414, 917, 386, 301 y 423.
 - [x] Dos fachadas nuevas con foto (145 Los Habaneros y 31 Asilo): 67 en total. Commons no da más fotos de frente identificables sin tomar fotos propias.
 - [ ] Fotos propias: con fotos frontales hechas por ti de las fachadas del centro (una por edificio, de frente), se rectifican y se colocan con `tools/rectify.html`.
+
+## Peral de la rotonda y ocultar la interfaz (2026-12-09, cuarta)
+
+- [x] Submarino Peral de la rotonda de Capitanes Ripoll rehecho (`src/peral.js`) con las letras CARTAGENA; el modelo de Sketchfab ya no se usa y se retiró (`peral.glb`, 9 MB).
+- [ ] Sin fotos libres de la réplica: medidas, letras (altura y tipografía), estanque, surtidores y parterres son aproximados; si alguien aporta fotos propias de la rotonda se ajusta.
+- [x] Tecla O y botón del ojo para ocultar la interfaz; el juego se llama Cartagena Ciudad.

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-  <title>Cartagena Driver (prototipo)</title>
+  <title>Cartagena Ciudad (prototipo)</title>
   <link rel="icon" href="data:,">
   <style>
     html, body { margin: 0; overflow: hidden; background: #0c1620; color: #fff; font: 14px system-ui, sans-serif; }
@@ -111,12 +111,17 @@
       #map-open { top: auto; right: auto; left: 176px; bottom: 44px; width: 64px; height: 64px; padding: 0; border: 0; border-radius: 50%; background: rgba(12, 22, 32, .6); font-size: 13px; }
       #nav { top: auto; right: auto; left: 12px; bottom: 120px; width: 230px; }
     }
+    /* Interfaz oculta (tecla O o el botón del ojo): solo se ve la calle y los créditos. */
+    #ui-toggle { position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 5; width: 34px; height: 34px; border: 0; border-radius: 17px; background: rgba(12, 22, 32, .55); color: #fff; font-size: 17px; cursor: pointer; }
+    body.clean #ui-toggle { opacity: .35; }
+    body.clean #title, body.clean #minimap, body.clean #dash, body.clean #vehicles, body.clean #map-open, body.clean #air-hint { display: none !important; }
   </style>
 </head>
 <body>
+  <button type="button" id="ui-toggle" aria-label="Ocultar o mostrar la interfaz (O)" title="Ocultar o mostrar la interfaz (O)">👁</button>
   <div class="panel" id="title">
-    <h1>CARTAGENA DRIVER</h1>
-    <p>WASD o flechas · Espacio freno de mano · C cámara · R recolocar · 1-7 vehículo · M sonido · T recorridos en tuk-tuk · N mapa y destinos · X cancelar ruta</p>
+    <h1>CARTAGENA CIUDAD</h1>
+    <p>WASD o flechas · Espacio freno de mano · C cámara · R recolocar · 1-7 vehículo · M sonido · T recorridos en tuk-tuk · N mapa y destinos · X cancelar ruta · O ocultar esta ayuda</p>
     <div id="street"></div>
     <p id="place"></p>
     <p id="pad"></p>
