@@ -49,16 +49,24 @@ function kit() {
   };
 }
 
+// Utilitario de cinco puertas: morro bajo, parabrisas tendido y portón.
 function coche() {
-  const { group, box, wheel } = kit();
-  box(1.9, 0.55, 4.2, '#c8232c', 0, 0.72, 0);
-  box(1.65, 0.55, 2.0, '#2b3844', 0, 1.25, -0.25);
-  box(1.7, 0.12, 1.7, '#c8232c', 0, 1.56, -0.3);
+  const { group, box, wheel, side } = kit();
+  const red = '#c8232c';
+  const dark = '#23282d';
+  side([[-2.08, 0.42], [2.02, 0.42], [2.14, 0.72], [1.96, 0.9], [1.02, 1.06], [-1.9, 1.12], [-2.1, 0.96]], 1.9, red, 0.16);
+  side([[-1.86, 1.08], [-1.42, 1.58], [0.18, 1.62], [1.04, 1.04]], 1.68, '#2b3844', 0.12);
+  side([[-1.46, 1.56], [0.22, 1.6], [0.02, 1.7], [-1.34, 1.67]], 1.6, red, 0.05);
+  box(1.71, 0.52, 0.09, red, 0, 1.34, -0.42); // pilar central
+  for (const z of [-2.06, 2.07]) box(1.86, 0.2, 0.16, dark, 0, 0.52, z);
+  box(0.8, 0.16, 0.06, dark, 0, 0.74, 2.14); // calandra
+  for (const z of [-2.15, 2.16]) box(0.52, 0.12, 0.02, '#f4f4f0', 0, 0.55, z); // matrículas
   for (const x of [-0.65, 0.65]) {
-    box(0.4, 0.18, 0.08, '#fff4c2', x, 0.8, 2.11);
-    box(0.4, 0.18, 0.08, '#ff3b30', x, 0.8, -2.11);
+    box(0.42, 0.13, 0.08, '#fff4c2', x, 0.8, 2.1);
+    box(0.36, 0.2, 0.08, '#ff3b30', x, 0.9, -2.11);
   }
-  for (const x of [-0.95, 0.95]) for (const z of [-1.4, 1.4]) wheel(0.38, 0.32, x, z);
+  for (const x of [-1, 1]) box(0.2, 0.13, 0.22, red, x, 1.14, 0.82);
+  for (const x of [-0.9, 0.9]) for (const z of [-1.38, 1.38]) wheel(0.38, 0.3, x, z);
   return group;
 }
 

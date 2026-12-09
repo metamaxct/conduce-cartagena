@@ -9,7 +9,7 @@
   {"type": "balustrade", "style": "eaves", "width": 20, "height": 0.8, "colour": "#e9dfc3"}
  ]},
  {"building": 14, "name": "Aduanas", "features": [
-  {"type": "pediment", "style": "attic", "side": "NE", "width": 9, "height": 2.8, "colour": "#e9e7e0", "sign": "aduana"},
+  {"type": "pediment", "style": "attic", "at": [-130.65, 138.6], "parts": [[1, 1.9, 1]], "width": 9, "height": 2.8, "colour": "#e9e7e0", "sign": "aduana"},
   {"type": "balustrade", "style": "parapet", "width": 30, "height": 0.9, "colour": "#e9e7e0"}
  ]},
  {"building": 27, "name": "Casa Maestre", "features": [
@@ -54,7 +54,7 @@
   {"type": "balustrade", "style": "iron", "width": 30, "height": 1, "colour": "#4a4a4a"}
  ]},
  {"building": 401, "name": "Casa de Fabián Méndez", "features": [
-  {"type": "mirador", "style": "round", "where": "corner", "at": [-508.3, -559.3], "width": 6, "height": 11, "colour": "#f2f1ea"},
+  {"type": "mirador", "style": "round", "where": "corner", "at": [-508.3, -559.3], "glass": "#b4c6c9", "width": 6, "height": 11, "colour": "#f2f1ea"},
   {"type": "cupola", "where": "corner", "at": [-508.3, -559.3], "width": 2.5, "height": 2, "colour": "#f2f1ea", "roof": "#b9b9b4"}
  ]},
  {"building": 12, "name": "Antiguo Club de Regatas", "features": [

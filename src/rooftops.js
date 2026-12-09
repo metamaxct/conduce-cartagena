@@ -346,7 +346,7 @@ function cupola(g, plan, f, top) {
 }
 
 // Galería acristalada a lo largo de una línea en planta que sobresale de la fachada.
-function gallery(g, line, y0, y1, tone) {
+function gallery(g, line, y0, y1, tone, glass = GLASS) {
   const floors = Math.max(1, Math.round((y1 - y0) / 3.4));
   const high = (y1 - y0) / floors;
   const sides = line.slice(1).map((b, i) => {
@@ -370,7 +370,9 @@ function gallery(g, line, y0, y1, tone) {
       };
       band(base, base + 0.8, shade(tone, 0.62), 0);
       band(base + 0.75, base + 0.87, tone, 0.05);
-      band(base + 0.8, ceiling - 0.55, GLASS, -0.02);
+      band(base + 0.8, ceiling - 0.55, glass, -0.02);
+      // Cuarterones: un travesaño a dos tercios del cristal.
+      if (glass !== GLASS) band(ceiling - 1.15, ceiling - 1.07, tone, 0.04);
       band(ceiling - 0.55, ceiling, shade(tone, 0.85), 0);
       band(ceiling - 0.62, ceiling - 0.52, tone, 0.05);
       const panes = Math.max(1, Math.round(len / 0.75));
@@ -431,7 +433,7 @@ function mirador(g, world, plan, n, f, top) {
   const ground = Math.max(...line.map(([x, z]) => world.heightAt(x, z)), world.heightAt(centre[0] + out[0] * 1.5, centre[1] + out[1] * 1.5), 0.3);
   const y1 = top - 0.35;
   const y0 = Math.max(y1 - f.height, ground + 4);
-  gallery(g, line, y0, y1, f.colour);
+  gallery(g, line, y0, y1, f.colour, f.glass);
   // Ménsulas bajo el vuelo.
   const u = rightOf(out);
   const deep = f.style === 'round' ? 0.35 : 0.65;
@@ -499,7 +501,7 @@ function pediment(g, world, plan, n, f, top) {
       g.quad(p(a, 0.22, top), p(b, 0.22, top), p(b, 0.22, top + 0.22), p(a, 0.22, top + 0.22), trim);
     }
     // Pilastrillas y remates en los arranques y quiebros.
-    const marks = f.style === 'stepped' ? [0.02, 0.15, 0.31, 0.69, 0.85, 0.98] : [0.02, 0.98];
+    const marks = f.style === 'stepped' ? [0.02, 0.15, 0.31, 0.69, 0.85, 0.98] : f.style === 'attic' ? [0.02, 0.3, 0.7, 0.98] : [0.02, 0.98];
     for (const t of marks) {
       const s = from + width * (forward ? t : 1 - t);
       const here = plan.point(s);
@@ -521,9 +523,22 @@ function pediment(g, world, plan, n, f, top) {
     if (f.sign) {
       const wide = Math.min(width * 0.6, 4.6);
       const y = top + height * (f.style === 'stepped' ? 0.35 : 0.16);
-      const o = centre.o;
-      const at = (s, v) => { const q = move(centre.p, rightOf(o), s, o, 0.31); return [q[0], v, q[1]]; };
-      g.letters([at(-wide / 2, y), at(wide / 2, y), at(wide / 2, y + wide / 5), at(-wide / 2, y + wide / 5)], f.sign);
+      // El rótulo se parte en trozos para que doble con la fachada en las esquinas.
+      const start = from + width / 2 - wide / 2;
+      const pieces = plan.cut(start, start + wide, wide / 8);
+      // En el quiebro los dos trozos se juntan en la bisectriz, para que no quede una rendija.
+      const out = (q, o, other) => {
+        const n = other && Math.hypot(other.o[0] + o[0], other.o[1] + o[1]) > 0.1 ? unit(other.o[0] + o[0], other.o[1] + o[1]) : o;
+        return move(q, n, 0.31 / (n[0] * o[0] + n[1] * o[1]), n, 0);
+      };
+      pieces.forEach(({ a, b, o, s0, s1 }, i) => {
+        const [pa, pb] = [out(a, o, pieces[i - 1]), out(b, o, pieces[i + 1])];
+        const at = (q, v) => [q[0], v, q[1]];
+        const [left, right] = forward ? [pa, pb] : [pb, pa];
+        const u0 = forward ? (s0 - start) / wide : 1 - (s1 - start) / wide;
+        const u1 = u0 + (s1 - s0) / wide;
+        g.letters([at(left, y), at(right, y), at(right, y + wide / 5), at(left, y + wide / 5)], f.sign, u0, u1);
+      });
     }
   }
 }

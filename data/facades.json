@@ -1501,6 +1501,7 @@
   ],
   "widthOverHeight": 0.8,
   "floors": 2,
+  "edges": [4, 5],
   "quality": 2,
   "credit": {
    "title": "File:Edificio de Aduanas de Cartagena (20230712 194603).jpg",

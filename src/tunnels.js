@@ -4,6 +4,49 @@ import { TUNNEL_HEIGHT, tunnelFloor } from './world.js';
 
 const WING = 5; // lo que el frontal y la losa sobresalen a cada lado
 
+// El de Gisbert: acera con bolardos a un lado, pintadas en el tramo cubierto y balaustrada de
+// piedra sobre los muros de la bajada. Las pintadas son manchas de color, no copian las reales.
+function gisbertDetails(quad, { half, open, length, kerb }, crown) {
+  const strip = (name, s0, s1, from, to, low, high) => quad(name, [s0, from, low], [s0, to, high], [s1, from, low], [s1, to, high]);
+  if (kerb) {
+    const edge = half - kerb;
+    for (let s0 = 0; s0 < length; s0 += 2.5) {
+      const s1 = Math.min(length, s0 + 2.5);
+      strip('paving', s0, s1, edge, half, 0.4, 0.4);
+      strip('coping', s0, s1, edge, edge, 0.2, 0.4);
+    }
+    for (let s = 1.5; s < length - 1; s += 3) {
+      const side = edge + 0.2;
+      quad('bollard', [s - 0.08, side, 0.4], [s + 0.08, side, 0.4], [s - 0.08, side, 1.25], [s + 0.08, side, 1.25]);
+      quad('bollard', [s, side - 0.08, 0.4], [s, side + 0.08, 0.4], [s, side - 0.08, 1.25], [s, side + 0.08, 1.25]);
+    }
+  }
+  const colours = ['paintRed', 'paintBlue', 'paintYellow', 'paintGreen', 'paintViolet'];
+  let seed = 7;
+  const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  for (const sign of [-1, 1]) {
+    for (let s = open + 3; s < length - 6; s += 4 + random() * 5) {
+      for (let k = 0; k < 4; k++) {
+        const face = sign * (half - 0.03 - k * 0.006);
+        const from = s + random() * 2.5;
+        const to = from + 0.8 + random() * 1.8;
+        const low = 0.6 + random() * 0.9;
+        const high = low + 0.35 + random() * 0.8;
+        quad(colours[Math.floor(random() * colours.length)], [from, face, low + random() * 0.3], [to, face, low], [from + 0.3, face, high], [to - 0.2, face, high + random() * 0.3]);
+      }
+    }
+    for (let s0 = 0; s0 < open - 0.5; s0 += 1) {
+      const side = sign * (half + 0.18);
+      const base = (s) => crown(s, sign) + 0.15;
+      const post = s0 % 8 ? 0.07 : 0.2;
+      quad('coping', [s0 - post, side, base(s0)], [s0 + post, side, base(s0)], [s0 - post, side, base(s0) + 0.75], [s0 + post, side, base(s0) + 0.75]);
+      const s1 = Math.min(open, s0 + 1);
+      quad('coping', [s0, side, base(s0) + 0.75], [s1, side, base(s1) + 0.75], [s0, side, base(s0) + 0.95], [s1, side, base(s1) + 0.95]);
+      quad('coping', [s0, side - 0.12, base(s0) + 0.95], [s1, side - 0.12, base(s1) + 0.95], [s0, side + 0.12, base(s0) + 0.95], [s1, side + 0.12, base(s1) + 0.95]);
+    }
+  }
+}
+
 export function buildTunnels(world) {
   const group = new THREE.Group();
   group.name = 'tunnels';
@@ -13,6 +56,8 @@ export function buildTunnels(world) {
     // El de la calle Gisbert: enlucido claro por dentro y losa de piedra por fuera.
     plaster: lit('#d9d0b8'), vault: lit('#c6bda5'), paving: lit('#a8a092'), coping: lit('#e0d6bd'),
     lamp: new THREE.MeshBasicMaterial({ color: '#ffdf8a', side: THREE.DoubleSide }),
+    bollard: lit('#4a4d52'),
+    paintRed: lit('#c4453c'), paintBlue: lit('#3a6fae'), paintYellow: lit('#e0b23a'), paintGreen: lit('#4d9a62'), paintViolet: lit('#7d57a0'),
   };
   for (const tunnel of world.tunnels) {
     const { a, u, length, half, deck, open } = tunnel;
@@ -59,6 +104,9 @@ export function buildTunnels(world) {
       const s1 = Math.min(open, s0 + 5);
       const wide = half + 14;
       quad('hill', [s0, -wide, -0.45], [s0, wide, -0.45], [s1, -wide, -0.45], [s1, wide, -0.45]);
+    }
+    if (deck) {
+      gisbertDetails(quad, tunnel, (s, sign) => crown(Math.min(open, s), sign));
     }
     // Los muros se ven, así que frenan también a quien llegue de lado. Dentro no estorban.
     for (let s = 0; s < open; s += 1) {

@@ -60,7 +60,7 @@ function tunnelsOf(roads) {
     const a = r.p[0];
     const b = r.p.at(-1);
     const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    return { n: r.n ?? 'Túnel', a, u: [(b[0] - a[0]) / length, (b[1] - a[1]) / length], length, half: r.w / 2 + 0.3, y: r.y, deck: Boolean(r.deck), open: r.open ?? 0 };
+    return { n: r.n ?? 'Túnel', a, u: [(b[0] - a[0]) / length, (b[1] - a[1]) / length], length, half: r.w / 2 + 0.3, y: r.y, deck: Boolean(r.deck), open: r.open ?? 0, kerb: r.deck ? 0.9 : 0 };
   });
 }
 
@@ -298,6 +298,7 @@ export function carBlocked(world, x, z, heading, [w, l] = CAR.half, tunnel = nul
     const inside = tunnel && tunnelFrame(tunnel, px, pz);
     if (inside && inside.s >= 0 && inside.s <= tunnel.length) {
       if (Math.abs(inside.side) > tunnel.half) return 'pared';
+      if (tunnel.kerb && inside.side > tunnel.half - tunnel.kerb) return 'bordillo';
       continue;
     }
     const reason = world.blockedAt(px, pz);

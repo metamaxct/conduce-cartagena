@@ -4,6 +4,8 @@ import { pointInRing, SEA_LIMIT, TUNNEL_HEIGHT, tunnelFrame, tunnelFloor } from 
 import { TILE, byTile } from './tiles.js';
 
 const WALLS = ['#d9b98c', '#e8d9bd', '#c98f6b', '#e0c27a', '#cfd3cf', '#b9735a', '#f0e6d2', '#d6a99a'];
+// Color propio de algunos edificios: el de su fachada de verdad, para los lados que no llevan foto.
+const TINTS = { 14: '#e6e3da', 401: '#efe7d2' };
 const ROOFS = ['#a5573c', '#8f4a35', '#9c9a93', '#b4b0a6'];
 const ROAD_STYLE = {
   pedestrian: ['#b9ad98', 0.14],
@@ -56,6 +58,8 @@ function terrainMesh(world) {
       const y = h[i] / 10;
       position.set([x, y, z], i * 3);
       c.set(y < SEA_LIMIT ? '#1d3b45' : covers(beaches, x, z) ? '#e6d29c' : covers(parks, x, z) ? '#6f8f4e' : y > 28 ? '#9a8e63' : '#bfae8e');
+      // Motas suaves: las explanadas de un solo color parecen plástico.
+      if (y >= SEA_LIMIT) c.multiplyScalar(0.94 + (((ix * 73 + iz * 151 + ((ix * iz) % 17) * 29) % 23) / 22) * 0.1);
       color.set([c.r, c.g, c.b], i * 3);
     }
   }
@@ -304,7 +308,9 @@ function buildingMeshes(world) {
     const { low, top } = buildingSpan(world, building);
     const base = low - 0.5;
     const split = Math.min(low + GROUND_FLOOR, top);
-    const wall = new THREE.Color(WALLS[(n * 7 + building.p.length) % WALLS.length]);
+    const wall = new THREE.Color(TINTS[n] ?? WALLS[(n * 7 + building.p.length) % WALLS.length]);
+    // Un poco más claro o más oscuro de uno a otro, para que no se repitan tanto.
+    if (!TINTS[n]) wall.multiplyScalar(0.9 + (((n * 37) % 11) / 10) * 0.17);
     const trim = wall.clone().lerp(new THREE.Color('#ffffff'), 0.55);
     const roof = new THREE.Color(ROOFS[(n * 3) % ROOFS.length]);
     const central = Math.hypot(building.p[0][0], building.p[0][1]) < 550;

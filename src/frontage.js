@@ -38,9 +38,23 @@ export function frontages(ring) {
   return out;
 }
 
+function joined(ring, indices) {
+  const single = frontages(ring).flatMap((g) => g.edges);
+  const edges = indices.map((i) => single.find((e) => e.i === i));
+  const a = edges[0].a;
+  const b = edges.at(-1).b;
+  const chord = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+  const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  let out = [(b[1] - a[1]) / chord, -(b[0] - a[0]) / chord];
+  if (pointInRing(mid[0] + out[0] * 3, mid[1] + out[1] * 3, ring)) out = [-out[0], -out[1]];
+  return { edges, length: edges.reduce((s, e) => s + e.length, 0), mid, out, score: 0 };
+}
+
 // El mejor frente: que dé a la calle citada, que dé a alguna calle y que sus
 // proporciones se parezcan a las de la foto.
 export function chooseFrontage(world, building, height, facade) {
+  // La foto puede señalar sus lados: hace falta en las esquinas curvas, que son varios tramos cortos.
+  if (facade.edges) return joined(building.p, facade.edges);
   let best = null;
   for (const front of frontages(building.p)) {
     if (front.length < 4) continue;
