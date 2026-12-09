@@ -72,7 +72,8 @@ juntas, lleva muro de contención y pretil (`src/bridges.js`). Fuera del casco a
 allana el terreno a su alrededor.
 
 Los puentes (el del Cartagonova sobre la rambla de Benipila, Pío XII, Mompeán y otros) van rectos de un
-apoyo a otro, con el cauce debajo, pretiles y pilas. Son genéricos: no copian el aspecto de cada puente.
+apoyo a otro, con el cauce debajo, pretiles y pilas. El viaducto de la autovía pasa en alto sobre la
+calle Juan Muñoz Delgado, con una altura puesta a mano. Son genéricos: no copian el aspecto de cada puente.
 Al faro de Navidad se
 va por la Algameca y la carretera del Espalmador, que en OpenStreetMap figura en obras. A Cala Cortina
 se va por su túnel (`src/tunnels.js`).
@@ -100,13 +101,22 @@ También lo son el cierre oeste de Despeñaperros y en qué lado va la puerta de
 Zapata y Llagostera (de esta solo se conserva la fachada) y el CIM. Son inventados el alzado del
 mercado de Gisbert (sin foto) y las partes traseras y laterales que no se ven en las fotos.
 
+## Foro, Molinete, Muralla Púnica y Castillo de la Concepción
+
+`src/ancient.js`. Son inventados el exterior del centro de la Muralla Púnica (sin foto) y la planta de
+las ruinas bajo la cubierta del Foro; las alturas del castillo y de los muros están puestas a ojo.
+
+## Tráfico y peatones
+
+`src/traffic.js` y `src/pedestrians.js`: unos coches y peatones que solo existen cerca de ti. Sin
+semáforos ni adelantamientos; un coche atascado mucho rato desaparece. A los peatones no se les atropella.
+
 ## Limitaciones de esta versión
 
 - Solo algunos edificios llevan foto real; el resto tiene fachadas dibujadas, no las suyas.
 - Cada foto va en un solo frente, elegido automáticamente: puede estar en el lado equivocado
   o estirada, y en algunas salen árboles, farolas o gente.
 - Monumentos y Teatro Romano modelados de forma aproximada.
-- Sin tráfico, peatones, misiones ni sonido ambiente.
 - La zona añadida tiene fachadas dibujadas, sin fotos; los balcones y cornisas solo están en el centro.
 - Los faros, el escudo, el estadio y el fuerte son aproximados.
 - En la bajada a Cala Cortina el cruce bajo la carretera está hecho a nivel.

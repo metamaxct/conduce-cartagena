@@ -12,7 +12,7 @@ Lista apuntada el 2026-12-08. Marcado lo que ya está hecho.
 - [x] Carretera del monte hasta el faro de Navidad, con las calzadas niveladas.
 - [x] Túnel de Cala Cortina dibujado y transitable.
 - [x] Túnel de la calle Gisbert bajo la Muralla del Mar, con su bajada entre muros.
-- [ ] En el túnel de Gisbert faltan las pintadas de dentro, la acera con bolardos y la balaustrada.
+- [x] Túnel de Gisbert: acera con bolardos, balaustrada y pintadas (manchas de color, no las reales).
 - [x] Estadio Cartagonova y Fuerte y Torre de Navidad modelados.
 - [x] Calzadas lisas en las cuestas (2026-12-09), con muro donde quedan en alto.
 - [x] Puente sobre la rambla de Benipila antes del Cartagonova.
@@ -27,10 +27,10 @@ Lista apuntada el 2026-12-08. Marcado lo que ya está hecho.
 - [ ] **Recorridos turísticos en tuk-tuk**: recoger pasajeros y llevarlos a los monumentos contra el
   reloj, con una frase sobre cada sitio.
 - [x] El coche se mete unos 2,5 m en las paredes cerca del Consistorial y la catedral.
-- [ ] La esquina acristalada de la Casa de Fabián Méndez y el ático de Aduanas no se parecen a sus fotos.
+- [x] Casa de Fabián Méndez con cristales claros, y Aduanas con su foto y su ático en la esquina curva.
 - [x] Tráfico y peatones (sin semáforos ni adelantamientos).
 - [ ] Sonido ambiente (puerto, calle).
-- [ ] Explanadas lisas junto al puerto, edificios sin foto muy repetidos y coche muy cuadrado.
+- [x] Coche menos cuadrado, y algo más de variación de color en suelo y edificios sin foto.
 - [ ] Revisar lo inventado o sin comprobar del Arsenal y las iglesias (ver README).
 - [ ] Probar en un móvil y con un mando físico.
 
