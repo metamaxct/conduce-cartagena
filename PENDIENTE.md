@@ -67,7 +67,7 @@ buenas de todos. Posiciones según OpenStreetMap.
 - [x] Torre Ciega
 - [x] Ascensor panorámico
 - [x] Museo de Arqueología Subacuática (ARQUA) y auditorio El Batel
-- [ ] Palacio de Capitanía General y Gobierno Militar
+- [x] Palacio de Capitanía General y Gobierno Militar (partes traseras inventadas)
 - [x] Iglesias de Santo Domingo y San Diego
 - [x] Mercados de Santa Florentina y Gisbert (el de Gisbert, sin foto: alzado inventado)
 - [x] Casa Llagostera (solo queda la fachada) y Casa Zapata
@@ -80,11 +80,11 @@ buenas de todos. Posiciones según OpenStreetMap.
 - [x] Fuerte y Torre de Navidad
 - [x] Estadio Cartagonova
 - [x] Castillo de Galeras (sin foso, puente levadizo ni las defensas exteriores del oeste)
-- [ ] Baterías de San Fulgencio, General Fajardo y San Leandro
+- [x] Baterías de San Fulgencio, General Fajardo y San Leandro (interiores inventados)
 - [x] Escudo de Cartagena
 - [x] Antonio Ramos Carratalá, Enrique Cano Gavira y El Flautista de Hamelín
 
 ### De fondo, fuera del mapa (solo la silueta a lo lejos)
 
-- [ ] Castillo de la Atalaya
-- [ ] Castillo de San Julián
+- [x] Castillo de la Atalaya
+- [x] Castillo de San Julián

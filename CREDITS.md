@@ -292,3 +292,20 @@ Foro Romano, Molinete, Muralla Púnica y Castillo de la Concepción: fotos solo 
 - [Cartagena - Castillo de la Concepción 02 2017-05-27.jpg](https://commons.wikimedia.org/wiki/File:Cartagena_-_Castillo_de_la_Concepci%C3%B3n_02_2017-05-27.jpg), de Rafa Esteve (CC BY-SA 4.0)
 - [+ Am 26. Dezember 2021 in Cartagena. 09.jpg](https://commons.wikimedia.org/wiki/File:%2B_Am_26._Dezember_2021_in_Cartagena._09.jpg), de Holger Uwe Schmitt (CC BY-SA 4.0)
 - [Concepción Castle model.jpg](https://commons.wikimedia.org/wiki/File:Concepci%C3%B3n_Castle_model.jpg), de John Hughes (CC BY 2.0)
+
+Capitanía General, Gobierno Militar, baterías de la costa y castillos del horizonte: fotos solo miradas
+como referencia. Las posiciones de los castillos, de Wikidata.
+
+- [Edificio del Gobierno Militar (20250130 120604).jpg](https://commons.wikimedia.org/wiki/File:Edificio_del_Gobierno_Militar_(20250130_120604).jpg), de P4K1T0 (CC0)
+- [Capitania Cartagena.jpg](https://commons.wikimedia.org/wiki/File:Capitania_Cartagena.jpg), de Puntin1969 (CC BY 2.0)
+- [Naval Hedquarter Palace in Cartagena in Spain b.jpg](https://commons.wikimedia.org/wiki/File:Naval_Hedquarter_Palace_in_Cartagena_in_Spain_b.jpg), de Øyvind Holmstad (CC BY-SA 4.0)
+- [Batería de San Fulgencio (20250709 170404).jpg](https://commons.wikimedia.org/wiki/File:Bater%C3%ADa_de_San_Fulgencio_(20250709_170404).jpg), de P4K1T0 (CC0)
+- [Baterías de San Fulgencio y Fajardo (20200524 090359).jpg](https://commons.wikimedia.org/wiki/File:Bater%C3%ADas_de_San_Fulgencio_y_Fajardo_(20200524_090359).jpg), de P4K1T0 (CC BY-SA 4.0)
+- [Batería General Fajardo, Cartagena (8477287945).jpg](https://commons.wikimedia.org/wiki/File:Bater%C3%ADa_General_Fajardo%2C_Cartagena_(8477287945).jpg), de amaianos from Galicia (CC BY 2.0)
+- [CT Batería de San Leandro.JPG](https://commons.wikimedia.org/wiki/File:CT_Bater%C3%ADa_de_San_Leandro.JPG), de Trasamundo (CC BY-SA 3.0)
+- [Castillo de San Julián.jpg](https://commons.wikimedia.org/wiki/File:Castillo_de_San_Juli%C3%A1n.jpg), de Murcianboy (CC BY-SA 3.0)
+- [Torre Martello San Julian Cartagena.jpg](https://commons.wikimedia.org/wiki/File:Torre_Martello_San_Julian_Cartagena.jpg), de Augusto de Cartagena (CC BY-SA 4.0)
+- [Cartagena - Castillo de la Atalaya.jpg](https://commons.wikimedia.org/wiki/File:Cartagena_-_Castillo_de_la_Atalaya.jpg), de Zarateman (CC0)
+- [Vista exterior desde Castillo de la Atalaya.jpg](https://commons.wikimedia.org/wiki/File:Vista_exterior_desde_Castillo_de_la_Atalaya.jpg), de Daniel-Tordo12 (CC BY-SA 4.0)
+- [Patio de Armas Castillo de la Atalaya desde arriba norte.jpg](https://commons.wikimedia.org/wiki/File:Patio_de_Armas_Castillo_de_la_Atalaya_desde_arriba_norte.jpg), de DMzlC (CC BY-SA 4.0)
+- [Castillete 2.jpg](https://commons.wikimedia.org/wiki/File:Castillete_2.jpg), de Perico pelao (CC BY 3.0)

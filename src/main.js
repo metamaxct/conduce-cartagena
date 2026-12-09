@@ -20,6 +20,7 @@ import { placeBuildings, solidPlaces, buildPlaces } from './places.js';
 import { fortBuildings, solidForts, buildForts } from './forts.js';
 import { civicBuildings, solidCivic, buildCivic } from './civic.js';
 import { ancientBuildings, solidAncient, buildAncient } from './ancient.js';
+import { outerBuildings, solidOuter, buildOuter } from './outer.js';
 import { createTours } from './tours.js';
 import { createAmbient } from './ambient.js';
 import { createTraffic } from './traffic.js';
@@ -136,12 +137,13 @@ async function start() {
   solidForts(world);
   solidCivic(world);
   solidAncient(world);
+  solidOuter(world);
   // El fichero anota también los edificios descartados, sin recorte.
   const facades = (listed ?? []).filter((f) => f.quad);
   const facadePlan = planFacades(world, facades, measured?.heights);
   // Donde hay una fachada modelada, la foto sobra.
   const unused = photoFree(world);
-  for (const i of [...placeBuildings(world), ...fortBuildings(world), ...civicBuildings(world), ...ancientBuildings(world)]) unused.add(i);
+  for (const i of [...placeBuildings(world), ...fortBuildings(world), ...civicBuildings(world), ...ancientBuildings(world), ...outerBuildings(world)]) unused.add(i);
   for (const key of world.photoEdges) if (unused.has(Number(key.split(':')[0]))) world.photoEdges.delete(key);
   fillCredits(facades.filter((f) => !unused.has(f.building)));
   const monuments = buildMonuments(world);
@@ -149,10 +151,10 @@ async function start() {
   // antes de que se sumen las iglesias y el Consistorial.
   world.industrial = detail ? arsenalBuildings(world) : new Set();
   if (detail) scene.add(buildArsenal(world, detail));
-  world.industrial = new Set([...world.industrial, ...landmarkBuildings(world), ...siteBuildings(world), ...placeBuildings(world), ...fortBuildings(world), ...civicBuildings(world), ...ancientBuildings(world)]);
+  world.industrial = new Set([...world.industrial, ...landmarkBuildings(world), ...siteBuildings(world), ...placeBuildings(world), ...fortBuildings(world), ...civicBuildings(world), ...ancientBuildings(world), ...outerBuildings(world)]);
   scene.add(
     buildCity(world), buildPhotos(world, facadePlan.filter((p) => !unused.has(p.facade.building))),
-    buildLandmarks(world), buildRooftops(world, rooftops ?? []), monuments, buildSeamarks(world), buildTunnels(world), buildBridges(world), buildSites(world), buildPlaces(world), buildForts(world), buildCivic(world), buildAncient(world), buildDetails(world, detail), buildStatues(world, detail), buildProps(world),
+    buildLandmarks(world), buildRooftops(world, rooftops ?? []), monuments, buildSeamarks(world), buildTunnels(world), buildBridges(world), buildSites(world), buildPlaces(world), buildForts(world), buildCivic(world), buildAncient(world), buildOuter(world), buildDetails(world, detail), buildStatues(world, detail), buildProps(world),
   );
   loadModels(world, monuments).then(creditModels).catch((error) => console.warn(error.message));
 

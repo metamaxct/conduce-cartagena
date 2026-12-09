@@ -106,6 +106,12 @@ mercado de Gisbert (sin foto) y las partes traseras y laterales que no se ven en
 `src/ancient.js`. Son inventados el exterior del centro de la Muralla Púnica (sin foto) y la planta de
 las ruinas bajo la cubierta del Foro; las alturas del castillo y de los muros están puestas a ojo.
 
+## Capitanía, baterías y castillos lejanos
+
+`src/outer.js`: Capitanía General, Gobierno Militar, las baterías de San Fulgencio, General Fajardo y San
+Leandro, y las siluetas de la Atalaya y San Julián, fuera del mapa. De las fotos salen los frentes; los
+interiores de las baterías y las partes traseras son inventados, igual que el monte de la Atalaya.
+
 ## Tráfico y peatones
 
 `src/traffic.js` y `src/pedestrians.js`: unos coches y peatones que solo existen cerca de ti. Sin

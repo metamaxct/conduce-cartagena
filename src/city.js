@@ -299,11 +299,31 @@ export function buildingSpan(world, building) {
   return { low, top };
 }
 
+// Las chimeneas vienen en el mapa como edificios: sin esto salen como un bloque de pisos altísimo.
+const isChimney = (building) => /^Chimenea/.test(building.n ?? '');
+
+function chimneys(world) {
+  const brick = new THREE.MeshLambertMaterial({ color: '#9c5a41' });
+  const band = new THREE.MeshLambertMaterial({ color: '#6f3d2c' });
+  return world.data.buildings.filter(isChimney).flatMap((building) => {
+    const { low, top } = buildingSpan(world, building);
+    const x = building.p.reduce((sum, p) => sum + p[0], 0) / building.p.length;
+    const z = building.p.reduce((sum, p) => sum + p[1], 0) / building.p.length;
+    const radius = Math.max(...building.p.map((p) => Math.hypot(p[0] - x, p[1] - z))) * 0.9;
+    const high = top - low + 0.5;
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.55, radius, high, 16), brick);
+    shaft.position.set(x, low - 0.5 + high / 2, z);
+    const crown = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.68, radius * 0.62, 1.6, 16), band);
+    crown.position.set(x, top - 0.8, z);
+    return [shaft, crown];
+  });
+}
+
 function buildingMeshes(world) {
   const tiles = byTile(() => ({ shops: collector(), walls: collector(), roofs: collector(), balconies: [] }));
   world.data.buildings.forEach((building, n) => {
     // Las naves del Arsenal las dibuja arsenal.js, sin tiendas ni balcones.
-    if (world.industrial?.has(n) || building.gone) return;
+    if (world.industrial?.has(n) || building.gone || isChimney(building)) return;
     const { shops, walls, roofs, balconies } = tiles.at(...building.p[0]);
     const { low, top } = buildingSpan(world, building);
     const base = low - 0.5;
@@ -416,7 +436,7 @@ function label(text) {
 
 export function buildCity(world) {
   const group = new THREE.Group();
-  group.add(...terrainMesh(world), ...roadMeshes(world), ...buildingMeshes(world));
+  group.add(...terrainMesh(world), ...roadMeshes(world), ...buildingMeshes(world), ...chimneys(world));
   const sea = new THREE.Mesh(
     new THREE.PlaneGeometry(8000, 8000).rotateX(-Math.PI / 2),
     new THREE.MeshPhongMaterial({ color: '#1f6f8b', shininess: 90, transparent: true, opacity: 0.92 }),
