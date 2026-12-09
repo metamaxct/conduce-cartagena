@@ -43,17 +43,16 @@ export function bridgeFaces(world) {
   retainingWalls(world, quad);
   for (const road of world.decks.bridges) {
     const half = road.w / 2 + 0.4;
-    const lengths = road.p.slice(1).map((p, i) => Math.hypot(p[0] - road.p[i][0], p[1] - road.p[i][1]));
-    const total = lengths.reduce((a, b) => a + b, 0) || 1;
-    const deckY = (s) => road.span[0] + ((road.span[1] - road.span[0]) * s) / total;
     let from = 0;
-    lengths.forEach((length, i) => {
-      const [ax, az] = road.p[i];
-      const [bx, bz] = road.p[i + 1];
-      const ux = (bx - ax) / length;
-      const uz = (bz - az) / length;
+    // El tablero sigue el perfil de la calzada, tramo a tramo.
+    for (const { a, b, y: [ya, yb] } of world.decks.surfaced.get(road)) {
+      const [ax, az] = a;
+      const length = Math.hypot(b[0] - ax, b[1] - az);
+      if (length < 0.05) continue;
+      const ux = (b[0] - ax) / length;
+      const uz = (b[1] - az) / length;
       // Punto a s metros del extremo del tramo, separado side del eje y a up sobre el tablero.
-      const at = (s, side, up) => [ax + ux * s - uz * side, deckY(from + s) + up, az + uz * s + ux * side];
+      const at = (s, side, up) => [ax + ux * s - uz * side, ya + ((yb - ya) * s) / length + up, az + uz * s + ux * side];
       const parts = Math.max(1, Math.ceil(length / 3));
       for (let k = 0; k < parts; k++) {
         const s0 = (length * k) / parts;
@@ -72,7 +71,8 @@ export function bridgeFaces(world) {
         }
       }
       // Pilas cada 16 m, donde haya vano bajo el tablero y no pase otra calle.
-      for (let s = 8; s < length - 4; s += 16) {
+      for (let s = 16 * Math.floor((from + 8) / 16) + 8 - from; s < length; s += 16) {
+        if (s < 0) continue;
         const [x, y, z] = at(s, 0, -THICK);
         const ground = world.heightAt(x, z);
         if (y - ground < 1.5 || world.onGroundRoad(x, z)) continue;
@@ -85,7 +85,7 @@ export function bridgeFaces(world) {
         });
       }
       from += length;
-    });
+    }
   }
   return faces;
 }

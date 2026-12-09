@@ -434,7 +434,7 @@ for (let i = 0; i < h.length; i++) if (sea[i]) h[i] = SEA;
 // ---------- túneles ----------
 // Los de verdad son los que pasan bajo el terreno: llevan la altura de la calzada en sus dos bocas
 // (road.y) y se excava la trinchera de entrada. Los demás son pasos a ras de suelo: calles normales.
-const CARS = /^(primary|secondary|tertiary)(_link)?$|^(residential|unclassified|living_street|service|pedestrian)$/;
+const CARS = /^(motorway|trunk|primary|secondary|tertiary)(_link)?$|^(residential|unclassified|living_street|service|pedestrian)$/;
 const terrainAt = (x, z) => {
   const gx = Math.max(0, Math.min(nx - 1.001, (x - x0) / STEP));
   const gz = Math.max(0, Math.min(nz - 1.001, (z - z0) / STEP));
@@ -542,7 +542,7 @@ for (const road of roads) {
     for (let k = 1; k <= parts; k++) {
       const to = nodeAt(k === parts ? road.p[i] : [ax + ((bx - ax) * k) / parts, az + ((bz - az) * k) / parts]);
       if (to === from) continue;
-      const link = { a: from, b: to, len: Math.hypot(to.x - from.x, to.z - from.z), half: road.w / 2, minor: road.k === 'service' || road.k === 'pedestrian', main: /^(primary|secondary|tertiary)/.test(road.k), bridge: road.b && road.n !== 'Carretera al Espalmador' };
+      const link = { a: from, b: to, len: Math.hypot(to.x - from.x, to.z - from.z), half: road.w / 2, minor: road.k === 'service' || road.k === 'pedestrian', main: /^(trunk|primary|secondary|tertiary)/.test(road.k), motorway: road.k === 'motorway', bridge: road.b && road.n !== 'Carretera al Espalmador' };
       from.near.push(to);
       to.near.push(from);
       links.push(link);
@@ -618,6 +618,29 @@ for (let pass = 0; pass < 200; pass++) {
   }
 }
 straighten();
+// El viaducto de la autovía no puede ir a ras de suelo: por debajo pasa la calle Juan Muñoz Delgado.
+// Sube desde el enlace de poniente y se mantiene en alto hasta el borde del mapa.
+const RAMP = 0.07;
+const RISE = 6.5;
+const viaduct = links.filter((link) => link.motorway);
+if (viaduct.length) {
+  const west = Math.min(...viaduct.flatMap(({ a, b }) => [a.x, b.x]));
+  const reach = new Map();
+  for (const { a, b } of viaduct) for (const node of [a, b]) if (node.x < west + 8) reach.set(node, { d: 0, y: node.y });
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (const { a, b, len } of viaduct) {
+      for (const [from, to] of [[a, b], [b, a]]) {
+        const known = reach.get(from);
+        if (known && !(reach.get(to)?.d <= known.d + len)) {
+          reach.set(to, { d: known.d + len, y: known.y });
+          changed = true;
+        }
+      }
+    }
+  }
+  for (const [node, { d, y }] of reach) if (d > 0) node.y = y + Math.min(RISE, RAMP * d);
+}
 // Cada calzada guarda su perfil (road.e, en metros, cada SPACING o menos): por ahí se circula y se
 // pinta, aunque la malla de 5 m del terreno no pueda seguirlo. Lo lee world.js.
 for (const road of roads) {

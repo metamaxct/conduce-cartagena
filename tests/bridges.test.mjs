@@ -67,3 +67,20 @@ test('cada puente tiene canto y pretil, y las pilas llegan al suelo', () => {
   assert.ok(faces.pier.length > 100);
   assert.ok(Object.values(faces).flat().every((p) => p.every(Number.isFinite)));
 });
+
+test('el viaducto de la autovía pasa en alto sobre Juan Muñoz Delgado', () => {
+  for (const [x, z] of [[1234, -799], [1232, -808]]) {
+    const street = world.groundAt(x, z, null, world.heightAt(x, z));
+    const deck = world.decks.at(x, z);
+    assert.ok(deck.y - street > 5, `solo ${(deck.y - street).toFixed(1)} m de gálibo`);
+  }
+});
+
+test('desde el enlace se sube por la autovía sin escalones', () => {
+  const road = data.roads.find((r) => r.k === 'motorway' && r.span[1] - r.span[0] > 4);
+  const [a, b] = [road.p[0], road.p[1]];
+  const heights = drive(a, b);
+  assert.ok(heights.at(-1) - heights[0] > 0.04 * Math.min(60, Math.hypot(b[0] - a[0], b[1] - a[1])));
+  const steps = heights.slice(1).map((h, i) => Math.abs(h - heights[i]));
+  assert.ok(Math.max(...steps) < 0.2);
+});
