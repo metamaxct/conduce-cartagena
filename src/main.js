@@ -2,7 +2,9 @@ import * as THREE from '../vendor/three.module.js';
 import { applyHeights, createWorld, createCar, stepCar, resetCar, carBlocked, SEA_LIMIT, TUNNEL_HEIGHT, tunnelFrame, tunnelFloor } from './world.js';
 import { buildTunnels } from './tunnels.js';
 import { buildBridges } from './bridges.js';
-import { VEHICLES, vehicleModel } from './vehicles.js';
+import { buildGisbert } from './gisbert.js';
+import { buildLiftArea, solidLiftArea } from './lift-area.js';
+import { VEHICLES, vehicleModel, pickVehicle, spinRotors, airShadow } from './vehicles.js';
 import { buildCity } from './city.js';
 import { buildProps } from './props.js';
 import { buildMonuments } from './monuments.js';
@@ -16,21 +18,29 @@ import { loadModels } from './models.js';
 import { buildSeamarks } from './seamarks.js';
 import { siteBuildings, solidSites, buildSites } from './sites.js';
 import { buildStatues } from './statues.js';
+import { buildMemorials } from './memorials.js';
 import { placeBuildings, solidPlaces, buildPlaces } from './places.js';
 import { fortBuildings, solidForts, buildForts } from './forts.js';
 import { civicBuildings, solidCivic, buildCivic } from './civic.js';
 import { ancientBuildings, solidAncient, buildAncient } from './ancient.js';
 import { outerBuildings, solidOuter, buildOuter } from './outer.js';
+import { historicBuildings, solidHistoric, buildHistoric } from './historic.js';
 import { createTours } from './tours.js';
+import { createNavigation } from './navigation.js';
+import { createPlan } from './plan.js';
+import { sportsBuildings, solidSports, buildSports } from './sports.js';
 import { createAmbient } from './ambient.js';
 import { createTraffic } from './traffic.js';
 import { createPedestrians } from './pedestrians.js';
-import { createPad, mergeInput } from './gamepad.js';
+import { buildMarkings } from './markings.js';
+import { createPad, mergeInput, flightInput } from './gamepad.js';
+import { takeOff, land, stepDrone, droneCamera, inside, createRoofScan } from './drone.js';
 import { createSound } from './sound.js';
 
 const padEl = document.getElementById('pad');
 const status = document.getElementById('status');
 const speedEl = document.getElementById('speed');
+const altEl = document.getElementById('alt');
 const streetEl = document.getElementById('street');
 const placeEl = document.getElementById('place');
 
@@ -48,44 +58,6 @@ scene.add(new THREE.HemisphereLight('#eaf6ff', '#8a7a5c', 1.7));
 const sun = new THREE.DirectionalLight('#fff2d6', 1.7);
 sun.position.set(200, 400, 260);
 scene.add(sun);
-
-// Plano completo dibujado una vez; el minimapa recorta alrededor del coche.
-function planImage(world, scale) {
-  const { bounds, terrain, roads, buildings } = world.data;
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.ceil((bounds.maxX - bounds.minX) * scale);
-  canvas.height = Math.ceil((bounds.maxZ - bounds.minZ) * scale);
-  const g = canvas.getContext('2d');
-  g.fillStyle = '#1f6f8b';
-  g.fillRect(0, 0, canvas.width, canvas.height);
-  g.setTransform(scale, 0, 0, scale, -bounds.minX * scale, -bounds.minZ * scale);
-  g.fillStyle = '#cbbd9d';
-  for (let iz = 0; iz < terrain.nz; iz++) {
-    for (let ix = 0; ix < terrain.nx; ix++) {
-      if (terrain.h[iz * terrain.nx + ix] / 10 >= SEA_LIMIT) {
-        g.fillRect(terrain.x0 + (ix - 0.5) * terrain.step, terrain.z0 + (iz - 0.5) * terrain.step, terrain.step + 0.6, terrain.step + 0.6);
-      }
-    }
-  }
-  g.fillStyle = '#8d7b66';
-  for (const b of buildings) {
-    if (b.gone) continue;
-    g.beginPath();
-    b.p.forEach(([x, z], i) => (i ? g.lineTo(x, z) : g.moveTo(x, z)));
-    g.fill();
-  }
-  g.strokeStyle = '#fff';
-  g.lineCap = 'round';
-  for (const road of roads) {
-    if (road.t && !road.y) continue;
-    g.setLineDash(road.y ? [6, 5] : []);
-    g.lineWidth = Math.max(road.w, 3);
-    g.beginPath();
-    road.p.forEach(([x, z], i) => (i ? g.lineTo(x, z) : g.moveTo(x, z)));
-    g.stroke();
-  }
-  return canvas;
-}
 
 function fillCredits(facades) {
   const list = document.getElementById('credits-list');
@@ -125,25 +97,28 @@ async function start() {
   const response = await fetch('data/cartagena.json');
   if (!response.ok) throw new Error(`No se pudo cargar el mapa (${response.status})`);
   const optional = (url) => fetch(url).then((r) => (r.ok ? r.json() : undefined));
-  const [map, extras, measured, listed, detail, rooftops] = await Promise.all([
+  const [map, extras, measured, listed, detail, rooftops, sports] = await Promise.all([
     response.json(), optional('data/extras.json'), optional('data/heights.json'), optional('data/facades.json'), optional('data/detail.json'),
-    optional('data/rooftops.json'),
+    optional('data/rooftops.json'), optional('data/sports.json'),
   ]);
   applyHeights(map.buildings, measured?.heights);
   const world = createWorld({ ...map, extras });
   solidLandmarks(world);
   solidSites(world);
   solidPlaces(world);
+  solidLiftArea(world);
   solidForts(world);
   solidCivic(world);
   solidAncient(world);
   solidOuter(world);
+  solidHistoric(world);
+  solidSports(world, sports);
   // El fichero anota también los edificios descartados, sin recorte.
   const facades = (listed ?? []).filter((f) => f.quad);
   const facadePlan = planFacades(world, facades, measured?.heights);
   // Donde hay una fachada modelada, la foto sobra.
   const unused = photoFree(world);
-  for (const i of [...placeBuildings(world), ...fortBuildings(world), ...civicBuildings(world), ...ancientBuildings(world), ...outerBuildings(world)]) unused.add(i);
+  for (const i of [...placeBuildings(world), ...fortBuildings(world), ...civicBuildings(world), ...ancientBuildings(world), ...outerBuildings(world), ...historicBuildings(world), ...sportsBuildings(world, sports)]) unused.add(i);
   for (const key of world.photoEdges) if (unused.has(Number(key.split(':')[0]))) world.photoEdges.delete(key);
   fillCredits(facades.filter((f) => !unused.has(f.building)));
   const monuments = buildMonuments(world);
@@ -151,11 +126,12 @@ async function start() {
   // antes de que se sumen las iglesias y el Consistorial.
   world.industrial = detail ? arsenalBuildings(world) : new Set();
   if (detail) scene.add(buildArsenal(world, detail));
-  world.industrial = new Set([...world.industrial, ...landmarkBuildings(world), ...siteBuildings(world), ...placeBuildings(world), ...fortBuildings(world), ...civicBuildings(world), ...ancientBuildings(world), ...outerBuildings(world)]);
+  world.industrial = new Set([...world.industrial, ...landmarkBuildings(world), ...siteBuildings(world), ...placeBuildings(world), ...fortBuildings(world), ...civicBuildings(world), ...ancientBuildings(world), ...outerBuildings(world), ...historicBuildings(world), ...sportsBuildings(world, sports)]);
   scene.add(
     buildCity(world), buildPhotos(world, facadePlan.filter((p) => !unused.has(p.facade.building))),
-    buildLandmarks(world), buildRooftops(world, rooftops ?? []), monuments, buildSeamarks(world), buildTunnels(world), buildBridges(world), buildSites(world), buildPlaces(world), buildForts(world), buildCivic(world), buildAncient(world), buildOuter(world), buildDetails(world, detail), buildStatues(world, detail), buildProps(world),
+    buildLandmarks(world), buildRooftops(world, rooftops ?? []), monuments, buildSeamarks(world), buildTunnels(world), buildBridges(world), buildGisbert(world), buildLiftArea(world), buildSites(world), buildPlaces(world), buildForts(world), buildCivic(world), buildAncient(world), buildOuter(world), buildHistoric(world), buildDetails(world, detail), buildStatues(world, detail), buildMemorials(world, detail), buildProps(world), buildSports(world, sports),
   );
+  scene.add(buildMarkings(world, await optional('data/marks.json')));
   loadModels(world, monuments).then(creditModels).catch((error) => console.warn(error.message));
 
   const car = createCar(world.data.start);
@@ -166,8 +142,16 @@ async function start() {
   // Después de todo lo sólido: las paradas se comprueban contra los obstáculos.
   const tours = createTours(world);
   scene.add(tours.group);
+  const nav = createNavigation(world, { detail });
+  scene.add(nav.group);
   let vehicle;
   let model;
+  // Mancha en el suelo bajo el dron (la escena no usa mapas de sombras) y lo que ven el tráfico
+  // y los peatones mientras vuela: un coche muy por encima de la calle.
+  const shadow = airShadow();
+  scene.add(shadow);
+  const ghost = {};
+  let roofScan;
   function choose(id) {
     if (!Object.hasOwn(VEHICLES, id) || id === vehicle) return;
     vehicle = id;
@@ -175,11 +159,22 @@ async function start() {
     model = vehicleModel(id);
     scene.add(model);
     car.spec = VEHICLES[id];
+    // El dron despega de donde esté el coche; al dejarlo, el coche se posa donde quepa.
+    if (car.spec.fly) {
+      if (!car.air) takeOff(world, car);
+      // Los modelos propios (torres, cúpulas) suben la azotea que debe respetar el dron: se miden por trozos.
+      roofScan ??= createRoofScan(world, scene.children.filter((c) => c.isGroup && c.children.length <= 100 && ![traffic.group, people.group, tours.group, nav.group, model].includes(c)));
+    } else if (car.air) land(world, car);
+    document.body.dataset.mode = id;
     // Uno más grande puede no caber donde estaba el anterior.
-    if (carBlocked(world, car.x, car.z, car.heading, car.spec.half, car.tunnel, car.level)) resetCar(world, car);
+    if (carBlocked(world, car.x, car.z, car.heading, car.spec.half, car.tunnel, car.level, car.spec.bike)) resetCar(world, car);
     for (const button of document.querySelectorAll('[data-vehicle]')) button.setAttribute('aria-pressed', button.dataset.vehicle === id);
     try { localStorage.setItem('vehiculo', id); } catch { /* sin almacenamiento */ }
   }
+  const reset = () => {
+    resetCar(world, car);
+    if (car.air) takeOff(world, car);
+  };
   const cycle = () => {
     const ids = Object.keys(VEHICLES);
     choose(ids[(ids.indexOf(vehicle) + 1) % ids.length]);
@@ -189,12 +184,12 @@ async function start() {
   }
   let saved;
   try { saved = localStorage.getItem('vehiculo'); } catch { /* sin almacenamiento */ }
-  choose(Object.hasOwn(VEHICLES, saved) ? saved : 'coche');
+  choose(pickVehicle(saved));
 
   const mini = document.getElementById('minimap');
   const mg = mini.getContext('2d');
   const SCALE = 0.9;
-  const plan = planImage(world, SCALE);
+  const plan = createPlan(world, SCALE);
 
   const keys = new Set();
   let farCamera = false;
@@ -225,7 +220,7 @@ async function start() {
   addEventListener('keydown', (event) => {
     if (event.code.startsWith('Arrow') || event.code === 'Space') event.preventDefault();
     keys.add(event.code);
-    if (event.code === 'KeyR') resetCar(world, car);
+    if (event.code === 'KeyR') reset();
     if (event.code === 'KeyC') farCamera = !farCamera;
     if (event.code === 'KeyM' && !event.repeat) toggleSound();
     if (event.code === 'KeyH' && !event.repeat) ring();
@@ -248,24 +243,49 @@ async function start() {
   const held = (...codes) => (codes.some((c) => keys.has(c)) ? 1 : 0);
   const pad = createPad({
     onCamera: () => { farCamera = !farCamera; },
-    onReset: () => resetCar(world, car),
+    onReset: reset,
     onVehicle: cycle,
     onHorn: ring,
+    onMap: () => nav.toggleMap(),
+    onRoute: () => nav.cancel('Ruta cancelada.'),
     onStatus: (text) => { padEl.textContent = text; },
   });
-  const input = () => mergeInput({
-    throttle: held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown'),
-    steer: held('KeyA', 'ArrowLeft') - held('KeyD', 'ArrowRight'),
-    handbrake: keys.has('Space'),
-  }, pad.read());
+  const input = () => {
+    const keyboard = {
+      throttle: held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown'),
+      steer: held('KeyA', 'ArrowLeft') - held('KeyD', 'ArrowRight'),
+      handbrake: keys.has('Space'),
+    };
+    if (!car.air) return mergeInput(keyboard, pad.read());
+    // Dron: Espacio o E suben, Shift o Q bajan (Ctrl+W cerraría la pestaña).
+    return flightInput({ ...keyboard, rise: held('Space', 'KeyE'), fall: held('ShiftLeft', 'ShiftRight', 'KeyQ') }, pad.read());
+  };
 
   const ground = (x, z) => Math.max(world.groundAt(x, z, car.tunnel, car.level), SEA_LIMIT) + 0.22;
   const eye = new THREE.Vector3();
   const target = new THREE.Vector3();
   let first = true;
 
+  // Cámara del dron: más lejos y más alta, y no atraviesa edificios ni terreno.
+  const airEye = { x: 0, y: 0, z: 0 };
+  function placeDroneCamera(dt) {
+    const [back, up] = farCamera ? [26, 14] : car.spec.camera;
+    droneCamera(world, car, back, up, airEye);
+    eye.set(airEye.x, airEye.y, airEye.z);
+    if (first) camera.position.copy(eye);
+    else {
+      camera.position.lerp(eye, 1 - Math.exp(-9 * dt));
+      // El suavizado corta esquinas: si ha dejado la cámara dentro de algo, va directa a su sitio.
+      if (inside(world, camera.position.x, camera.position.y, camera.position.z)) camera.position.copy(eye);
+    }
+    first = false;
+    target.set(car.x + Math.sin(car.heading) * 6, car.air.y + 0.4, car.z + Math.cos(car.heading) * 6);
+    camera.lookAt(target);
+  }
+
   // Acerca la cámara si entre ella y el coche hay una fachada.
   function placeCamera(dt, y) {
+    if (car.air) return placeDroneCamera(dt);
     // La bajada entre muros no tiene techo: allí la cámara lejana sigue valiendo hasta cerca de la boca.
     const roofed = car.tunnel && tunnelFrame(car.tunnel, car.x, car.z).s > car.tunnel.open - 25;
     const far = farCamera && !roofed;
@@ -299,12 +319,11 @@ async function start() {
   }
 
   function drawMinimap() {
-    const { bounds } = world.data;
     mg.save();
     mg.fillStyle = '#1f6f8b';
     mg.fillRect(0, 0, mini.width, mini.height);
     mg.translate(mini.width / 2, mini.height / 2);
-    mg.drawImage(plan, -(car.x - bounds.minX) * SCALE, -(car.z - bounds.minZ) * SCALE);
+    plan.draw(mg, car.x, car.z, mini.width, mini.height);
     mg.rotate(Math.PI - car.heading);
     mg.fillStyle = '#c8232c';
     mg.strokeStyle = '#fff';
@@ -318,10 +337,13 @@ async function start() {
     mg.stroke();
     mg.restore();
     tours.drawMinimap(mg, car, SCALE);
+    nav.drawMinimap(mg, car, SCALE);
   }
 
   function drawHud() {
     speedEl.textContent = Math.round(Math.abs(car.speed) * 3.6);
+    // Altitud sobre lo que tenga debajo (suelo, mar o azotea); solo se ve con el dron.
+    if (car.air) altEl.textContent = Math.round(car.air.agl);
     const near = world.nearestRoad(car.x, car.z, 2);
     streetEl.textContent = car.tunnel ? car.tunnel.n : near && near.d < 12 ? near.road.n ?? '' : '';
     const mark = world.data.landmarks
@@ -334,14 +356,32 @@ async function start() {
   let frames = 0;
   function update(dt) {
     const drive = input();
-    stepCar(world, car, drive, dt);
-    traffic.update(dt, car, people.walkers);
-    people.update(dt, car, traffic.cars);
-    sound.update(vehicle, car.speed, drive.throttle, car.spec.top);
+    if (car.air) stepDrone(world, car, drive, dt);
+    else stepCar(world, car, drive, dt);
+    if (roofScan && !roofScan.done) roofScan.step(4);
+    const seen = car.air ? Object.assign(ghost, car, { level: 1e4 }) : car;
+    traffic.update(dt, seen, people.walkers);
+    people.update(dt, seen, traffic.cars);
+    sound.update(vehicle, car.speed, drive.throttle, car.spec.top, car.air ? Math.min(1, car.air.agl / car.spec.ceiling) : 0);
     tours.update(dt, car, vehicle);
+    nav.update(dt, car, car.spec.top);
     ambient.update(dt, car);
     const fx = Math.sin(car.heading);
     const fz = Math.cos(car.heading);
+    if (car.air) {
+      // El dron: inclinado al avanzar, con las hélices girando y su mancha en el suelo.
+      const { y: height, agl, pitch, roll } = car.air;
+      model.position.set(car.x, height, car.z);
+      model.rotation.set(pitch, car.heading, roll);
+      spinRotors(model, dt, 60 + (20 * Math.abs(car.speed)) / car.spec.top);
+      shadow.visible = true;
+      shadow.position.set(car.x, height - agl + 0.25, car.z);
+      shadow.scale.setScalar(0.9 + Math.min(agl, 40) * 0.05);
+      shadow.material.opacity = 0.4 * Math.max(0.1, 1 - agl / 60);
+      placeCamera(dt, height);
+      return;
+    }
+    shadow.visible = false;
     const front = ground(car.x + fx * 1.5, car.z + fz * 1.5);
     const rear = ground(car.x - fx * 1.5, car.z - fz * 1.5);
     const left = ground(car.x + fz * 0.9, car.z - fx * 0.9);
@@ -356,6 +396,7 @@ async function start() {
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
+    if (nav.open) { pad.read(); sound.update(vehicle, 0, 0, car.spec.top); requestAnimationFrame(frame); return; }
     update(dt);
     if (frames++ % 6 === 0) drawHud();
     drawMinimap();
@@ -366,7 +407,7 @@ async function start() {
   requestAnimationFrame(frame);
 
   // Para pruebas desde la consola.
-  window.__debug = { world, car, traffic, people, tours, ambient, keys, sound, renderer, scene, camera, update, render: () => { drawHud(); drawMinimap(); renderer.render(scene, camera); }, frames: () => frames };
+  window.__debug = { world, car, traffic, people, tours, nav, ambient, keys, sound, renderer, scene, camera, update, render: () => { drawHud(); drawMinimap(); renderer.render(scene, camera); }, frames: () => frames };
 }
 
 start().catch((error) => {

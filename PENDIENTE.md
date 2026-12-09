@@ -53,7 +53,7 @@ buenas de todos. Posiciones según OpenStreetMap.
 - [x] Columna Rostral
 - [x] Ancla
 - [x] Avión C-101 de la Patrulla Águila
-- [ ] Castillete minero (tiene forma propia, sin comprobar con una foto)
+- [x] Castillete minero (según castilletes de la Sierra Minera)
 - [x] Memorial a la Artillería
 
 ### Edificios y sitios sin modelo propio
@@ -88,3 +88,25 @@ buenas de todos. Posiciones según OpenStreetMap.
 
 - [x] Castillo de la Atalaya
 - [x] Castillo de San Julián
+
+## Tanda del 2026-12-09 (segunda)
+
+- [x] Paso elevado de la calle Gisbert (cuerpo cerrado de dos plantas) y entorno del ascensor.
+- [x] Museo Naval y submarino Peral: dos paradas del recorrido.
+- [x] Mapa con destinos y ruta pintada en la calzada; [ ] probarlo en un móvil real y con mando físico.
+- [x] Marcas viales y señales; [ ] afinar cebras, stops y cedas con datos reales (`node scripts/marks.mjs --download`).
+- [x] 28 monumentos pequeños (castillete minero incluido) y 12 edificios históricos.
+- [x] 11 fachadas nuevas con foto (65 en total); [ ] revisar a ojo las antiguas (sospechosas: 304, 28, 36, 319, 274, 918, 315, 409, 12, 422, 423, 386, 419, 402, 415, 393, 403, 301, 256).
+- [x] Moto de reparto (en lugar de la Vespa), camioneta de reparto y dron (teclas 3, 6, 7).
+- [ ] Oír el zumbido del dron, la moto y la camioneta; probar el dron con mando y en móvil real.
+- [ ] El dron mide los modelos propios al elegirlo por primera vez (~0,6 s); calcularlo al cargar si se nota en móvil.
+- [ ] El cartel del Consistorial flota a 28 m y tapa al dron desde la azotea; la cámara lejana (C) atraviesa el paso de Gisbert.
+- [ ] Pasarela peatonal sobre la Avenida del Cantón (-870, -949) con solo 1,75 m de hueco.
+- [x] Mapa ampliado: Ronda de La Unión y Jorge Juan hasta el escudo, Cabezo Beaza, Parque Mediterráneo.
+- [x] Polideportivo y parque de Tentegorra («parque de los Canales») y Senda del Roldán para la bici (trazado inventado).
+- [ ] La zona nueva no tiene fotos de fachada ni balcones; faltan la Batería de Roldán y el pabellón real, y el terreno lejano es liso.
+- [ ] El puente de la carretera del Espalmador (way 277617800) ya no llega en las descargas de OSM: está copiado a mano en `build.mjs`.
+- [ ] Revisar la excepción de gálibo de puentes añadida a `tests/vehicles.test.mjs`.
+- [ ] Sin modelar: cañones del Arsenal, Augusto, dos estatuas junto al Parque Torres, Carnaval, fuente de la Alameda; muros de contención de OSM y la muralla curva del ascensor.
+- [x] Carga más rápida: dibujar las calles tardaba 11 s y ahora 4 s (`own()` en `world.js`).
+- [ ] Peso: los datos pasan de 3 a 6,5 MB; si hace falta, redondear `road.e` a 0,1 m fuera del centro (~40 KB).

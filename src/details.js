@@ -2,6 +2,7 @@
 import * as THREE from '../vendor/three.module.js';
 import { SEA_LIMIT, tunnelFrame } from './world.js';
 import { STATUE_IDS } from './statues.js';
+import { MEMORIAL_IDS } from './memorials.js';
 
 // Lo que queda al oeste de esta x es el Arsenal y lo dibuja arsenal.js.
 const ARSENAL_EDGE = -250;
@@ -132,7 +133,7 @@ export function monumentSites(world, detail) {
     const [x, z] = feature.p[0];
     if (!kind || world.onRoad(x, z) || world.buildingAt(x, z)) continue;
     if (sites.some((s) => Math.hypot(s.x - x, s.z - z) < 3)) continue;
-    sites.push({ kind, x, z, name: feature.tags.name ?? '' });
+    sites.push({ kind, x, z, name: feature.tags.name ?? '', id: feature.id });
   }
   return sites;
 }
@@ -220,7 +221,9 @@ export function buildDetails(world, detail) {
   if (!detail) return group;
   const out = collector();
   drawWalls(world, out, wallPieces(world, detail));
-  for (const { kind, x, z } of monumentSites(world, detail)) {
+  for (const { kind, x, z, id } of monumentSites(world, detail)) {
+    // Las que tienen modelo fiel a foto las dibuja memorials.js.
+    if (MEMORIAL_IDS.has(id)) continue;
     const y = Math.max(world.heightAt(x, z), SEA_LIMIT);
     const turn = world.nearestRoad(x, z, 3)?.angle ?? 0;
     const put = (geometry, tone, dx, dy, dz) => out.add(geometry.translate(dx, dy, dz).rotateY(turn).translate(x, y, z), tone);

@@ -6,7 +6,7 @@ import * as THREE from '../vendor/three.module.js';
 import { SEA_LIMIT } from './world.js';
 
 // Acumula geometrías de Three, ya colocadas, en una sola malla con color por vértice.
-function sculptor() {
+export function sculptor() {
   const position = [];
   const normal = [];
   const color = [];

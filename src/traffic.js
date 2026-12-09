@@ -3,6 +3,7 @@
 // jugador, y se reciclan al quedar lejos. La lógica no necesita navegador (three solo para las mallas).
 import * as THREE from '../vendor/three.module.js';
 import { carBlocked, SEA_LIMIT } from './world.js';
+import { driveOffset } from './markings.js';
 
 // Medio ancho y medio largo de los coches de la IA.
 export const AI_HALF = [0.85, 1.9];
@@ -223,8 +224,9 @@ export function createTraffic(world, options = {}) {
   const dummy = new THREE.Object3D();
   dummy.rotation.order = 'YXZ';
 
-  // En sentido único, también algo a la derecha: así no se rozan los ramales que se abren en horquilla.
-  const laneOffset = (edge) => (edge.oneway ? edge.road.w / 8 : Math.max(1, edge.road.w / 4));
+  // Por el centro de su carril, el mismo que pinta markings.js: a la derecha del eje en doble sentido y, en sentido
+  // único, el carril del medio o el de la derecha (así no se rozan los ramales que se abren en horquilla).
+  const laneOffset = (edge) => driveOffset(edge.road);
 
   // Una calle sirve si el coche cabe a lo largo de sus carriles; se comprueba la primera vez.
   function usable(edge) {

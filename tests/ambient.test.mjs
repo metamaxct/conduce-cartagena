@@ -76,7 +76,7 @@ test('la mezcla depende de la distancia al mar y a las calles', () => {
 });
 
 test('el ambiente queda muy por debajo de los motores', () => {
-  const idle = Math.min(...['coche', 'tuktuk', 'vespa'].map((id) => engineSound(id, 0, 0, VEHICLES[id].top).level));
+  const idle = Math.min(...['coche', 'tuktuk', 'moto', 'camioneta'].map((id) => engineSound(id, 0, 0, VEHICLES[id].top).level));
   for (const seaDistance of [0, 20, 100, 500, Infinity]) {
     for (const roadDistance of [0, 30, 500]) {
       for (const speed of [0, -4, 50]) {

@@ -14,7 +14,7 @@ test('cada fachada con foto tiene textura, crédito y un frente donde ir', () =>
   applyHeights(data.buildings, heights);
   const world = createWorld(data);
   const plan = planFacades(world, facades, heights);
-  assert.ok(facades.length >= 40, `fachadas: ${facades.length}`);
+  assert.ok(facades.length >= 60, `fachadas: ${facades.length}`);
   assert.equal(plan.length, facades.length);
   assert.equal(new Set(facades.map((f) => f.building)).size, facades.length, 'edificios repetidos');
   for (const f of facades) {

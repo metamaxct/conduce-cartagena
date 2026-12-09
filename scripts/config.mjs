@@ -17,3 +17,34 @@ export const ORIGIN = { lat: 37.6, lon: -0.985 };
 export const CORE = { south: 37.592, west: -0.996, north: 37.608, east: -0.974 };
 export const DEM_PAD = 0.001; // degrees of extra relief around the bbox
 export const STEP = 5; // terrain grid step, metres
+
+// ---------- Ampliación (2026-12-09): ronda norte, Cabezo Beaza, Parque Mediterráneo, Tentegorra y el Roldán ----------
+// Recuadros nuevos que se suman al BBOX original (que sigue siendo el «centro» con relieve de 5 m). Van en metros
+// locales (x este, z sur) porque así se razona sobre el mapa; salen alineados con la rejilla de 10 m del relieve
+// lejano (ver build.mjs). El mapa jugable es la unión de BBOX y estos recuadros.
+const KX = Math.cos((ORIGIN.lat * Math.PI) / 180) * 111320;
+const KZ = 110574;
+const box = (minX, maxX, minZ, maxZ) => ({
+  minX, maxX, minZ, maxZ,
+  south: ORIGIN.lat - maxZ / KZ, north: ORIGIN.lat - minZ / KZ, west: ORIGIN.lon + minX / KX, east: ORIGIN.lon + maxX / KX,
+});
+export const OUTER = {
+  // Ronda Ciudad de La Unión / calle Jorge Juan por encima del borde norte del mapa original.
+  norte: box(-1252.4, 1000, -2400, -1769.2),
+  // Polígono de Cabezo Beaza, Parque Mediterráneo (Espacio Mediterráneo) y el enlace con la autovía.
+  noreste: box(1000, 3600, -3300, -1769.2),
+  // Carretera del Portús, Canteras, Tentegorra (Parque Rafael de la Cerda: «parque de los Canales») hasta el Roldán.
+  // Cuatro trozos para que Overpass no se atragante; no se solapan entre sí ni con el mapa original.
+  oeste1a: box(-5600, -3400, -2400, -700),
+  oeste1b: box(-3400, -1252.4, -2400, -700),
+  oeste2a: box(-5600, -3400, -700, 1500),
+  oeste2b: box(-3400, -1252.4, -700, 1500),
+};
+// El recuadro que lo abarca todo (para bajar el relieve de una vez y para la rejilla lejana).
+export const WIDE = box(
+  Math.min(...Object.values(OUTER).map((b) => b.minX)), Math.max(...Object.values(OUTER).map((b) => b.maxX)),
+  Math.min(...Object.values(OUTER).map((b) => b.minZ)), 2105,
+);
+// El Parque de los Canales (Tentegorra): de ahí salen el polideportivo y la senda al Roldán.
+export const PARK = box(-4700, -3600, -800, 300);
+export const FAR_STEP = 10; // rejilla de relieve fuera del centro, m

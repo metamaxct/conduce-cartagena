@@ -8,6 +8,7 @@ import { buildSeamarks } from '../src/seamarks.js';
 import { buildTunnels } from '../src/tunnels.js';
 import { solidSites } from '../src/sites.js';
 import { wallPieces } from '../src/details.js';
+import { createRoadNet, routeField, routeFrom, tourStops } from '../src/tours.js';
 
 const read = (path) => JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'));
 
@@ -202,4 +203,82 @@ test('a la bajada de Gisbert no se entra saltándose los muros', () => {
       }
     }
   }
+});
+
+// Un punto cada 3 m, como el resto de pruebas.
+const dense = (points) => points.flatMap((p, k) => {
+  if (!k) return [p];
+  const q = points[k - 1];
+  const parts = Math.max(1, Math.ceil(Math.hypot(p[0] - q[0], p[1] - q[1]) / 3));
+  return Array.from({ length: parts }, (_, j) => [q[0] + ((p[0] - q[0]) * (j + 1)) / parts, q[1] + ((p[1] - q[1]) * (j + 1)) / parts]);
+});
+
+test('se conduce hasta el Museo Naval y hasta el submarino Peral de la rotonda, en los dos sentidos', () => {
+  const world = setup();
+  const net = createRoadNet(world);
+  const { sights } = tourStops(net, world);
+  for (const id of ['museonaval', 'peral']) {
+    const stop = sights.find((s) => s.id === id);
+    const found = routeFrom(net, routeField(net, stop.x, stop.z), world.data.start.x, world.data.start.z);
+    assert.ok(found, id);
+    const path = dense(found.points);
+    assert.equal(drive(world, path).stuck, null, id);
+    // La vuelta tiene su propia ruta: los sentidos únicos no son los mismos.
+    const home = routeFrom(net, routeField(net, world.data.start.x, world.data.start.z), stop.x, stop.z);
+    assert.ok(home, id + ' a la vuelta');
+    assert.equal(drive(world, dense(home.points)).stuck, null, id + ' a la vuelta');
+  }
+});
+
+// ---------- el mapa ampliado: Parque Mediterráneo, Cabezo Beaza, la Ronda hasta el escudo, Tentegorra y los Canales ----------
+
+// El vértice de calzada de coches más cercano a un sitio con nombre (los parques no tienen la calle en la puerta).
+const roadPointNear = (world, [x, z]) => {
+  let best = null;
+  for (const road of world.data.roads) {
+    // Solo calles de verdad: dentro de los parques hay viales sueltos que no llevan a ningún sitio.
+    if (!/^(trunk|primary|secondary|tertiary|unclassified|residential)/.test(road.k) || !isDrivable(road)) continue;
+    for (const q of road.p) if (!best || Math.hypot(q[0] - x, q[1] - z) < best.d) best = { p: q, d: Math.hypot(q[0] - x, q[1] - z) };
+  }
+  return best;
+};
+const markOf = (world, name) => {
+  const m = world.data.landmarks.find((l) => l.n === name);
+  assert.ok(m, `falta ${name}`);
+  return [m.x, m.z];
+};
+const startOf = (world) => [world.data.start.x, world.data.start.z];
+
+for (const [name, maxGap] of [['Polígono Cabezo Beaza', 120], ['Parque Mediterráneo', 160], ['Polideportivo de Tentegorra', 120], ['Parque de los Canales', 200]]) {
+  test(`se conduce del centro a ${name} y se vuelve`, () => {
+    const world = setup();
+    const near = roadPointNear(world, markOf(world, name));
+    assert.ok(near.d < maxGap, `la calle más cercana a ${name} queda a ${near.d.toFixed(0)} m`);
+    const path = route(world, startOf(world), near.p);
+    for (const way of [path, [...path].reverse()]) {
+      const log = drive(world, way);
+      assert.equal(log.stuck, null, name);
+    }
+  });
+}
+
+test('la Ronda de La Unión (Jorge Juan) rodea Cartagena desde el escudo y se vuelve al centro', () => {
+  const world = setup();
+  const pieces = world.data.roads.filter((r) => ['Calle Jorge Juan', 'Ronda Ciudad de La Unión', 'Ronda del Ferrol'].includes(r.n) && /^(primary|tertiary)$/.test(r.k));
+  assert.ok(pieces.length >= 20, 'faltan las calles de la Ronda');
+  const escudo = roadPointNear(world, markOf(world, 'Escudo de Cartagena')).p;
+  const onRonda = ([x, z]) => pieces.some((r) => r.p.some((q, j) => j && Math.hypot((q[0] + r.p[j - 1][0]) / 2 - x, (q[1] + r.p[j - 1][1]) / 2 - z) < 25));
+  // Jorge Juan, la glorieta de Severo Ochoa, la Ronda hacia el sureste y su extremo este.
+  const stops = [escudo, [29.9, -1769.2], [255.4, -1682.5], [418.1, -1474.3], [617.5, -1007.5]];
+  let ronda = 0;
+  let total = 0;
+  for (let i = 1; i < stops.length; i++) {
+    const path = route(world, stops[i - 1], stops[i]);
+    assert.equal(drive(world, path).stuck, null, `tramo ${i}`);
+    ronda += path.filter(onRonda).length;
+    total += path.length;
+  }
+  assert.ok(ronda / total > 0.8, `solo el ${((ronda / total) * 100).toFixed(0)} % va por la Ronda`);
+  // Y de vuelta al centro.
+  assert.equal(drive(world, route(world, stops.at(-1), startOf(world))).stuck, null, 'de vuelta al centro');
 });

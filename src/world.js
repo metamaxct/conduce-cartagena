@@ -7,6 +7,9 @@ const CELL = 20;
 const NOT_DRIVABLE = new Set(['steps', 'footway', 'path', 'cycleway', 'corridor', 'proposed', 'construction', 'platform', 'elevator']);
 
 export const isDrivable = (road) => !road.t && !NOT_DRIVABLE.has(road.k);
+// Vía ciclable: la senda de bici al Roldán (road.bike). No es transitable para coches ni para el tráfico, que
+// usan isDrivable; solo la bici entra en ella (blockedAt la cierra a los demás).
+export const isBikeway = (road) => Boolean(road.bike) && !road.t;
 
 export function pointInRing(x, z, ring) {
   let inside = false;
@@ -134,12 +137,41 @@ function decksOf(roads) {
 
   // La altura del perfil de una calzada concreta junto a (x, z); undefined si no lleva.
   function own(road, x, z) {
-    let best;
-    for (const piece of surfaced.get(road) ?? []) {
-      const hit = project(x, z, piece);
-      if (!best || hit.d < best.d) best = hit;
+    const pieces = surfaced.get(road);
+    if (!pieces) return undefined;
+    let bestD = Infinity;
+    let bestY;
+    // Sin objetos intermedios: se llama millones de veces al dibujar las calles.
+    const test = (piece) => {
+      const { a, b, y } = piece;
+      const dx = b[0] - a[0];
+      const dz = b[1] - a[1];
+      const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1)));
+      const ex = x - a[0] - dx * t;
+      const ez = z - a[1] - dz * t;
+      const d = ex * ex + ez * ez;
+      if (d < bestD) {
+        bestD = d;
+        bestY = y[0] + (y[1] - y[0]) * t;
+      }
+    };
+    // Las calzadas largas (rondas, autovías) tienen cientos de trozos: se miran solo los de las celdas
+    // vecinas, y solo si el más cercano está a menos de una celda es seguro que es el mejor.
+    if (pieces.length > 12) {
+      const ix = Math.floor(x / CELL);
+      const iz = Math.floor(z / CELL);
+      for (let cx = -1; cx <= 1; cx++) {
+        for (let cz = -1; cz <= 1; cz++) {
+          const cell = grid.get(key(ix + cx, iz + cz));
+          if (cell) for (const piece of cell) if (piece.road === road) test(piece);
+        }
+      }
+      if (bestD <= CELL * CELL) return bestY;
+      bestD = Infinity;
+      bestY = undefined;
     }
-    return best?.y;
+    for (const piece of pieces) test(piece);
+    return bestY;
   }
 
   const bridges = [...surfaced.keys()].filter((r) => r.span);
@@ -155,22 +187,35 @@ export const tunnelFloor = ({ y, length }, s) => y[0] + (y[1] - y[0]) * Math.max
 
 export function createWorld(data) {
   const { x0, z0, step, nx, nz, h } = data.terrain;
+  // Fuera del centro hay una segunda rejilla, de 10 m (data.far): manda donde no llega la fina (far.fine).
+  const far = data.far;
+  const fine = far?.fine;
 
   // Interpola sobre los mismos dos triángulos por celda que dibuja la malla del terreno.
-  function heightAt(x, z) {
-    const gx = Math.max(0, Math.min(nx - 1.001, (x - x0) / step));
-    const gz = Math.max(0, Math.min(nz - 1.001, (z - z0) / step));
+  function sample(grid, x, z) {
+    const gx = Math.max(0, Math.min(grid.nx - 1.001, (x - grid.x0) / grid.step));
+    const gz = Math.max(0, Math.min(grid.nz - 1.001, (z - grid.z0) / grid.step));
     const ix = Math.floor(gx);
     const iz = Math.floor(gz);
     const fx = gx - ix;
     const fz = gz - iz;
-    const a = h[iz * nx + ix];
-    const b = h[iz * nx + ix + 1];
-    const c = h[(iz + 1) * nx + ix];
-    const d = h[(iz + 1) * nx + ix + 1];
+    const w = grid.nx;
+    const a = grid.h[iz * w + ix];
+    const b = grid.h[iz * w + ix + 1];
+    const c = grid.h[(iz + 1) * w + ix];
+    const d = grid.h[(iz + 1) * w + ix + 1];
     const v = fx + fz <= 1 ? a + (b - a) * fx + (c - a) * fz : d + (c - d) * (1 - fx) + (b - d) * (1 - fz);
     return v / 10;
   }
+  const centre = data.terrain;
+  function heightAt(x, z) {
+    if (fine && !(x >= fine[0] && x <= fine[1] && z >= fine[2] && z <= fine[3])) return sample(far, x, z);
+    return sample(centre, x, z);
+  }
+  // Los recuadros que forman el mapa jugable (el centro y la ampliación); sin ellos, el cuadro del centro.
+  const { minX, maxX, minZ, maxZ } = data.bounds;
+  const limits = data.limits ?? [[minX, maxX, minZ, maxZ]];
+  const insideLimits = (x, z) => limits.some(([a, b, c, d]) => x >= a && x <= b && z >= c && z <= d);
 
   const buildingGrid = new Map();
   for (const building of data.buildings) {
@@ -179,6 +224,19 @@ export function createWorld(data) {
     const zs = building.p.map((p) => p[1]);
     addToGrid(buildingGrid, Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs), building);
   }
+
+  // Las sendas de bici, con su margen: solo la bici las pisa.
+  const bikeGrid = new Map();
+  for (const road of data.roads) {
+    if (!isBikeway(road)) continue;
+    for (let i = 1; i < road.p.length; i++) {
+      const a = road.p[i - 1];
+      const b = road.p[i];
+      const pad = road.w / 2 + 1.5;
+      addToGrid(bikeGrid, Math.min(a[0], b[0]) - pad, Math.min(a[1], b[1]) - pad, Math.max(a[0], b[0]) + pad, Math.max(a[1], b[1]) + pad, { road, a, b, pad });
+    }
+  }
+  const onBikeway = (x, z) => cellOf(bikeGrid, x, z).some((s) => segmentDistance(x, z, s.a, s.b).d <= s.pad);
 
   const roadGrid = new Map();
   for (const road of data.roads) {
@@ -206,10 +264,12 @@ export function createWorld(data) {
 
   // Devuelve qué impide estar en el punto, o null. La calzada manda sobre las huellas
   // de edificios para no cerrar pasajes ni calles estrechas mal ajustadas en el mapa.
-  function blockedAt(x, z) {
-    const { minX, maxX, minZ, maxZ } = data.bounds;
-    if (x < minX + 4 || x > maxX - 4 || z < minZ + 4 || z > maxZ - 4) return 'limite';
+  function blockedAt(x, z, bike = false) {
+    // A 4 m del borde del mapa (en la unión de los recuadros) se acaba el camino.
+    if (!(insideLimits(x, z) && insideLimits(x - 4, z) && insideLimits(x + 4, z) && insideLimits(x, z - 4) && insideLimits(x, z + 4))) return 'limite';
     if (heightAt(x, z) < SEA_LIMIT) return 'mar';
+    // Una calle que la cruza o llega a su portillo no queda cortada: el margen de la senda no cuenta sobre calzada.
+    if (!bike && onBikeway(x, z) && !(onRoad(x, z) || onRoad(x + 2, z) || onRoad(x - 2, z) || onRoad(x, z + 2) || onRoad(x, z - 2))) return 'senda';
     // Salvo en los modelados a mano, cuyas paredes se ven y no se pueden atravesar.
     const building = buildingAt(x, z);
     if (building && (building.solid || !onRoad(x, z))) return 'edificio';
@@ -276,21 +336,22 @@ export function createWorld(data) {
     return deck && deck.y > ground ? deck.y : ground;
   }
 
-  return { data, decks, onGroundRoad, heightAt, groundAt, tunnels, tunnelAt, buildingAt, onRoad, blockedAt, nearestRoad, addObstacle };
+  return { data, decks, onGroundRoad, onBikeway, heightAt, groundAt, tunnels, tunnelAt, buildingAt, onRoad, blockedAt, nearestRoad, addObstacle };
 }
 
 // El coche de serie. Los demás vehículos (vehicles.js) cambian estas cifras.
 // Velocidades en m/s, medio ancho y medio largo en m, cámara [detrás, encima].
 export const CAR = { top: 33, reverse: 9, accel: 11, back: 6, brake: 22, turn: 1.9, grip: 9, half: [0.9, 2.1], camera: [9, 4.2], lean: 0 };
 
-export function carBlocked(world, x, z, heading, [w, l] = CAR.half, tunnel = null, level) {
+export function carBlocked(world, x, z, heading, [w, l] = CAR.half, tunnel = null, level, bike = false) {
   const s = Math.sin(heading);
   const c = Math.cos(heading);
   const points = [[w - 0.05, l - 0.1], [0.05 - w, l - 0.1], [w - 0.05, 0.1 - l], [0.05 - w, 0.1 - l], [0, l], [0, -l], [w, 0], [-w, 0]];
   const here = world.groundAt(x, z, tunnel, level);
   // Desde un puente o una calzada en alto no se puede salir por el lado: lo impide el pretil.
   const deck = world.decks.at(x, z, level);
-  const up = deck && here === deck.y && here - world.heightAt(x, z) > 1;
+  // (La senda de bici sube sobre una explanada, no sobre un puente: no tiene pretil.)
+  const up = deck && !deck.road.bike && here === deck.y && here - world.heightAt(x, z) > 1;
   for (const [side, front] of points) {
     const px = x + front * s + side * c;
     const pz = z + front * c - side * s;
@@ -301,7 +362,7 @@ export function carBlocked(world, x, z, heading, [w, l] = CAR.half, tunnel = nul
       if (tunnel.kerb && inside.side > tunnel.half - tunnel.kerb) return 'bordillo';
       continue;
     }
-    const reason = world.blockedAt(px, pz);
+    const reason = world.blockedAt(px, pz, bike);
     if (reason) return reason;
     if (up && here - world.groundAt(px, pz, null, here) > 1.2) return 'pretil';
   }
@@ -345,7 +406,7 @@ export function stepCar(world, car, input, dt) {
   const nz = car.z + car.vz * dt;
   const from = [car.x, car.z];
   const tunnelTo = (x, z) => world.tunnelAt(car.tunnel, ...from, x, z);
-  const blocked = (x, z, angle) => carBlocked(world, x, z, angle, spec.half, tunnelTo(x, z), car.level);
+  const blocked = (x, z, angle) => carBlocked(world, x, z, angle, spec.half, tunnelTo(x, z), car.level, spec.bike);
   const reason = blocked(nx, nz, heading);
   if (!reason) {
     car.x = nx;
@@ -395,7 +456,7 @@ export function resetCar(world, car) {
       const x = near.x + s * along + c * off;
       const z = near.z + c * along - s * off;
       for (const angle of [near.angle, near.angle + Math.PI]) {
-        if (!carBlocked(world, x, z, angle, car.spec?.half)) {
+        if (!carBlocked(world, x, z, angle, car.spec?.half, null, undefined, car.spec?.bike)) {
           return Object.assign(car, { x, z, heading: angle, vx: 0, vz: 0, speed: 0 });
         }
       }

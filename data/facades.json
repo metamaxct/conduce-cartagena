@@ -1501,7 +1501,10 @@
   ],
   "widthOverHeight": 0.8,
   "floors": 2,
-  "edges": [4, 5],
+  "edges": [
+   4,
+   5
+  ],
   "quality": 2,
   "credit": {
    "title": "File:Edificio de Aduanas de Cartagena (20230712 194603).jpg",
@@ -2121,5 +2124,465 @@
   "building": 754,
   "subject": "Mercado Gisbert",
   "skip": "no photo candidates"
+ },
+ {
+  "building": 271,
+  "subject": "Casa de Pedro Marín",
+  "file": "raw/photos/271.jpg",
+  "size": [
+   1280,
+   1921
+  ],
+  "quad": [
+   [
+    493,
+    300
+   ],
+   [
+    1035,
+    320
+   ],
+   [
+    1095,
+    1650
+   ],
+   [
+    478,
+    1655
+   ]
+  ],
+  "widthOverHeight": 0.61,
+  "floors": 5,
+  "edges": [
+   9,
+   10
+  ],
+  "quality": 2,
+  "credit": {
+   "title": "File:Casa de Pedro Marín (20201205 100651).jpg",
+   "author": "P4K1T0",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "pageUrl": "https://commons.wikimedia.org/wiki/File:Casa_de_Pedro_Mar%C3%ADn_(20201205_100651).jpg",
+   "sha1": "fd2da2940fb77927e4d8463d267a590ae1bd8b11"
+  }
+ },
+ {
+  "building": 553,
+  "subject": "Plaza de España 6",
+  "file": "raw/photos/553.jpg",
+  "size": [
+   1280,
+   1097
+  ],
+  "quad": [
+   [
+    140,
+    168
+   ],
+   [
+    945,
+    215
+   ],
+   [
+    950,
+    1085
+   ],
+   [
+    125,
+    1085
+   ]
+  ],
+  "widthOverHeight": 1.04,
+  "floors": 5,
+  "edges": [
+   6,
+   7,
+   8
+  ],
+  "quality": 2,
+  "credit": {
+   "title": "File:Plaza de España, 6 (20200827 132051).jpg",
+   "author": "P4K1T0",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "pageUrl": "https://commons.wikimedia.org/wiki/File:Plaza_de_Espa%C3%B1a,_6_(20200827_132051).jpg",
+   "sha1": "8f1a54921fce14cf116e0eeb82c3cdd2af6d91d6"
+  }
+ },
+ {
+  "building": 5,
+  "subject": "Escuela Técnica de la Sociedad Española de Construcción Naval",
+  "file": "raw/photos/5.jpg",
+  "size": [
+   1280,
+   720
+  ],
+  "quad": [
+   [
+    0,
+    255
+   ],
+   [
+    1150,
+    285
+   ],
+   [
+    1150,
+    505
+   ],
+   [
+    0,
+    590
+   ]
+  ],
+  "widthOverHeight": 3.2,
+  "floors": 2,
+  "edges": [
+   0
+  ],
+  "quality": 2,
+  "credit": {
+   "title": "File:Escuela Técnica de la Sociedad Española de Construcción Naval (20201121 081043).jpg",
+   "author": "P4K1T0",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "pageUrl": "https://commons.wikimedia.org/wiki/File:Escuela_T%C3%A9cnica_de_la_Sociedad_Espa%C3%B1ola_de_Construcci%C3%B3n_Naval_(20201121_081043).jpg",
+   "sha1": "f5cd329efe1c16859683361d45da64e94387f96e"
+  }
+ },
+ {
+  "building": 7,
+  "subject": "Gran Cine Central",
+  "file": "raw/photos/7.jpg",
+  "size": [
+   1280,
+   1125
+  ],
+  "quad": [
+   [
+    183,
+    75
+   ],
+   [
+    985,
+    285
+   ],
+   [
+    1010,
+    905
+   ],
+   [
+    180,
+    965
+   ]
+  ],
+  "widthOverHeight": 1.2,
+  "floors": 5,
+  "edges": [
+   5
+  ],
+  "quality": 2,
+  "credit": {
+   "title": "File:Gran Cine Central (20200728 092936).jpg",
+   "author": "P4K1T0",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "pageUrl": "https://commons.wikimedia.org/wiki/File:Gran_Cine_Central_(20200728_092936).jpg",
+   "sha1": "ea96ff1a8841ae194b03f5c21545aa3c7dccc7c6"
+  }
+ },
+ {
+  "building": 363,
+  "subject": "Casa de Celestino Martínez",
+  "file": "raw/photos/363.jpg",
+  "size": [
+   1280,
+   2208
+  ],
+  "quad": [
+   [
+    525,
+    250
+   ],
+   [
+    975,
+    250
+   ],
+   [
+    1045,
+    1985
+   ],
+   [
+    510,
+    1985
+   ]
+  ],
+  "widthOverHeight": 0.27,
+  "floors": 5,
+  "edges": [
+   2
+  ],
+  "at": 0.034,
+  "quality": 2,
+  "credit": {
+   "title": "File:Casa de Celestino Martínez (20200728 093227).jpg",
+   "author": "P4K1T0",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "pageUrl": "https://commons.wikimedia.org/wiki/File:Casa_de_Celestino_Mart%C3%ADnez_(20200728_093227).jpg",
+   "sha1": "c51f147b057e618794855ed36735692130b43fa2"
+  }
+ },
+ {
+  "building": 364,
+  "subject": "Patronato del Sagrado Corazón de Jesús",
+  "file": "raw/photos/364.jpg",
+  "size": [
+   1280,
+   603
+  ],
+  "quad": [
+   [
+    343,
+    82
+   ],
+   [
+    872,
+    96
+   ],
+   [
+    880,
+    470
+   ],
+   [
+    340,
+    470
+   ]
+  ],
+  "widthOverHeight": 1.36,
+  "floors": 3,
+  "edges": [
+   7,
+   8
+  ],
+  "at": 0.377,
+  "quality": 2,
+  "credit": {
+   "title": "File:Patronato del Sagrado Corazón de Jesús (20200728 093302).jpg",
+   "author": "P4K1T0",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "pageUrl": "https://commons.wikimedia.org/wiki/File:Patronato_del_Sagrado_Coraz%C3%B3n_de_Jes%C3%BAs_(20200728_093302).jpg",
+   "sha1": "6efa36660356f6718857304e9f6404ce440415d2"
+  }
+ },
+ {
+  "building": 345,
+  "subject": "Calle de San Diego 54",
+  "file": "raw/photos/345.jpg",
+  "size": [
+   1280,
+   1714
+  ],
+  "quad": [
+   [
+    205,
+    235
+   ],
+   [
+    1065,
+    200
+   ],
+   [
+    1075,
+    1500
+   ],
+   [
+    200,
+    1500
+   ]
+  ],
+  "widthOverHeight": 0.67,
+  "floors": 5,
+  "edges": [
+   2,
+   3
+  ],
+  "at": 0.343,
+  "quality": 2,
+  "credit": {
+   "title": "File:Calle de San Diego, 54 (20250128 171348).jpg",
+   "author": "P4K1T0",
+   "licence": "CC0",
+   "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "pageUrl": "https://commons.wikimedia.org/wiki/File:Calle_de_San_Diego,_54_(20250128_171348).jpg",
+   "sha1": "52315900a96eeddfa496469f4c34c113735be08a"
+  }
+ },
+ {
+  "building": 125,
+  "subject": "Museo Regional de Arte Moderno (MURAM)",
+  "file": "raw/photos/125.jpg",
+  "size": [
+   1000,
+   1779
+  ],
+  "quad": [
+   [
+    20,
+    60
+   ],
+   [
+    955,
+    100
+   ],
+   [
+    985,
+    1540
+   ],
+   [
+    10,
+    1530
+   ]
+  ],
+  "widthOverHeight": 0.79,
+  "floors": 4,
+  "edges": [
+   6
+  ],
+  "quality": 2,
+  "credit": {
+   "title": "File:Muram.jpg",
+   "author": "Nanosanchez",
+   "licence": "Public domain",
+   "licenceUrl": null,
+   "pageUrl": "https://commons.wikimedia.org/wiki/File:Muram.jpg",
+   "sha1": "234062eb2d7f41249c09980f5ef068364c01af5e"
+  }
+ },
+ {
+  "building": 242,
+  "subject": "Calle de la Muralla del Mar 4",
+  "file": "raw/photos/242.jpg",
+  "size": [
+   1280,
+   2076
+  ],
+  "quad": [
+   [
+    215,
+    135
+   ],
+   [
+    1135,
+    125
+   ],
+   [
+    1140,
+    1915
+   ],
+   [
+    205,
+    1915
+   ]
+  ],
+  "widthOverHeight": 0.47,
+  "floors": 7,
+  "edges": [
+   1
+  ],
+  "quality": 2,
+  "credit": {
+   "title": "File:Calle de la Muralla del Mar, 4 (20210204 094806).jpg",
+   "author": "P4K1T0",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "pageUrl": "https://commons.wikimedia.org/wiki/File:Calle_de_la_Muralla_del_Mar,_4_(20210204_094806).jpg",
+   "sha1": "b0334c34652664a7e4ebfe09700321ad3fa95717"
+  }
+ },
+ {
+  "building": 459,
+  "subject": "Calle de la Muralla del Mar 2",
+  "file": "raw/photos/459.jpg",
+  "size": [
+   1280,
+   1143
+  ],
+  "quad": [
+   [
+    155,
+    250
+   ],
+   [
+    985,
+    250
+   ],
+   [
+    985,
+    1110
+   ],
+   [
+    155,
+    1110
+   ]
+  ],
+  "widthOverHeight": 1.05,
+  "floors": 3,
+  "edges": [
+   2
+  ],
+  "at": 0.504,
+  "quality": 2,
+  "credit": {
+   "title": "File:Calle de la Muralla del Mar, 2 (20210204 094847).jpg",
+   "author": "P4K1T0",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "pageUrl": "https://commons.wikimedia.org/wiki/File:Calle_de_la_Muralla_del_Mar,_2_(20210204_094847).jpg",
+   "sha1": "8c66bfb5dfcc60c7643c2c6bf1cb434c4dc11ba5"
+  }
+ },
+ {
+  "building": 917,
+  "subject": "Plaza de España 8 (antiguo edificio)",
+  "file": "raw/photos/917.jpg",
+  "size": [
+   1280,
+   899
+  ],
+  "quad": [
+   [
+    100,
+    230
+   ],
+   [
+    1030,
+    225
+   ],
+   [
+    1030,
+    705
+   ],
+   [
+    100,
+    705
+   ]
+  ],
+  "widthOverHeight": 1.59,
+  "floors": 4,
+  "edges": [
+   15
+  ],
+  "quality": 2,
+  "credit": {
+   "title": "File:Plaza de España, 8 (20210202 084351).jpg",
+   "author": "P4K1T0",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "pageUrl": "https://commons.wikimedia.org/wiki/File:Plaza_de_Espa%C3%B1a,_8_(20210202_084351).jpg",
+   "sha1": "19d7c1ee51a952418e8bab53cba59c64dcf6be71"
+  }
  }
 ]

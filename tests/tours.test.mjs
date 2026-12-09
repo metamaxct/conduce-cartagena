@@ -181,7 +181,7 @@ test('dejar el tuk-tuk cancela el viaje y al volver hay otro; con otro vehículo
   Object.assign(car, at(t.pickup));
   t.update(0.1, car, 'tuktuk');
   assert.equal(t.phase, 'ride');
-  t.update(0.1, car, 'vespa');
+  t.update(0.1, car, 'moto');
   assert.equal(t.phase, 'idle');
   assert.equal(t.target, null);
   assert.match(t.message.text, /cancelado/);
@@ -276,4 +276,20 @@ test('un tuk-tuk que sigue la flecha llega a todos los monumentos dentro del tie
     assert.ok(found, `${sight.id} no sale nunca`);
   }
   assert.deepEqual(failed, []);
+});
+
+// El museo (con el Peral original, dentro) y el submarino de la rotonda son dos sitios distintos.
+test('el Museo Naval y el submarino Peral de la rotonda son dos paradas, cada una donde está su modelo', () => {
+  const museum = tours.sights.find((s) => s.id === 'museonaval');
+  const replica = tours.sights.find((s) => s.id === 'peral');
+  assert.ok(museum && replica);
+  // El nodo «Museo Naval» de OpenStreetMap, a unos 200 m de la Plaza de los Héroes de Cavite, ya en el CIM.
+  assert.ok(Math.hypot(museum.centre[0] + 196.6, museum.centre[1] - 241.9) < 1);
+  assert.ok(museum.away < 60, `museo a ${Math.round(museum.away)} m de la calzada`);
+  // Y el modelo 3D del submarino está en las mismas coordenadas (models.js y monuments.js).
+  const slot = /peral: \{ x: ([-\d.]+), z: ([-\d.]+)/.exec(readFileSync(new URL('../src/models.js', import.meta.url), 'utf8'));
+  const drawn = /function peral[\s\S]*?const x = ([-\d.]+);\s*const z = ([-\d.]+);/.exec(readFileSync(new URL('../src/monuments.js', import.meta.url), 'utf8'));
+  for (const [x, z] of [[slot[1], slot[2]], [drawn[1], drawn[2]]]) assert.ok(Math.hypot(replica.centre[0] - x, replica.centre[1] - z) < 1);
+  assert.ok(replica.away < 40, `rotonda a ${Math.round(replica.away)} m de la calzada`);
+  assert.ok(Math.hypot(museum.x - replica.x, museum.z - replica.z) > 500, 'no son el mismo sitio');
 });

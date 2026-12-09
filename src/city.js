@@ -50,6 +50,12 @@ function terrainMesh(world) {
   const beaches = patches('beach');
   const covers = (list, x, z) => list.some((p) => x >= p.box[0] && x <= p.box[1] && z >= p.box[2] && z <= p.box[3] && pointInRing(x, z, p.ring));
   const c = new THREE.Color();
+  const shade = (x, z, y, ix, iz) => {
+    c.set(y < SEA_LIMIT ? '#1d3b45' : covers(beaches, x, z) ? '#e6d29c' : covers(parks, x, z) ? '#6f8f4e' : y > 28 ? '#9a8e63' : '#bfae8e');
+    // Motas suaves: las explanadas de un solo color parecen plástico.
+    if (y >= SEA_LIMIT) c.multiplyScalar(0.94 + (((ix * 73 + iz * 151 + ((ix * iz) % 17) * 29) % 23) / 22) * 0.1);
+    return c;
+  };
   for (let iz = 0; iz < nz; iz++) {
     for (let ix = 0; ix < nx; ix++) {
       const i = iz * nx + ix;
@@ -57,9 +63,7 @@ function terrainMesh(world) {
       const z = z0 + iz * step;
       const y = h[i] / 10;
       position.set([x, y, z], i * 3);
-      c.set(y < SEA_LIMIT ? '#1d3b45' : covers(beaches, x, z) ? '#e6d29c' : covers(parks, x, z) ? '#6f8f4e' : y > 28 ? '#9a8e63' : '#bfae8e');
-      // Motas suaves: las explanadas de un solo color parecen plástico.
-      if (y >= SEA_LIMIT) c.multiplyScalar(0.94 + (((ix * 73 + iz * 151 + ((ix * iz) % 17) * 29) % 23) / 22) * 0.1);
+      shade(x, z, y, ix, iz);
       color.set([c.r, c.g, c.b], i * 3);
     }
   }
@@ -85,8 +89,10 @@ function terrainMesh(world) {
   };
   const tiles = byTile(() => ({ index: [], box: new THREE.Box3() }));
   const corner = new THREE.Vector3();
-  for (let iz = 0; iz < nz - 1; iz++) {
-    for (let ix = 0; ix < nx - 1; ix++) {
+  // Con relieve lejano (data.far), la primera fila y columna las dibuja él: la zona fina empieza en la segunda.
+  const first = data.far ? 1 : 0;
+  for (let iz = first; iz < nz - 1; iz++) {
+    for (let ix = first; ix < nx - 1; ix++) {
       const a = iz * nx + ix;
       const b = a + 1;
       const d = a + nx;
@@ -104,15 +110,66 @@ function terrainMesh(world) {
   whole.setIndex(all);
   whole.computeVertexNormals();
   const material = new THREE.MeshLambertMaterial({ vertexColors: true });
-  return tiles.values().map(({ index, box }) => {
+  const meshesOf = (shared, list) => list.map(({ index, box }) => {
     const geometry = new THREE.BufferGeometry();
-    for (const name of ['position', 'color', 'normal']) geometry.setAttribute(name, whole.getAttribute(name));
+    for (const name of ['position', 'color', 'normal']) geometry.setAttribute(name, shared.getAttribute(name));
     geometry.setIndex(index);
     // Con atributos compartidos hay que dar los límites a mano, o abarcarían todo el mapa.
     geometry.boundingBox = box;
     geometry.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
     return new THREE.Mesh(geometry, material);
   });
+  return [...meshesOf(whole, tiles.values()), ...(data.far ? farTerrain(world, shade, meshesOf) : [])];
+}
+
+// El relieve de 10 m de fuera del centro (la ampliación): solo las celdas de los recuadros nuevos, con sus vértices
+// compactados (la mayor parte de la rejilla guarda 0 porque no se usa).
+function farTerrain(world, shade, meshesOf) {
+  const { far, limits } = world.data;
+  const { x0, z0, step, nx, nz, h, fine } = far;
+  const remap = new Int32Array(nx * nz).fill(-1);
+  const inside = (x, z, [a, b, c, d]) => x >= a && x <= b && z >= c && z <= d;
+  const tiles = byTile(() => ({ index: [], box: new THREE.Box3() }));
+  const positions = [];
+  const colors = [];
+  const vertex = (ix, iz) => {
+    const i = iz * nx + ix;
+    if (remap[i] < 0) {
+      const x = x0 + ix * step;
+      const z = z0 + iz * step;
+      const y = h[i] / 10;
+      remap[i] = positions.length / 3;
+      positions.push(x, y, z);
+      const c = shade(x, z, y, ix, iz);
+      colors.push(c.r, c.g, c.b);
+    }
+    return remap[i];
+  };
+  const corner = new THREE.Vector3();
+  const all = [];
+  for (let iz = 0; iz < nz - 1; iz++) {
+    for (let ix = 0; ix < nx - 1; ix++) {
+      const a = iz * nx + ix;
+      const d = a + nx;
+      if (!h[a] || !h[a + 1] || !h[d] || !h[d + 1]) continue;
+      const cx = x0 + (ix + 0.5) * step;
+      const cz = z0 + (iz + 0.5) * step;
+      if (inside(cx, cz, fine) || !limits.some((box) => inside(cx, cz, box))) continue;
+      const [va, vb, vd, ve] = [vertex(ix, iz), vertex(ix + 1, iz), vertex(ix, iz + 1), vertex(ix + 1, iz + 1)];
+      const tile = tiles.at(x0 + ix * step, z0 + iz * step);
+      for (const triangle of [[va, vd, vb], [vb, vd, ve]]) {
+        tile.index.push(...triangle);
+        all.push(...triangle);
+      }
+      for (const v of [va, vb, vd, ve]) tile.box.expandByPoint(corner.fromArray(positions, v * 3));
+    }
+  }
+  const whole = new THREE.BufferGeometry();
+  whole.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  whole.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  whole.setIndex(all);
+  whole.computeVertexNormals();
+  return meshesOf(whole, tiles.values());
 }
 
 // Altura a la que se pinta la calzada: la que se prolonga por la boca de un túnel no trepa por el monte.
@@ -148,7 +205,8 @@ function roadMeshes(world) {
     if (road.t) continue;
     // Los senderos del interior del Teatro Romano quedan bajo el graderío.
     if (theatre && (road.k === 'footway' || road.k === 'steps') && road.p.every(([x, z]) => pointInRing(x, z, theatre))) continue;
-    const [tone, lift] = ROAD_STYLE[road.k] ?? ['#4a4c4f', 0.22];
+    // La senda de bici del Roldán es de tierra compactada, no de asfalto rojo como los carriles de la ciudad.
+    const [tone, lift] = road.bike ? ['#b79a68', 0.14] : ROAD_STYLE[road.k] ?? ['#4a4c4f', 0.22];
     const c = new THREE.Color(tone);
     const half = road.w / 2;
     for (let i = 1; i < road.p.length; i++) {
@@ -174,7 +232,8 @@ function roadMeshes(world) {
       // Donde el terreno se quiebra bajo la calzada (taludes) se dibuja más fino, o asomaría.
       let broken = false;
       for (let s = from; !broken && s <= to; s += 1.25) {
-        broken = [-0.5, 0.5].some((side) => height(s, half * side) - (height(s, 0) + height(s, 2 * half * side)) / 2 > 0.12);
+        const middle = height(s, 0);
+        broken = [-0.5, 0.5].some((side) => height(s, half * side) - (middle + height(s, 2 * half * side)) / 2 > 0.12);
       }
       const across = broken ? [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1] : [-1, 0, 1];
       const parts = Math.ceil((to - from) / (broken ? 1 : 2.5));

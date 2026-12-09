@@ -10,8 +10,9 @@ function revs(fraction, gears) {
 
 // Qué debe sonar. speed en m/s, throttle de -1 a 1, top la velocidad máxima del vehículo.
 // freq y level: tono principal; sub: segundo tono, en múltiplos del primero; cutoff: filtro;
-// pulse y depth: petardeo; hiss y hissCutoff: ruido de rodadura y viento.
-export function engineSound(id, speed, throttle, top) {
+// pulse y depth: petardeo; hiss y hissCutoff: ruido de rodadura y viento. alt (0 a 1) solo cuenta
+// para el dron: la altura sobre el suelo entre 0 y su techo.
+export function engineSound(id, speed, throttle, top, alt = 0) {
   const v = clamp(Math.abs(speed) / top);
   const gas = Math.abs(throttle);
   const hiss = v * v;
@@ -20,9 +21,21 @@ export function engineSound(id, speed, throttle, top) {
       const r = revs(v, 3);
       return { wave: 'square', freq: 38 + 55 * r, sub: 0.5, level: 0.1 + 0.07 * gas, cutoff: 500 + 700 * r, pulse: 11 + 22 * r, depth: 0.75, hiss: 0.05 * hiss, hissCutoff: 900 };
     }
-    case 'vespa': {
-      const r = revs(v, 4);
-      return { wave: 'sawtooth', freq: 70 + 140 * r, sub: 1.5, level: 0.07 + 0.06 * gas, cutoff: 900 + 1900 * r, pulse: 24 + 30 * r, depth: 0.4, hiss: 0.07 * hiss, hissCutoff: 1400 };
+    case 'moto': {
+      // Motor pequeño de moto: más agudo y revolucionado que el del coche, con cinco marchas.
+      const r = revs(v, 5);
+      return { wave: 'sawtooth', freq: 78 + 165 * r, sub: 2, level: 0.07 + 0.06 * gas, cutoff: 1000 + 2400 * r, pulse: 26 + 38 * r, depth: 0.45, hiss: 0.08 * hiss, hissCutoff: 1500 };
+    }
+    case 'camioneta': {
+      // Diésel grave, con el traqueteo del ralentí y marchas largas.
+      const r = revs(v, 5);
+      return { wave: 'sawtooth', freq: 30 + 58 * r, sub: 0.5, level: 0.11 + 0.08 * gas, cutoff: 230 + 900 * r + 200 * gas, pulse: 13 + 13 * r, depth: 0.4, hiss: 0.1 * hiss, hissCutoff: 700 };
+    }
+    case 'dron': {
+      // Hélices: zumbido agudo que sube con la velocidad y con la altura (alt de 0 a 1). Hay un
+      // zumbido también en el aire parado: no calla nunca.
+      const h = clamp(alt);
+      return { wave: 'sawtooth', freq: 190 + 150 * v + 120 * h, sub: 2.02, level: 0.04 + 0.03 * v, cutoff: 2200 + 2600 * v + 1200 * h, pulse: 46 + 26 * v, depth: 0.22, hiss: 0.06 * hiss, hissCutoff: 2800 };
     }
     case 'tesla':
       // Parado no suena nada.
@@ -104,9 +117,9 @@ export function createSound({ makeContext = () => new AudioContext(), muted = fa
       muted = value;
       nodes?.master.gain.setTargetAtTime(muted ? 0 : 1, context.currentTime, 0.02);
     },
-    update(id, speed, throttle, top) {
+    update(id, speed, throttle, top, alt = 0) {
       if (!nodes) return;
-      const s = engineSound(id, speed, throttle, top);
+      const s = engineSound(id, speed, throttle, top, alt);
       const to = (param, value) => param.setTargetAtTime(value, context.currentTime, 0.05);
       nodes.main.type = s.wave;
       nodes.second.type = s.wave;

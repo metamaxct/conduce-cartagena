@@ -1,7 +1,7 @@
 // Downloads the raw OSM and relief data into raw/. Files already there are skipped.
 import { access, mkdir, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { BBOX, DEM_PAD, RAW } from './config.mjs';
+import { BBOX, DEM_PAD, OUTER, PARK, RAW, WIDE } from './config.mjs';
 
 const UA = 'cartagena-driver-prototype';
 const OVERPASS = 'https://overpass-api.de/api/interpreter';
@@ -45,6 +45,54 @@ const dem =
   `&subset=long(${(west - DEM_PAD).toFixed(6)},${(east + DEM_PAD).toFixed(6)})` +
   `&format=application/asc`;
 
+// Los recuadros de la ampliación: la misma consulta que el mapa original, uno por recuadro.
+const outerQuery = ({ south, west, north, east }) => `[out:json][timeout:180][bbox:${south},${west},${north},${east}];
+(
+  way["highway"];
+  way["building"];
+  relation["building"]["type"="multipolygon"];
+  way["natural"="coastline"];
+  way["man_made"~"^(pier|breakwater)$"];
+  way["natural"="water"];
+  relation["natural"="water"];
+  way["leisure"~"^(park|garden)$"];
+  relation["leisure"~"^(park|garden)$"];
+);
+out geom;`;
+
+// Instalaciones deportivas, parque, caminos y arbolado de Tentegorra (Parque de los Canales) -> data/sports.json.
+const sportsQuery = `[out:json][timeout:120][bbox:${PARK.south},${PARK.west},${PARK.north},${PARK.east}];
+(
+  nwr["leisure"];
+  nwr["sport"];
+  nwr["landuse"~"^(recreation_ground|forest|grass|meadow|reservoir|basin)$"];
+  nwr["natural"~"^(tree|tree_row|wood|scrub|water)$"];
+  nwr["amenity"~"^(parking|toilets|drinking_water|bench|shelter|cafe|restaurant|bar|bbq|fountain)$"];
+  nwr["tourism"];
+  nwr["man_made"~"^(reservoir_covered|water_tower|storage_tank|tower|bridge)$"];
+  way["barrier"~"^(fence|wall|retaining_wall)$"];
+  way["highway"~"^(path|track|footway|cycleway|steps|bridleway|pedestrian)$"];
+  way["building"];
+);
+out tags geom;`;
+
+// Las pistas y sendas del monte Roldán y alrededores (el recuadro del Parque de los Canales no llega a la cima).
+const hillQuery = `[out:json][timeout:120][bbox:${OUTER.oeste2a.south},${OUTER.oeste2a.west},${OUTER.oeste2a.north},${OUTER.oeste2a.east}];
+(
+  nwr["natural"~"^(peak|saddle|cliff|scree|bare_rock)$"];
+  nwr["tourism"~"^(viewpoint|attraction|picnic_site)$"];
+  nwr["historic"];
+  nwr["military"];
+  way["barrier"];
+);
+out tags geom;`;
+
+const wideDem =
+  `${WCS}&request=GetCoverage&coverageId=${COVERAGE}` +
+  `&subset=lat(${(WIDE.south - DEM_PAD).toFixed(6)},${(WIDE.north + DEM_PAD).toFixed(6)})` +
+  `&subset=long(${(WIDE.west - DEM_PAD).toFixed(6)},${(WIDE.east + DEM_PAD).toFixed(6)})` +
+  `&format=application/asc`;
+
 const jobs = [
   { file: 'landmarks.json', ...overpass(landmarkQuery) },
   { file: 'osm.json', ...overpass(mapQuery) },
@@ -61,6 +109,17 @@ const jobs = [
     check(text) {
       if (/ExceptionReport|ServiceException/.test(text)) throw new Error(text.slice(0, 500));
       if (!/\bncols\s+\d+/.test(text)) throw new Error('response is not an ASCII grid: ' + text.slice(0, 200));
+    },
+  },
+  ...Object.entries(OUTER).map(([name, rect]) => ({ file: `osm-${name}.json`, ...overpass(outerQuery(rect)) })),
+  { file: 'sports-osm.json', ...overpass(sportsQuery) },
+  { file: 'hill-osm.json', ...overpass(hillQuery) },
+  {
+    file: 'dem-wide.asc',
+    url: wideDem,
+    check(text) {
+      if (/ExceptionReport|ServiceException/.test(text)) throw new Error(text.slice(0, 500));
+      if (!/ncols\s+\d+/.test(text)) throw new Error('response is not an ASCII grid: ' + text.slice(0, 200));
     },
   },
 ];
@@ -80,7 +139,7 @@ async function download({ url, init = {}, check }) {
       check(text);
       return text;
     } catch (err) {
-      if (attempt >= 7) throw err;
+      if (attempt >= 3) throw err;
       console.log(`  attempt ${attempt} failed (${err.message.slice(0, 120)}), retrying in ${wait / 1000}s`);
       await new Promise((r) => setTimeout(r, wait));
       wait = Math.min(wait * 2, 60000);

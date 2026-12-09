@@ -50,11 +50,44 @@ function joined(ring, indices) {
   return { edges, length: edges.reduce((s, e) => s + e.length, 0), mid, out, score: 0 };
 }
 
+// Recorta un frente a un tramo de `width` metros centrado en la fracción `at` de su longitud:
+// en manzanas largas la foto es de un solo edificio y no debe estirarse ni centrarse sin más.
+function clipped(front, at, width) {
+  if (!(width > 0) || width >= front.length - 0.2) return front;
+  const s0 = Math.max(0, Math.min(front.length - width, at * front.length - width / 2));
+  const s1 = s0 + width;
+  const edges = [];
+  let along = 0;
+  for (const e of front.edges) {
+    const from = Math.max(along, s0);
+    const to = Math.min(along + e.length, s1);
+    if (to - from > 0.05) {
+      const point = (s) => [e.a[0] + (e.b[0] - e.a[0]) * ((s - along) / e.length), e.a[1] + (e.b[1] - e.a[1]) * ((s - along) / e.length)];
+      edges.push({ ...e, a: point(from), b: point(to), length: to - from });
+    }
+    along += e.length;
+  }
+  if (!edges.length) return front;
+  const a = edges[0].a;
+  const b = edges.at(-1).b;
+  return { ...front, edges, length: edges.reduce((s, e) => s + e.length, 0), mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] };
+}
+
 // El mejor frente: que dé a la calle citada, que dé a alguna calle y que sus
 // proporciones se parezcan a las de la foto.
 export function chooseFrontage(world, building, height, facade) {
   // La foto puede señalar sus lados: hace falta en las esquinas curvas, que son varios tramos cortos.
-  if (facade.edges) return joined(building.p, facade.edges);
+  // `at` (0-1) la coloca a lo largo de ese frente, con el ancho que le toca por sus proporciones.
+  // Si los lados citados ya no existen en el mapa, se elige el frente como si no se hubieran citado.
+  if (facade.edges) {
+    let front = null;
+    try {
+      front = joined(building.p, facade.edges);
+    } catch {
+      front = null;
+    }
+    if (front) return facade.at == null ? front : clipped(front, facade.at, height * facade.widthOverHeight);
+  }
   let best = null;
   for (const front of frontages(building.p)) {
     if (front.length < 4) continue;

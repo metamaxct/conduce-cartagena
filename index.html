@@ -30,7 +30,7 @@
     #vehicles button[aria-pressed="true"] { border-color: #ffd966; color: #ffd966; }
     /* Ventana estrecha: los botones van abajo y el velocímetro les deja sitio. */
     @media (max-width: 640px) {
-      #vehicles { bottom: 48px; gap: 2px; }
+      #vehicles { bottom: 48px; gap: 2px; flex-wrap: wrap; justify-content: center; width: calc(100% - 16px); box-sizing: border-box; }
       #vehicles button { padding: 5px 7px; }
       #dash { bottom: 104px; }
     }
@@ -51,31 +51,96 @@
       #minimap { width: 130px; height: 130px; }
       #title p:first-of-type { display: none; }
     }
+    /* Dron (tecla 7): altitud en el velocímetro, ayuda de teclas y botones táctiles de subir y bajar. */
+    #altitude, #air-hint, #touch .air { display: none; }
+    body[data-mode="dron"] #altitude { display: inline; color: #12e0ff; }
+    body[data-mode="dron"] #air-hint { display: block; }
+    body[data-mode="dron"] #touch .air { display: block; }
+    /* Los botones de subir y bajar van sobre las flechas de girar: el panel de la ruta se aparta. */
+    @media (pointer: coarse) { #air-hint { display: none !important; } body[data-mode="dron"] #nav { bottom: 190px; } }
+    /* Mapa con destinos y ruta (src/navigation.js, src/navmap.js). */
+    #map-open { position: fixed; top: 222px; right: 12px; border: 1px solid #4a6072; border-radius: 9px; padding: 8px 12px; background: rgba(12, 22, 32, .85); color: #fff; font: 600 13px system-ui, sans-serif; cursor: pointer; }
+    #map-open:hover { border-color: #12e0ff; }
+    #nav { top: 266px; right: 12px; width: 220px; display: flex; flex-direction: column; gap: 3px; border-left: 4px solid #12e0ff; }
+    #nav[hidden] { display: none; }
+    #nav small { color: #12e0ff; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; font-size: 10px; }
+    #nav b { font-size: 15px; line-height: 1.2; }
+    #nav span { color: #b8c7d3; font-size: 18px; font-weight: 700; }
+    #nav button { margin-top: 4px; align-self: flex-start; border: 1px solid #4a6072; border-radius: 7px; padding: 4px 9px; background: none; color: #b8c7d3; font: 12px system-ui, sans-serif; cursor: pointer; }
+    #map-screen { position: fixed; inset: 0; z-index: 30; display: flex; background: #0c1620; color: #fff; font: 14px system-ui, sans-serif; }
+    #map-screen[hidden] { display: none; }
+    #map-view { position: relative; flex: 1; min-width: 0; }
+    #map-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+    #map-tools { position: absolute; left: 12px; top: 12px; display: flex; flex-direction: column; gap: 6px; }
+    #map-tools button { width: 42px; height: 42px; border: 0; border-radius: 9px; background: rgba(12, 22, 32, .88); color: #fff; font: 700 20px system-ui, sans-serif; cursor: pointer; }
+    #map-hint { position: absolute; left: 12px; bottom: 10px; margin: 0; max-width: calc(100% - 24px); padding: 4px 9px; border-radius: 7px; background: rgba(12, 22, 32, .8); color: #b8c7d3; font-size: 12px; pointer-events: none; }
+    #map-side { width: 340px; display: flex; flex-direction: column; gap: 8px; padding: 12px; box-sizing: border-box; background: #14222f; border-left: 1px solid #2a3a48; min-height: 0; }
+    #map-head { display: flex; align-items: center; justify-content: space-between; }
+    #map-head h2 { margin: 0; font-size: 18px; }
+    #map-close { border: 1px solid #4a6072; border-radius: 7px; padding: 5px 10px; background: none; color: #fff; font: inherit; cursor: pointer; }
+    #map-search { width: 100%; box-sizing: border-box; padding: 9px 10px; border: 1px solid #4a6072; border-radius: 8px; background: #0c1620; color: #fff; font: inherit; }
+    #map-cats { display: flex; flex-wrap: wrap; gap: 4px; }
+    #map-cats button { border: 1px solid #3a4c5c; border-radius: 99px; padding: 3px 9px; background: none; color: #b8c7d3; font: 12px system-ui, sans-serif; cursor: pointer; }
+    #map-cats button[aria-pressed="true"] { border-color: #12e0ff; color: #12e0ff; }
+    #map-detail { padding: 8px 10px; border-radius: 9px; background: #0c1620; }
+    #map-detail b { color: #ffe14d; }
+    #map-detail p { margin: 4px 0; color: #b8c7d3; font-size: 13px; }
+    #map-detail-route { color: #12e0ff !important; font-weight: 600; }
+    #map-detail div { display: flex; gap: 6px; margin-top: 6px; }
+    #map-go { border: 0; border-radius: 8px; padding: 8px 22px; background: #12e0ff; color: #04202a; font: 700 15px system-ui, sans-serif; cursor: pointer; }
+    #map-go:disabled { opacity: .4; cursor: default; }
+    #map-cancel { border: 1px solid #4a6072; border-radius: 8px; padding: 8px 12px; background: none; color: #fff; font: 13px system-ui, sans-serif; cursor: pointer; }
+    #map-detail button[hidden] { display: none; }
+    #map-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
+    #map-list .poi { display: grid; grid-template-columns: 14px 1fr auto; align-items: center; gap: 8px; padding: 8px 6px; border: 0; border-bottom: 1px solid #22323f; background: none; color: #fff; font: 13px system-ui, sans-serif; text-align: left; cursor: pointer; }
+    #map-list .poi i { width: 11px; height: 11px; border-radius: 50%; }
+    #map-list .poi small { color: #8ea1b0; }
+    #map-list .poi:hover, #map-list .poi[aria-current="true"] { background: #1d3142; }
+    #map-list .none { color: #8ea1b0; padding: 8px 6px; }
+    @media (max-width: 640px) {
+      #map-open { top: 152px; padding: 6px 9px; }
+      #nav { top: 192px; width: 178px; }
+    }
+    @media (max-width: 760px) {
+      #map-screen { flex-direction: column; }
+      #map-side { width: 100%; height: 46%; border-left: 0; border-top: 1px solid #2a3a48; }
+      #map-hint { display: none; }
+    }
+    /* Táctil: el botón del mapa va con los de conducir y el panel de la ruta encima. */
+    @media (pointer: coarse) {
+      #map-open { top: auto; right: auto; left: 176px; bottom: 44px; width: 64px; height: 64px; padding: 0; border: 0; border-radius: 50%; background: rgba(12, 22, 32, .6); font-size: 13px; }
+      #nav { top: auto; right: auto; left: 12px; bottom: 120px; width: 230px; }
+    }
   </style>
 </head>
 <body>
   <div class="panel" id="title">
     <h1>CARTAGENA DRIVER</h1>
-    <p>WASD o flechas · Espacio freno de mano · C cámara · R recolocar · 1-5 vehículo · M sonido · T recorridos en tuk-tuk</p>
+    <p>WASD o flechas · Espacio freno de mano · C cámara · R recolocar · 1-7 vehículo · M sonido · T recorridos en tuk-tuk · N mapa y destinos · X cancelar ruta</p>
     <div id="street"></div>
     <p id="place"></p>
     <p id="pad"></p>
+    <p id="air-hint">Dron: W/S avanzar · A/D girar · Espacio o E subir · Shift o Q bajar</p>
   </div>
   <canvas id="minimap" width="200" height="200"></canvas>
-  <div class="panel" id="dash"><span id="speed">0</span> km/h<br><button type="button" id="mute">🔊 Sonido</button></div>
+  <div class="panel" id="dash"><span id="speed">0</span> km/h<br><span id="altitude">Altitud <b id="alt">0</b> m<br></span><button type="button" id="mute">🔊 Sonido</button></div>
   <div class="panel" id="status">Cargando Cartagena…</div>
   <div class="panel" id="vehicles" role="group" aria-label="Vehículo">
     <button type="button" data-vehicle="coche">1 Coche</button>
     <button type="button" data-vehicle="tuktuk">2 Tuk-tuk</button>
-    <button type="button" data-vehicle="vespa">3 Vespa</button>
+    <button type="button" data-vehicle="moto">3 Moto</button>
     <button type="button" data-vehicle="tesla">4 Tesla</button>
     <button type="button" data-vehicle="bici">5 Bici</button>
+    <button type="button" data-vehicle="camioneta">6 Camioneta</button>
+    <button type="button" data-vehicle="dron">7 Dron</button>
   </div>
   <div id="touch">
     <button data-key="ArrowLeft" style="left:16px;bottom:44px" aria-label="Izquierda">◀</button>
     <button data-key="ArrowRight" style="left:96px;bottom:44px" aria-label="Derecha">▶</button>
     <button data-key="ArrowUp" style="right:16px;bottom:108px" aria-label="Acelerar">▲</button>
     <button data-key="ArrowDown" style="right:16px;bottom:36px" aria-label="Frenar">▼</button>
+    <button class="air" data-key="Space" style="left:16px;bottom:116px" aria-label="Subir">⇧</button>
+    <button class="air" data-key="ShiftLeft" style="left:96px;bottom:116px" aria-label="Bajar">⇩</button>
   </div>
   <div id="credits">
     Mapa © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL) ·
@@ -90,6 +155,36 @@
     <p id="credits-extra">Alturas de los edificios: Dirección General del Catastro, INSPIRE Buildings.</p>
     <ul id="credits-list"></ul>
   </dialog>
+  <button type="button" id="map-open" aria-label="Abrir el mapa con destinos (N)">🗺 Mapa (N)</button>
+  <div class="panel" id="nav" hidden>
+    <small>Navegación</small>
+    <b id="nav-name"></b>
+    <span id="nav-info"></span>
+    <button type="button" id="nav-cancel">Cancelar ruta (X)</button>
+  </div>
+  <div id="map-screen" hidden role="dialog" aria-label="Mapa y destinos">
+    <div id="map-view">
+      <canvas id="map-canvas"></canvas>
+      <div id="map-tools">
+        <button type="button" id="map-zoom-in" aria-label="Acercar">+</button>
+        <button type="button" id="map-zoom-out" aria-label="Alejar">−</button>
+        <button type="button" id="map-locate" aria-label="Centrar en el coche">◎</button>
+      </div>
+      <p id="map-hint">Arrastra para mover · rueda o pellizco para el zoom · toca un destino o un punto de una calle · N o Esc cierran</p>
+    </div>
+    <aside id="map-side">
+      <div id="map-head"><h2>Destinos</h2><button type="button" id="map-close">Cerrar mapa</button></div>
+      <input id="map-search" type="search" placeholder="Buscar un lugar o una calle" autocomplete="off" aria-label="Buscar un destino">
+      <div id="map-cats" role="group" aria-label="Tipo de destino"></div>
+      <div id="map-detail">
+        <b id="map-detail-name"></b>
+        <p id="map-detail-text"></p>
+        <p id="map-detail-route"></p>
+        <div><button type="button" id="map-go" hidden>Ir</button><button type="button" id="map-cancel" hidden>Cancelar la ruta</button></div>
+      </div>
+      <div id="map-list"></div>
+    </aside>
+  </div>
   <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
   <script type="module" src="src/main.js"></script>
 </body>

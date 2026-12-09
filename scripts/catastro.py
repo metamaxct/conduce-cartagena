@@ -267,11 +267,14 @@ def main():
     back = utm_to_wgs84(e, n)
     assert abs(back[0] - lat0) < 1e-8 and abs(back[1] - lon0) < 1e-8, "UTM round trip failed"
 
+    # El mapa jugable es la unión de varios rectángulos (data.limits): el centro y las zonas de fuera.
     bounds = city["bounds"]
-    reach = max(bounds["maxX"] - bounds["minX"], bounds["maxZ"] - bounds["minZ"]) / 2 + 400
+    limits = city.get("limits") or [[bounds["minX"], bounds["maxX"], bounds["minZ"], bounds["maxZ"]]]
+    margin = 400
 
     def keep(pe, pn):
-        return abs(pe - e) < reach and abs(pn - n) < reach
+        dx, dz = pe - e, -(pn - n)
+        return any(a - margin <= dx <= b + margin and c - margin <= dz <= d + margin for a, b, c, d in limits)
 
     archive = download(args.downloads)
     print(f"ZIP {archive.name}: {archive.stat().st_size / 1e6:.1f} MB")
@@ -287,7 +290,11 @@ def main():
         parts.append((floors, outer, holes, box))
     print(f"building parts with floors near the map: {len(parts)}")
 
-    tagged = tagged_heights(buildings, json.loads(args.osm.read_text(encoding="utf-8")), project)
+    osm = json.loads(args.osm.read_text(encoding="utf-8"))
+    # Los recuadros de fuera del centro (fetch.mjs) también aportan alturas por etiqueta.
+    for extra in sorted(args.osm.parent.glob("osm-*.json")):
+        osm["elements"] += json.loads(extra.read_text(encoding="utf-8")).get("elements", [])
+    tagged = tagged_heights(buildings, osm, project)
 
     heights, shares, tag_diffs = {}, [], []
     for index, building in enumerate(buildings):

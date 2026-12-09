@@ -14,7 +14,7 @@ const CELL = 40;
 const SHOW = { arrived: 9, late: 5, notice: 4 };
 const TRIP = [250, 2800]; // largo mínimo y máximo de un viaje, en metros
 
-// Monumentos: `mark` es un nombre de data.landmarks y `building` una huella de data.buildings.
+// Monumentos: `mark` es un nombre de data.landmarks, `building` una huella de data.buildings y `at` unas coordenadas.
 // Cada frase está comprobada en la página que indica `source`.
 export const SIGHTS = [
   { id: 'teatro', name: 'Teatro Romano', mark: 'Teatro Romano',
@@ -26,8 +26,14 @@ export const SIGHTS = [
   { id: 'cavite', name: 'Monumento a los Héroes de Cavite', mark: 'Monumento a los Héroes de Cavite',
     fact: 'Este monumento, inaugurado en 1923, recuerda a los caídos en Cavite y Santiago de Cuba en 1898.',
     source: 'https://es.wikipedia.org/wiki/H%C3%A9roes_de_Cavite' },
-  { id: 'peral', name: 'Museo Naval (submarino Peral)', building: 'w56061892',
-    fact: 'En el Museo Naval se conserva el submarino de Isaac Peral, botado en 1888.',
+  // El museo ocupa el antiguo cuartel de marinería (CIM), frente a la dársena de Botes: la parada es su nodo de
+  // OpenStreetMap (n2126831619), por donde se entra. El Peral original está dentro, en la Sala Isaac Peral.
+  { id: 'museonaval', name: 'Museo Naval (submarino Peral original)', at: [-196.6, 241.9],
+    fact: 'El submarino original de Isaac Peral, de 1888, se expone en la Sala Isaac Peral del Museo Naval.',
+    source: 'https://es.wikipedia.org/wiki/Submarino_Peral' },
+  // La maqueta de la rotonda de Capitanes Ripoll (OpenStreetMap la llama «Maqueta Submarino Peral»).
+  { id: 'peral', name: 'Submarino Peral (monumento de la rotonda)', at: [629.7, -777],
+    fact: 'El Peral original estuvo al aire libre hasta 2012; hoy está en el Museo Naval.',
     source: 'https://es.wikipedia.org/wiki/Submarino_Peral' },
   { id: 'arqua', name: 'Museo de Arqueología Subacuática', building: 'w226768566',
     fact: 'El museo ARQVA, dedicado a la arqueología bajo el agua, estrenó esta sede en 2008.',
@@ -324,6 +330,7 @@ export function kerb(world, stop) {
 }
 
 function centreOf(world, sight) {
+  if (sight.at) return sight.at;
   if (sight.mark) {
     const mark = world.data.landmarks.find((m) => m.n === sight.mark);
     return mark && [mark.x, mark.z];

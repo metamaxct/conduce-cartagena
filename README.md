@@ -14,10 +14,21 @@ python scripts/serve.py 8794
 y abrir http://127.0.0.1:8794. No funciona abriendo `index.html` con doble clic.
 
 WASD o flechas para conducir, Espacio freno de mano, C cambia la cámara, R recoloca el coche.
-Con 1-5 (o los botones de abajo) se elige vehículo: coche, tuk-tuk (45 km/h), Vespa (86 km/h),
-Tesla (180 km/h) o bici eléctrica (25 km/h). Con mando, X pasa al siguiente. Son formas propias y
-sin logotipos.
-«Vespa» y «Tesla» son marcas registradas de sus propietarios; este proyecto no tiene relación con ellos.
+Con 1-7 (o los botones de abajo) se elige vehículo: coche, tuk-tuk (45 km/h), moto de reparto (97 km/h),
+Tesla (180 km/h), bici eléctrica (25 km/h), camioneta de reparto (108 km/h, grande y pesada) y dron.
+Con mando, X pasa al siguiente. Son formas propias y sin logotipos.
+«Tesla» es una marca registrada de su propietario; este proyecto no tiene relación con ella.
+
+Dron (tecla 7): W/S avanzar y retroceder, A/D girar, Espacio o E subir, Shift o Q bajar, C cámara lejana,
+R recoloca. Con mando: stick izquierdo o cruceta, RT sube y LT baja. En pantallas táctiles aparecen los
+botones ⇧ y ⇩. Vuela entre 1,5 m sobre el suelo, el mar o la azotea y 150 m, a 18 m/s como máximo; no
+atraviesa edificios ni calzadas en alto, y sobrevuela el mar. La altitud se ve junto al velocímetro.
+Al volver a otro vehículo, este se posa donde cabe.
+
+N abre el mapa (arrastrar, zoom con rueda o pellizco): se busca un monumento, museo, parque o calle, o se
+toca un punto de una calle, y «Ir» calcula la ruta. Se pinta con flechas cian sobre la calzada, con una
+columna de luz en el destino y también en el minimapa; X la cancela. En el mando, Select abre el mapa y LB
+cancela la ruta.
 
 Con mando (disposición Xbox/PlayStation): stick izquierdo o cruceta para girar, RT acelera,
 LT frena o da marcha atrás, A freno de mano, Y cámara, B o Start recoloca. El navegador solo
@@ -121,8 +132,46 @@ semáforos ni adelantamientos; un coche atascado mucho rato desaparece. A los pe
 
 En el tuk-tuk, T (o el botón del panel) empieza los recorridos: recoge a los pasajeros y llévalos al
 monumento antes de que acabe el tiempo (`src/tours.js`). `src/ambient.js` añade rumor de calle y, cerca
-del puerto, agua y gaviotas, generados por el navegador. El submarino Peral del juego está en un
-estanque, no en el Museo Naval, que es adonde lleva ese recorrido.
+del puerto, agua y gaviotas, generados por el navegador. Hay dos paradas del Peral: el Museo Naval (el
+original está dentro, en la Sala Isaac Peral) y el monumento de la rotonda de Capitanes Ripoll, donde está
+el submarino dibujado en 3D. Ese casco y su estanque copian la fuente donde estuvo el original (Paseo
+Alfonso XII, 2002-2012), no la réplica de la rotonda, que según reseñas es más pequeña.
+
+## Mapa, destinos y ruta
+
+`src/navigation.js` y `src/navmap.js`: unos 180 destinos, grafo de calzadas con sentidos únicos y A*, con
+recálculo si te sales de la ruta. Las marcas de la ruta son una sola malla de chevrones recortada a los
+próximos 600 m (`setDrawRange`).
+
+## Marcas viales y señales
+
+`src/markings.js` y `src/signs.js`: líneas blancas al estilo español (central discontinua en doble sentido,
+bordes en vías grandes, flechas en los sentidos únicos y rotondas, cebras, líneas de stop) y unas 255
+señales con poste cerca del centro (stop, ceda, dirección prohibida y obligatoria, límites, peatones). Los
+datos de OpenStreetMap descargados no traen pasos de peatones ni stops: cebras, stops y señales se colocan
+por reglas según el tipo de cruce (`scripts/marks.mjs --download` puede mejorarlo). El tráfico de la IA
+circula por su derecha en las calles de doble sentido.
+
+## Edificios históricos y monumentos pequeños
+
+`src/historic.js`: 12 edificios con modelo propio hecho mirando fotos de Commons (Antiguones, Autopsias,
+Obras del Puerto, Parque de Artillería, Estación, Guardiamarinas, Portada de Aranguren, Asamblea Regional,
+Capitanía Marítima, Cofradía de Pescadores, Real Club de Regatas, Cuartel de la Guardia Civil). Huecos,
+alturas y lados sin foto son aproximados o inventados. `src/memorials.js`: 28 estatuas, fuentes, memoriales
+y el castillete minero (dibujado según castilletes de la Sierra Minera; no hay foto del de este sitio).
+`src/gisbert.js`: el paso elevado de la calle Gisbert (cuerpo cerrado de dos plantas, 5 m de gálibo; medidas
+inventadas) y `src/lift-area.js`: el pabellón, la escalera y el muro del ascensor.
+
+## Ampliación: la Ronda, Cabezo Beaza, Tentegorra y el Roldán
+
+El mapa jugable llega ahora por el oeste al parque de los Canales y el monte Roldán, y por el este a Cabezo
+Beaza y al Parque Mediterráneo (`data.limits`), con relieve lejano de 10 m (`data.far`). Se puede circular
+por la Ronda de La Unión y Jorge Juan hasta el escudo y dar la vuelta a Cartagena. `src/sports.js`: el
+polideportivo y el parque de Tentegorra (pabellón, pistas y piscinas de OpenStreetMap; líneas, redes y
+gradas inventadas). Desde su portillo, la bici (tecla 5) sube por la Senda del Roldán (4,9 km, pendiente
+máxima del 10 %, solo bici) hasta el mirador; su trazado es inventado, no un camino real. Los edificios de la
+zona nueva tienen alturas del Catastro pero fachadas dibujadas. «Parque de los Canales» se interpretó como el
+parque Rafael de la Cerda, en Tentegorra.
 
 ## Limitaciones de esta versión
 
@@ -130,7 +179,11 @@ estanque, no en el Museo Naval, que es adonde lleva ese recorrido.
 - Cada foto va en un solo frente, elegido automáticamente: puede estar en el lado equivocado
   o estirada, y en algunas salen árboles, farolas o gente.
 - Monumentos y Teatro Romano modelados de forma aproximada.
-- La zona añadida tiene fachadas dibujadas, sin fotos; los balcones y cornisas solo están en el centro.
+- La zona añadida tiene fachadas dibujadas, sin fotos; los balcones y cornisas solo están en el centro
+  (probados fuera del centro, subían un 40-57 % los triángulos).
+- Hay 65 fachadas con foto; la mayoría de las fotos libres del centro son esquinas, interiores u oblicuas.
+  Unas 17 de las antiguas podrían estar mal colocadas (sin revisar a ojo).
+- El tráfico no tiene semáforos ni adelanta. Los sonidos de moto, camioneta y dron no se han oído.
 - Los faros, el escudo, el estadio y el fuerte son aproximados.
 - En la bajada a Cala Cortina el cruce bajo la carretera está hecho a nivel.
 - La carretera del Espalmador puede estar cerrada al tráfico en la realidad.

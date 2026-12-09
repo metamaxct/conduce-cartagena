@@ -6,6 +6,7 @@
 | Árboles, fuentes y contorno del Teatro Romano (`data/extras.json`) | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), vía Overpass | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) |
 | Relieve (`data/cartagena.json`, `terrain`) | MDT05 © [Instituto Geográfico Nacional](https://www.ign.es) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Alturas por plantas (`data/heights.json`) | Dirección General del Catastro, [INSPIRE Buildings](https://www.catastro.hacienda.gob.es) | Datos abiertos con reconocimiento de la fuente |
+| Relieve lejano de 10 m, calles, edificios y alturas de la ampliación (Ronda, Cabezo Beaza, Parque Mediterráneo, Tentegorra) | OpenStreetMap, MDT05 del IGN y Catastro INSPIRE | Las mismas de arriba |
 | Murallas, recinto militar y monumentos (data/detail.json) | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), vía Overpass | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) |
 | Motor gráfico (`vendor/three.module.js`, r170) | [Three.js](https://threejs.org) | MIT (`vendor/three-LICENSE.txt`) |
 
@@ -91,6 +92,17 @@ la misma licencia que su original (en las CC BY-SA es obligatorio).
 | 419.webp | Generic facade: Calle de Villamartín 1 | [Calle de Villamartín, 1 (20261119 143150).jpg](https://commons.wikimedia.org/wiki/File:Calle_de_Villamart%C3%ADn,_1_(20261119_143150).jpg) | P4K1T0 | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) | `e2e59309a8e3490ce93f906402b062b22e57e193` |
 | 918.webp | Generic facade: Paseo de Alfonso XIII 33-37 | [Paseo de Alfonso XIII, 33, 35 y 37 (20210204 082253).jpg](https://commons.wikimedia.org/wiki/File:Paseo_de_Alfonso_XIII,_33,_35_y_37_(20210204_082253).jpg) | P4K1T0 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | `091b9b0c011039bc7de904e71ad6b1919cd9cf49` |
 | 226.webp | Casa Cervantes | [Cartagena (Main street). Cervantes house. 1897-1900. Victor Beltri, architect (29675250304).jpg](https://commons.wikimedia.org/wiki/File:Cartagena_(Main_street)._Cervantes_house._1897-1900._Victor_Beltri,_architect_(29675250304).jpg) | Josep Bracons from Barcelona, Catalonia | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) | `170de5dcf2463a0d7db916066f1e09792dc79dd7` |
+| 271.webp | Casa de Pedro Marín | [Casa de Pedro Marín (20201205 100651).jpg](https://commons.wikimedia.org/wiki/File:Casa_de_Pedro_Mar%C3%ADn_(20201205_100651).jpg) | P4K1T0 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | fd2da294 |
+| 553.webp | Plaza de España 6 | [Plaza de España, 6 (20200827 132051).jpg](https://commons.wikimedia.org/wiki/File:Plaza_de_Espa%C3%B1a,_6_(20200827_132051).jpg) | P4K1T0 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | 8f1a5492 |
+| 5.webp | Escuela Técnica de la Sociedad Española de Construcción Naval | [Escuela Técnica de la Sociedad Española de Construcción Naval (20201121 081043).jpg](https://commons.wikimedia.org/wiki/File:Escuela_T%C3%A9cnica_de_la_Sociedad_Espa%C3%B1ola_de_Construcci%C3%B3n_Naval_(20201121_081043).jpg) | P4K1T0 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | f5cd329e |
+| 7.webp | Gran Cine Central | [Gran Cine Central (20200728 092936).jpg](https://commons.wikimedia.org/wiki/File:Gran_Cine_Central_(20200728_092936).jpg) | P4K1T0 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | ea96ff1a |
+| 363.webp | Casa de Celestino Martínez | [Casa de Celestino Martínez (20200728 093227).jpg](https://commons.wikimedia.org/wiki/File:Casa_de_Celestino_Mart%C3%ADnez_(20200728_093227).jpg) | P4K1T0 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | c51f147b |
+| 364.webp | Patronato del Sagrado Corazón de Jesús | [Patronato del Sagrado Corazón de Jesús (20200728 093302).jpg](https://commons.wikimedia.org/wiki/File:Patronato_del_Sagrado_Coraz%C3%B3n_de_Jes%C3%BAs_(20200728_093302).jpg) | P4K1T0 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | 6efa3666 |
+| 345.webp | Calle de San Diego 54 | [Calle de San Diego, 54 (20250128 171348).jpg](https://commons.wikimedia.org/wiki/File:Calle_de_San_Diego,_54_(20250128_171348).jpg) | P4K1T0 | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) | 52315900 |
+| 125.webp | MURAM | [Muram.jpg](https://commons.wikimedia.org/wiki/File:Muram.jpg) | Nanosanchez | Dominio público | 234062eb |
+| 242.webp | Muralla del Mar 4 | [Calle de la Muralla del Mar, 4 (20210204 094806).jpg](https://commons.wikimedia.org/wiki/File:Calle_de_la_Muralla_del_Mar,_4_(20210204_094806).jpg) | P4K1T0 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | b0334c34 |
+| 459.webp | Muralla del Mar 2 | [Calle de la Muralla del Mar, 2 (20210204 094847).jpg](https://commons.wikimedia.org/wiki/File:Calle_de_la_Muralla_del_Mar,_2_(20210204_094847).jpg) | P4K1T0 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | 8c66bfb5 |
+| 917.webp | Plaza de España 8 | [Plaza de España, 8 (20210202 084351).jpg](https://commons.wikimedia.org/wiki/File:Plaza_de_Espa%C3%B1a,_8_(20210202_084351).jpg) | P4K1T0 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | 19d7c1ee |
 
 ## Fotografías usadas solo como referencia para modelar
 
@@ -309,3 +321,105 @@ como referencia. Las posiciones de los castillos, de Wikidata.
 - [Vista exterior desde Castillo de la Atalaya.jpg](https://commons.wikimedia.org/wiki/File:Vista_exterior_desde_Castillo_de_la_Atalaya.jpg), de Daniel-Tordo12 (CC BY-SA 4.0)
 - [Patio de Armas Castillo de la Atalaya desde arriba norte.jpg](https://commons.wikimedia.org/wiki/File:Patio_de_Armas_Castillo_de_la_Atalaya_desde_arriba_norte.jpg), de DMzlC (CC BY-SA 4.0)
 - [Castillete 2.jpg](https://commons.wikimedia.org/wiki/File:Castillete_2.jpg), de Perico pelao (CC BY 3.0)
+
+## Fotografías de referencia: paso de Gisbert, entorno del ascensor, monumentos pequeños y edificios históricos (2026-12-09)
+
+Solo se miraron para dibujar las formas; ninguna va en el juego.
+
+### Gisbert y ascensor
+
+- [Gisbert Street.jpg](https://commons.wikimedia.org/wiki/File:Gisbert_Street.jpg), de Øyvind Holmstad (CC BY-SA 2.0)
+- [Ascensor panoramico.jpg](https://commons.wikimedia.org/wiki/File:Ascensor_panoramico.jpg), de Øyvind Holmstad (CC BY-SA 2.0)
+- [20211116.Cartagena, Spain.-035.jpg](https://commons.wikimedia.org/wiki/File:20211116.Cartagena,_Spain.-035.jpg) y [-039](https://commons.wikimedia.org/wiki/File:20211116.Cartagena,_Spain.-039.jpg), de Bybbisch94 / Christian Gebhardt (CC BY-SA 4.0)
+- [Entrance to the museum. (7991423860).jpg](https://commons.wikimedia.org/wiki/File:Entrance_to_the_museum._(7991423860).jpg), de Evgeniy Isaev (CC BY 2.0)
+- [View southeast from Ascensor panorámico in Cartagena, Murcia, Spain, 2022 January.jpg](https://commons.wikimedia.org/wiki/File:View_southeast_from_Ascensor_panor%C3%A1mico_in_Cartagena,_Murcia,_Spain,_2022_January.jpg), de Ximonic (CC BY-SA 4.0)
+
+### Monumentos pequeños (`src/memorials.js`)
+
+- [Monumento a Alfonso Torres (20200624 100349).jpg](https://commons.wikimedia.org/wiki/File:Monumento_a_Alfonso_Torres_(20200624_100349).jpg), de P4K1T0 (CC BY-SA 4.0)
+- [Monumento a Alfonso Torres (20200624 100413).jpg](https://commons.wikimedia.org/wiki/File:Monumento_a_Alfonso_Torres_(20200624_100413).jpg), de P4K1T0 (CC BY-SA 4.0)
+- [AsdrubalBusto.jpg](https://commons.wikimedia.org/wiki/File%3AAsdrubalBusto.jpg), de [https://www.flickr.com/photos/superchango/ Maarten Dirkse] (cc-by-2.0)
+- [Monumento a Vicente Ros (20201205 095339).jpg](https://commons.wikimedia.org/wiki/File%3AMonumento_a_Vicente_Ros_%2820201205_095339%29.jpg), de P4K1T0 (self|cc-by-sa-4.0)
+- [Busto de Juan Jorquera del Valle (20210313 191251).jpg](https://commons.wikimedia.org/wiki/File%3ABusto_de_Juan_Jorquera_del_Valle_%2820210313_191251%29.jpg), de P4K1T0 (self|cc-zero|cc-by-sa-4.0)
+- [Busto Jiménez de la Espada.jpg](https://commons.wikimedia.org/wiki/File%3ABusto_Jim%C3%A9nez_de_la_Espada.jpg), de P4K1T0 (self|cc-zero|cc-by-sa-4.0)
+- [Monumento al comandante Villamartín (20200728 093107).jpg](https://commons.wikimedia.org/wiki/File%3AMonumento_al_comandante_Villamart%C3%ADn_%2820200728_093107%29.jpg), de P4K1T0 (self|cc-zero|cc-by-sa-4.0)
+- [Busto de Isidoro Valverde (20200124 120302).jpg](https://commons.wikimedia.org/wiki/File%3ABusto_de_Isidoro_Valverde_%2820200124_120302%29.jpg), de P4K1T0 (self|cc-zero|cc-by-sa-4.0)
+- [Monumento a San Isidoro (20200624 112257).jpg](https://commons.wikimedia.org/wiki/File%3AMonumento_a_San_Isidoro_%2820200624_112257%29.jpg), de P4K1T0 (self|cc-zero|cc-by-sa-4.0)
+- [Monumento a Santiago Apóstol (20250704 182723).jpg](https://commons.wikimedia.org/wiki/File%3AMonumento_a_Santiago_Ap%C3%B3stol_%2820250704_182723%29.jpg), de P4K1T0 (self|cc-zero)
+- [Monumento a Isaac Peral (20210130 104621).jpg](https://commons.wikimedia.org/wiki/File%3AMonumento_a_Isaac_Peral_%2820210130_104621%29.jpg), de P4K1T0 (self|cc-zero|cc-by-sa-4.0)
+- [Miliario romano de Cartagena (20200902 114533).jpg](https://commons.wikimedia.org/wiki/File%3AMiliario_romano_de_Cartagena_%2820200902_114533%29.jpg), de P4K1T0 (self|cc-zero|cc-by-sa-4.0)
+- [Pilón de los Burros (20200624 092654).jpg](https://commons.wikimedia.org/wiki/File%3APil%C3%B3n_de_los_Burros_%2820200624_092654%29.jpg), de P4K1T0 (self|cc-zero|cc-by-sa-4.0)
+- [Monumento a Juan Sebastián Elcano (20220909 114709).jpg](https://commons.wikimedia.org/wiki/File%3AMonumento_a_Juan_Sebasti%C3%A1n_Elcano_%2820220909_114709%29.jpg), de Peter Ruebsamen (cc-by-2.0)
+- [Mina estigia castillete.jpg](https://commons.wikimedia.org/wiki/File%3AMina_estigia_castillete.jpg), de MdeVicente (self|cc-by-sa-4.0)
+- [Crucero de la calle Real (20201121 080944).jpg](https://commons.wikimedia.org/wiki/File%3ACrucero_de_la_calle_Real_%2820201121_080944%29.jpg), de P4K1T0 (self|cc-zero|cc-by-sa-4.0)
+- [Monumento policia nacional-1.JPG](https://commons.wikimedia.org/wiki/File%3AMonumento_policia_nacional-1.JPG), de CvetanPetrov1940 (self|cc-by-sa-3.0)
+- [Busto de José Martínez Monroy.jpg](https://commons.wikimedia.org/wiki/File%3ABusto_de_Jos%C3%A9_Mart%C3%ADnez_Monroy.jpg), de P4K1T0 (self|cc-zero|cc-by-sa-4.0)
+- [Monumento al infante de Marina español (20210119 084529).jpg](https://commons.wikimedia.org/wiki/File%3AMonumento_al_infante_de_Marina_espa%C3%B1ol_%2820210119_084529%29.jpg), de P4K1T0 (self|cc-zero|cc-by-sa-4.0)
+- [Cristo de los Buzos (20230419 100256).jpg](https://commons.wikimedia.org/wiki/File%3ACristo_de_los_Buzos_%2820230419_100256%29.jpg), de P4K1T0 (self|cc-zero|cc-by-sa-4.0)
+- [Monumento al Carnaval de Cartagena.jpg](https://commons.wikimedia.org/wiki/File%3AMonumento_al_Carnaval_de_Cartagena.jpg), de P4K1T0 (self|cc-zero|cc-by-sa-4.0)
+- [Monumento al viajero (20190316 145025).jpg](https://commons.wikimedia.org/wiki/File%3AMonumento_al_viajero_%2820190316_145025%29.jpg), de P4K1T0 (self|cc-zero|cc-by-sa-4.0)
+- [Busto Almirante Elizalde.jpg](https://commons.wikimedia.org/wiki/File%3ABusto_Almirante_Elizalde.jpg), de Pedroelizalde (self|cc-by-sa-4.0)
+- [Fuente de la calle Real (20200624 121017).jpg](https://commons.wikimedia.org/wiki/File%3AFuente_de_la_calle_Real_%2820200624_121017%29.jpg), de P4K1T0 (self|cc-zero|cc-by-sa-4.0)
+- [Fuente de la plaza de San Ginés (20200728 092204).jpg](https://commons.wikimedia.org/wiki/File%3AFuente_de_la_plaza_de_San_Gin%C3%A9s_%2820200728_092204%29.jpg), de P4K1T0 (self|cc-zero|cc-by-sa-4.0)
+- [Fuente de la Alameda de San Antón.jpg](https://commons.wikimedia.org/wiki/File%3AFuente_de_la_Alameda_de_San_Ant%C3%B3n.jpg), de P4K1T0 (self|cc-zero|cc-by-sa-4.0)
+- [Fuente de la plaza de España (20200827 134618).jpg](https://commons.wikimedia.org/wiki/File%3AFuente_de_la_plaza_de_Espa%C3%B1a_%2820200827_134618%29.jpg), de P4K1T0 (self|cc-zero|cc-by-sa-4.0)
+- [Pérgolas de la plaza de España (20200710 201133).jpg](https://commons.wikimedia.org/wiki/File%3AP%C3%A9rgolas_de_la_plaza_de_Espa%C3%B1a_%2820200710_201133%29.jpg), de P4K1T0 (self|cc-zero|cc-by-sa-4.0)
+- [Mascarón en la plaza de España (20200710 201207).jpg](https://commons.wikimedia.org/wiki/File%3AMascar%C3%B3n_en_la_plaza_de_Espa%C3%B1a_%2820200710_201207%29.jpg), de P4K1T0 (self|cc-zero|cc-by-sa-4.0)
+- [Pinacho de Santa Lucía (20201128 084933).jpg](https://commons.wikimedia.org/wiki/File%3APinacho_de_Santa_Luc%C3%ADa_%2820201128_084933%29.jpg), de P4K1T0 (self|cc-zero|cc-by-sa-4.0)
+- [Respiradero de San Juan (20211030 124720).jpg](https://commons.wikimedia.org/wiki/File%3ARespiradero_de_San_Juan_%2820211030_124720%29.jpg), de P4K1T0 (self|cc-zero|cc-by-sa-4.0)
+- [Plaza de las Puertas de San José (20200902 114639).jpg](https://commons.wikimedia.org/wiki/File%3APlaza_de_las_Puertas_de_San_Jos%C3%A9_%2820200902_114639%29.jpg), de P4K1T0 (self|cc-zero|cc-by-sa-4.0)
+- [Fuente de la plaza Puertas de Madrid (20200624 094456).jpg](https://commons.wikimedia.org/wiki/File%3AFuente_de_la_plaza_Puertas_de_Madrid_%2820200624_094456%29.jpg), de P4K1T0 (self|cc-zero|cc-by-sa-4.0)
+- [Monumento al radioaficionado (20201212 111331).jpg](https://commons.wikimedia.org/wiki/File%3AMonumento_al_radioaficionado_%2820201212_111331%29.jpg), de P4K1T0 (self|cc-zero|cc-by-sa-4.0)
+- [20211116.Cartagena, Spain.-014.jpg](https://commons.wikimedia.org/wiki/File%3A20211116.Cartagena%2C_Spain.-014.jpg), de Bybbisch94, Christian Gebhardt (self|cc-by-sa-4.0)
+- [20211116.Cartagena, Spain.-097.jpg](https://commons.wikimedia.org/wiki/File%3A20211116.Cartagena%2C_Spain.-097.jpg), de Bybbisch94, Christian Gebhardt (self|cc-by-sa-4.0)
+- [20211116.Cartagena, Spain.-013.jpg](https://commons.wikimedia.org/wiki/File%3A20211116.Cartagena%2C_Spain.-013.jpg), de Bybbisch94, Christian Gebhardt (self|cc-by-sa-4.0)
+- [Belleza ferrea.JPG](https://commons.wikimedia.org/wiki/File%3ABelleza_ferrea.JPG), de Perico pelao (self|cc-by-sa-3.0)
+- [Siluetas.JPG](https://commons.wikimedia.org/wiki/File%3ASiluetas.JPG), de Perico pelao (self|cc-by-sa-3.0)
+- [Castillete 2.jpg](https://commons.wikimedia.org/wiki/File%3ACastillete_2.jpg), de Perico pelao (self|GFDL|cc-by-3.0)
+- [DSC 0072 1637.JPG](https://commons.wikimedia.org/wiki/File%3ADSC_0072_1637.JPG), de Perico pelao (self|GFDL|cc-by-3.0)
+- [Mina blanca1.jpg](https://commons.wikimedia.org/wiki/File%3AMina_blanca1.jpg), de Perico pelao (self|cc-by-3.0)
+- [C-101 cedido a la Universidad Politécnica de Cartagena.jpg](https://commons.wikimedia.org/wiki/File%3AC-101_cedido_a_la_Universidad_Polit%C3%A9cnica_de_Cartagena.jpg), de Aadrover (self|cc-by-sa-3.0)
+- [UPCT ingeneria.jpg](https://commons.wikimedia.org/wiki/File%3AUPCT_ingeneria.jpg), de Senezio1919 (self|cc-by-sa-4.0)
+- [Cartagena - Alameda de San Antón, Homenaje al Carnaval de Cartagena.jpg](https://commons.wikimedia.org/wiki/File%3ACartagena_-_Alameda_de_San_Ant%C3%B3n%2C_Homenaje_al_Carnaval_de_Cartagena.jpg), de Zarateman (self|cc-zero)
+- [Cartagena - Alameda de San Antón 07.jpg](https://commons.wikimedia.org/wiki/File%3ACartagena_-_Alameda_de_San_Ant%C3%B3n_07.jpg), de Zarateman (self|cc-zero)
+- [Monumento a la comunidad universitaria (20221214 112239).jpg](https://commons.wikimedia.org/wiki/File%3AMonumento_a_la_comunidad_universitaria_%2820221214_112239%29.jpg), de P4K1T0 (self|cc-zero|cc-by-sa-4.0)
+
+### Edificios históricos (`src/historic.js`)
+
+- [Cuartel de Antigones (20230331 142136).jpg](https://commons.wikimedia.org/wiki/File:Cuartel_de_Antigones_(20230331_142136).jpg), de P4K1T0 (CC BY-SA 4.0)
+- [Antigones.jpg](https://commons.wikimedia.org/wiki/File:Antigones.jpg), de P4K1T0 (CC BY-SA 4.0)
+- [Exterior Nuevo Teatro Circo Cartagena.jpg](https://commons.wikimedia.org/wiki/File:Exterior_Nuevo_Teatro_Circo_Cartagena.jpg), de Tsaorin (CC BY-SA 4.0)
+- [Pabellón de Autopsias (20200902 113311).jpg](https://commons.wikimedia.org/wiki/File:Pabell%C3%B3n_de_Autopsias_(20200902_113311).jpg), de P4K1T0 (CC BY-SA 4.0)
+- [Antiguo colegio de San Miguel (20230602 110957).jpg](https://commons.wikimedia.org/wiki/File:Antiguo_colegio_de_San_Miguel_(20230602_110957).jpg), de P4K1T0 (CC BY-SA 4.0)
+- [Edificio Obras Puerto Cartagena.jpg](https://commons.wikimedia.org/wiki/File:Edificio_Obras_Puerto_Cartagena.jpg), de Ricardo Ricote Rodríguez (CC BY 2.0)
+- [Obras del Puerto, Cartagena (side view).jpg](https://commons.wikimedia.org/wiki/File:Obras_del_Puerto,_Cartagena_(side_view).jpg), de Jose Felipe Ortega (CC BY-SA 2.0)
+- [Edificio de Obras del Puerto (20251129 161341).jpg](https://commons.wikimedia.org/wiki/File:Edificio_de_Obras_del_Puerto_(20251129_161341).jpg), de P4K1T0 (CC0)
+- [Palacio del Almirante Escaño (20200624 122224).jpg](https://commons.wikimedia.org/wiki/File:Palacio_del_Almirante_Esca%C3%B1o_(20200624_122224).jpg), de P4K1T0 (CC BY-SA 4.0)
+- [Palacio del Almirante Escaño (20200624 122241).jpg](https://commons.wikimedia.org/wiki/File:Palacio_del_Almirante_Esca%C3%B1o_(20200624_122241).jpg), de P4K1T0 (CC BY-SA 4.0)
+- [Parque Artilleria Cartagena.jpg](https://commons.wikimedia.org/wiki/File:Parque_Artilleria_Cartagena.jpg), de Tordo12 (CC BY-SA 4.0)
+- [Edificio Real (20210204 095915).jpg](https://commons.wikimedia.org/wiki/File:Edificio_Real_(20210204_095915).jpg), de P4K1T0 (CC BY-SA 4.0)
+- [Santo y Real Hospital de la Caridad (20200724 174829).jpg](https://commons.wikimedia.org/wiki/File:Santo_y_Real_Hospital_de_la_Caridad_(20200724_174829).jpg), de P4K1T0 (CC BY-SA 4.0)
+- [Portada del antiguo colegio de San Miguel (20230602 111022).jpg](https://commons.wikimedia.org/wiki/File:Portada_del_antiguo_colegio_de_San_Miguel_(20230602_111022).jpg), de P4K1T0 (CC BY-SA 4.0)
+- [Cartagena estacion.jpg](https://commons.wikimedia.org/wiki/File:Cartagena_estacion.jpg), de Nanosanchez (Public domain)
+- [The railroad station of Cartagena in Jugend style 2016 - Holmstad.jpg](https://commons.wikimedia.org/wiki/File:The_railroad_station_of_Cartagena_in_Jugend_style_2016_-_Holmstad.jpg), de Øyvind Holmstad (CC BY-SA 4.0)
+- [Estación de Cartagena (22778275405).jpg](https://commons.wikimedia.org/wiki/File:Estaci%C3%B3n_de_Cartagena_(22778275405).jpg), de Ricardo Ricote Rodríguez from Madrid, España (CC BY 2.0)
+- [Cartagena - Edificio La Milagrosa (Ayuntamiento de Cartagena) 1.jpg](https://commons.wikimedia.org/wiki/File:Cartagena_-_Edificio_La_Milagrosa_(Ayuntamiento_de_Cartagena)_1.jpg), de Zarateman (CC0)
+- [Casa de Misericordia de Cartagena (20220716 120634).jpg](https://commons.wikimedia.org/wiki/File:Casa_de_Misericordia_de_Cartagena_(20220716_120634).jpg), de P4K1T0 (CC BY-SA 4.0)
+- [Museo de Artillería de Cartagena.jpg](https://commons.wikimedia.org/wiki/File:Museo_de_Artiller%C3%ADa_de_Cartagena.jpg), de Yaco Erisso (CC BY-SA 4.0)
+- [Capitania Cartagena.jpg](https://commons.wikimedia.org/wiki/File:Capitania_Cartagena.jpg), de Puntin1969 (CC BY 2.0)
+- [Escuela de Guardiamarinas de Cartagena (20240816 200313).jpg](https://commons.wikimedia.org/wiki/File:Escuela_de_Guardiamarinas_de_Cartagena_(20240816_200313).jpg), de P4K1T0 (CC0)
+- [Cartagena - Escuela de Guardiamarinas 01.jpg](https://commons.wikimedia.org/wiki/File:Cartagena_-_Escuela_de_Guardiamarinas_01.jpg), de Zarateman (CC0)
+- [Guardiamarinas Cartagena.jpg](https://commons.wikimedia.org/wiki/File:Guardiamarinas_Cartagena.jpg), de Felipe Ortega (CC BY-SA 2.0)
+- [Portada de Aranguren (20251129 161802).jpg](https://commons.wikimedia.org/wiki/File:Portada_de_Aranguren_(20251129_161802).jpg), de P4K1T0 (CC0)
+- [Asamblea Regional de Murcia.jpg](https://commons.wikimedia.org/wiki/File:Asamblea_Regional_de_Murcia.jpg), de Beatriz90 (CC BY-SA 3.0)
+- [Cartagena - Asamblea Regional de Murcia 01.jpg](https://commons.wikimedia.org/wiki/File:Cartagena_-_Asamblea_Regional_de_Murcia_01.jpg), de Zarateman (CC0)
+- [Auditorio del parque de Alfonso Torres (20200624 101322).jpg](https://commons.wikimedia.org/wiki/File:Auditorio_del_parque_de_Alfonso_Torres_(20200624_101322).jpg), de P4K1T0 (CC BY-SA 4.0)
+- [Real Club de Regatas de Cartagena (20221102 130929).jpg](https://commons.wikimedia.org/wiki/File:Real_Club_de_Regatas_de_Cartagena_(20221102_130929).jpg), de P4K1T0 (CC BY-SA 4.0)
+- [Cartagena - Real Club de Regatas 1.jpg](https://commons.wikimedia.org/wiki/File:Cartagena_-_Real_Club_de_Regatas_1.jpg), de Zarateman (CC0)
+- [Cofradía de Pescadores de Cartagena (20240816 201748).jpg](https://commons.wikimedia.org/wiki/File:Cofrad%C3%ADa_de_Pescadores_de_Cartagena_(20240816_201748).jpg), de P4K1T0 (CC0)
+- [Plaza de las Puertas de San José (20250126 100456).jpg](https://commons.wikimedia.org/wiki/File:Plaza_de_las_Puertas_de_San_Jos%C3%A9_(20250126_100456).jpg), de P4K1T0 (CC0)
+- [Puertas de San José.jpg](https://commons.wikimedia.org/wiki/File:Puertas_de_San_Jos%C3%A9.jpg), de P4K1T0 (CC BY-SA 4.0)
+- [Casa de la Juventud (20200902 121053).jpg](https://commons.wikimedia.org/wiki/File:Casa_de_la_Juventud_(20200902_121053).jpg), de P4K1T0 (CC BY-SA 4.0)
+- [Hotel Los Habaneros (20200902 114417).jpg](https://commons.wikimedia.org/wiki/File:Hotel_Los_Habaneros_(20200902_114417).jpg), de P4K1T0 (CC BY-SA 4.0)
+- [Cuartel de la Guardia Civil en Cartagena (20200728 081148).jpg](https://commons.wikimedia.org/wiki/File:Cuartel_de_la_Guardia_Civil_en_Cartagena_(20200728_081148).jpg), de P4K1T0 (CC BY-SA 4.0)
+- [Dirección Provincial del Instituto Social de la Marina (20200902 103756).jpg](https://commons.wikimedia.org/wiki/File:Direcci%C3%B3n_Provincial_del_Instituto_Social_de_la_Marina_(20200902_103756).jpg), de P4K1T0 (CC BY-SA 4.0)

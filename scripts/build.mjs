@@ -1,7 +1,9 @@
 // Converts raw/ (OSM + IGN relief) into data/cartagena.json. Re-runnable, no dependencies.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { BBOX, CORE, ORIGIN, OUT, RAW, STEP } from './config.mjs';
+import { BBOX, CORE, FAR_STEP, ORIGIN, OUT, OUTER, PARK, RAW, STEP, WIDE } from './config.mjs';
+import { existsSync } from 'node:fs';
+import { planSenda } from './senda.mjs';
 
 const SEA = -40; // decimetres
 const MIN_LAND = 8;
@@ -22,6 +24,13 @@ const boundsOf = (box) => ({
 });
 const bounds = boundsOf(BBOX);
 const core = boundsOf(CORE);
+// La ampliación: el mapa jugable es la unión de `bounds` (el centro, relieve de 5 m) y los recuadros de OUTER
+// (relieve de 10 m, ver más abajo). Ninguno se solapa con otro, así que cada trozo de calle sale una sola vez.
+const wide = boundsOf(WIDE);
+const rects = [bounds, ...Object.values(OUTER).map(({ minX, maxX, minZ, maxZ }) => ({ minX: r1(minX), maxX: r1(maxX), minZ: r1(minZ), maxZ: r1(maxZ) }))];
+const park = boundsOf(PARK);
+const inRects = ([x, z]) => rects.some((b) => x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ);
+const inOld = ([x, z]) => x >= bounds.minX && x <= bounds.maxX && z >= bounds.minZ && z <= bounds.maxZ;
 
 // ---------- geometry ----------
 const inBounds = ([x, z]) => x >= bounds.minX && x <= bounds.maxX && z >= bounds.minZ && z <= bounds.maxZ;
@@ -63,7 +72,7 @@ function distToSegment([px, pz], [ax, az], [bx, bz]) {
 }
 
 // Liang-Barsky clip of a polyline to the bounds; returns the pieces inside.
-function clipLine(pts) {
+function clipLine(pts, box = bounds) {
   const pieces = [];
   let current = null;
   for (let i = 0; i + 1 < pts.length; i++) {
@@ -73,7 +82,7 @@ function clipLine(pts) {
     let t0 = 0;
     let t1 = 1;
     let visible = true;
-    for (const [p, q] of [[-dx, ax - bounds.minX], [dx, bounds.maxX - ax], [-dz, az - bounds.minZ], [dz, bounds.maxZ - az]]) {
+    for (const [p, q] of [[-dx, ax - box.minX], [dx, box.maxX - ax], [-dz, az - box.minZ], [dz, box.maxZ - az]]) {
       if (p === 0) visible &&= q >= 0;
       else if (p < 0) t0 = Math.max(t0, q / p);
       else t1 = Math.min(t1, q / p);
@@ -90,9 +99,9 @@ function clipLine(pts) {
 }
 
 // Sutherland-Hodgman clip of a ring to the bounds.
-function clipRing(ring) {
+function clipRing(ring, box = bounds) {
   let out = ring;
-  for (const [axis, limit, sign] of [[0, bounds.minX, 1], [0, bounds.maxX, -1], [1, bounds.minZ, 1], [1, bounds.maxZ, -1]]) {
+  for (const [axis, limit, sign] of [[0, box.minX, 1], [0, box.maxX, -1], [1, box.minZ, 1], [1, box.maxZ, -1]]) {
     const input = out;
     out = [];
     for (let i = 0; i < input.length; i++) {
@@ -110,9 +119,26 @@ function clipRing(ring) {
   return cleanRing(out);
 }
 
+// El trozo de cada recuadro (los recuadros no se solapan, así que no hay calles dobles).
+const clipLines = (pts) => rects.flatMap((box) => clipLine(pts, box));
+
 // ---------- OSM ----------
 const readJson = async (file) => JSON.parse(await readFile(path.join(RAW, file), 'utf8'));
-const osm = await readJson('osm.json');
+const oldOsm = await readJson('osm.json');
+// Los recuadros nuevos: lo que ya estaba en osm.json no se repite, y sus elementos van después de los antiguos.
+const osm = { elements: [...oldOsm.elements] };
+const oldIds = new Set(oldOsm.elements.map((e) => e.type[0] + e.id));
+const seenIds = new Set(oldIds);
+for (const name of Object.keys(OUTER)) {
+  const file = `osm-${name}.json`;
+  if (!existsSync(path.join(RAW, file))) continue;
+  for (const e of (await readJson(file)).elements) {
+    const key = e.type[0] + e.id;
+    if (seenIds.has(key)) continue;
+    seenIds.add(key);
+    osm.elements.push(e);
+  }
+}
 const lookup = await readJson('landmarks.json');
 
 const toPoints = (geometry) => (geometry ?? []).filter(Boolean).map((g) => project(g.lat, g.lon));
@@ -161,12 +187,17 @@ const lines = [];
 const coastline = []; // unclipped, for the sea flood fill
 const stats = { taggedHeight: 0, brokenRings: 0 };
 const inCore = new Set();
+const addedBuildings = new Set(); // id|primer vértice, para no repetir un edificio que llega por dos descargas
+const laterBuildings = []; // los de fuera del centro: se añaden al final para no mover el número de los de dentro
 
-function addBuilding(tags, outer, holes, id) {
+function addBuilding(tags, outer, holes, id, accept = inBounds) {
   const ring = cleanRing(outer);
   if (!ring) return;
   const centre = [0, 1].map((k) => ring.reduce((s, p) => s + p[k], 0) / ring.length);
-  if (!inBounds(centre)) return;
+  if (!accept(centre)) return;
+  const once = `${id}|${ring[0]}`;
+  if (addedBuildings.has(once)) return;
+  addedBuildings.add(once);
   const height = number(tags.height);
   const levels = number(tags['building:levels']);
   if (height || levels) stats.taggedHeight++;
@@ -176,9 +207,16 @@ function addBuilding(tags, outer, holes, id) {
   building.h = r1(height ?? (levels ? levels * 3 + 0.5 : LOW_BUILDINGS.has(tags.building) ? 4 : 10));
   if (tags.name) building.n = tags.name;
   building.id = id;
-  // El puente habitado que cruzaba la calle Gisbert ya no está (según quien conduce por allí). Se
-  // conserva en la lista porque fachadas y remates citan los edificios por número.
-  if (id === 'w221486829') building.gone = 1;
+  // El contorno de OSM (w221486829) une el bloque del este con el paso elevado que cruza la calle Gisbert
+  // (el centro de formación de Cruz Roja, a 5 m de la calzada). El paso no es un edificio: se dibuja
+  // aparte en src/gisbert.js, y aquí solo queda el bloque, que es el vecino en el que se apoya.
+  // El centro se calculó arriba con el contorno entero, para que el edificio conserve su número.
+  if (id === 'w221486829') {
+    const block = [13, 0, 1, 2, 3, 4, 5, 6];
+    const keep = ring.length === 14 && [[323, -119.4], [323.8, -119.9], [334.4, -126.2], [343.6, -109.7], [342.4, -109.1], [332.8, -104.1], [329.8, -109.3], [329, -108.8]].every((q, i) => Math.hypot(ring[block[i]][0] - q[0], ring[block[i]][1] - q[1]) < 0.3);
+    if (!keep) throw new Error('el contorno de w221486829 ha cambiado: revisar el bloque que se conserva junto al paso elevado de Gisbert');
+    building.p = block.map((i) => ring[i]);
+  }
   // El Museo-Refugio está excavado en la ladera: solo asoma su frente, no un bloque hasta la cima.
   if (id === 'w226000065') building.cave = 1;
   const [x, z] = centre;
@@ -194,8 +232,22 @@ const areaKind = (t) =>
   : null;
 
 function addArea(kind, ring) {
-  const clipped = clipRing(ring);
-  if (clipped) areas.push({ k: kind, p: clipped });
+  for (const box of rects) {
+    const clipped = clipRing(ring, box);
+    if (clipped) areas.push({ k: kind, p: clipped });
+  }
+}
+
+// Fuera del centro no se guardan los pasos de peatones, escaleras ni caminos sueltos (pesan mucho y no se conducen):
+// solo los del Parque de los Canales y del monte Roldán, donde está la senda. Las pistas y caminos de tierra del
+// resto, solo si son de un mínimo de importancia (los de la ronda y las carreteras sí entran siempre).
+const FAR_FOOT = new Set(['footway', 'steps', 'corridor', 'path', 'cycleway', 'bridleway', 'track', 'pedestrian']);
+const ROLDAN = { minX: -5600, maxX: -3400, minZ: -700, maxZ: 1500 };
+function keepRoad(highway, piece, tags) {
+  if (!FAR_FOOT.has(highway) || piece.every(inOld)) return true;
+  const inside = (box) => piece.some(([x, z]) => x >= box.minX && x <= box.maxX && z >= box.minZ && z <= box.maxZ);
+  if (inside(park) || inside(ROLDAN)) return highway !== 'steps' && highway !== 'corridor';
+  return highway === 'pedestrian' || (highway === 'cycleway' && tags.name) || (highway === 'track' && Boolean(tags.name));
 }
 
 // Outer ways of building relations are emitted by the relation only.
@@ -216,7 +268,11 @@ for (const el of osm.elements) {
     const inner = stitch(members.filter((m) => m.role === 'inner'));
     stats.brokenRings += outer.broken + inner.broken;
     if (yes(tags.building)) {
-      for (const ring of outer.rings) addBuilding(tags, ring, inner.rings.filter((h) => pointInRing(h[0], ring)), `r${el.id}`);
+      for (const ring of outer.rings) {
+        const holes = inner.rings.filter((h) => pointInRing(h[0], ring));
+        addBuilding(tags, ring, holes, `r${el.id}`);
+        laterBuildings.push(() => addBuilding(tags, ring, holes, `r${el.id}`, inRects));
+      }
     }
     const kind = areaKind(tags);
     if (kind) for (const ring of outer.rings) addArea(kind, ring);
@@ -232,7 +288,8 @@ for (const el of osm.elements) {
   if (highway && !NOT_A_ROAD.has(highway) && !(yes(tags.tunnel) && tags.access === 'no')) {
     const reversed = tags.oneway === '-1';
     const oneway = reversed || ['yes', 'true', '1'].includes(tags.oneway) || ['roundabout', 'circular'].includes(tags.junction);
-    for (const piece of clipLine(reversed ? [...pts].reverse() : pts)) {
+    for (const piece of clipLines(reversed ? [...pts].reverse() : pts)) {
+      if (!keepRoad(highway, piece, tags)) continue;
       const road = { p: piece, w: r1(number(tags.width) ?? WIDTHS[highway] ?? 4), k: highway };
       if (tags.name) road.n = tags.name;
       if (oneway) road.o = 1;
@@ -246,16 +303,19 @@ for (const el of osm.elements) {
       roads.push(road);
     }
   }
-  if (yes(tags.building) && !relationOuters.has(el.id) && isClosed(pts)) addBuilding(tags, pts, [], `w${el.id}`);
+  if (yes(tags.building) && !relationOuters.has(el.id) && isClosed(pts)) {
+    addBuilding(tags, pts, [], `w${el.id}`);
+    laterBuildings.push(() => addBuilding(tags, pts, [], `w${el.id}`, inRects));
+  }
   if (tags.natural === 'coastline') {
     coastline.push(pts);
-    for (const p of clipLine(pts)) lines.push({ k: 'coastline', p });
+    for (const p of clipLines(pts)) lines.push({ k: 'coastline', p });
   }
 
   const kind = areaKind(tags);
   const linear = kind === 'pier' || kind === 'breakwater';
   if (kind && isClosed(pts) && !(linear && tags.area === 'no')) addArea(kind, pts);
-  else if (linear) for (const p of clipLine(pts)) lines.push({ k: kind, p });
+  else if (linear) for (const p of clipLines(pts)) lines.push({ k: kind, p });
 }
 
 // Cuatro piezas de OpenStreetMap que caen justo fuera de lo descargado, copiadas a mano.
@@ -273,7 +333,8 @@ const joint = (target) => {
   return best;
 };
 {
-  // Puente de la carretera al Espalmador (w277617800).
+  // Puente de la carretera al Espalmador (w277617800). Sigue sin llegar con ninguna de las descargas (OpenStreetMap ya
+  // no lo trae con ese número), y de él depende el acceso en coche al faro de Navidad: se copia a mano.
   const [west, middle, east] = degrees([[37.596990, -0.999046], [37.5968908, -0.9988712], [37.5967779, -0.9986508]]);
   roads.push({ p: [joint(west), ...roundPoints(degrees([[37.5969459, -0.9989787]])), ...roundPoints([middle]), joint(east)], w: 8, k: 'tertiary', n: 'Carretera al Espalmador', b: 1 });
   // Bajada a Cala Cortina (w56061860 y w56061859) y la playa (w36894302), en metros locales.
@@ -288,6 +349,9 @@ const joint = (target) => {
 
 // La ordenación es estable: los del recuadro original conservan su número.
 buildings.sort((a, b) => !inCore.has(a) - !inCore.has(b));
+// Los edificios nuevos (fuera del mapa original) van detrás de todos los antiguos, que conservan su número.
+const oldCount = buildings.length;
+for (const later of laterBuildings) later();
 
 // ---------- landmarks ----------
 const centreOf = (e) => project(e.center?.lat ?? e.lat, e.center?.lon ?? e.lon);
@@ -312,39 +376,60 @@ const landmarks = [
   { n: 'Estadio Cartagonova', x: -975, z: -1071 },
   { n: 'Fuerte de Navidad', x: -68, z: 1590 },
   { n: 'Cala Cortina', x: 870, z: 2036 },
+  // La ampliación (metros locales sacados de OpenStreetMap): el centro comercial Parque Mediterráneo, el polígono de
+  // Cabezo Beaza, el parque de Tentegorra (el «de los Canales», junto al depósito de los Canales del Taibilla), su
+  // complejo deportivo y la cima del Roldán.
+  { n: 'Parque Mediterráneo', x: 3072, z: -2686 },
+  { n: 'Polígono Cabezo Beaza', x: 2361, z: -2734 },
+  { n: 'Parque de los Canales', x: -4105, z: -319 },
+  { n: 'Polideportivo de Tentegorra', x: -4130, z: -420 },
+  { n: 'Monte Roldán', x: -4934, z: 1356 },
   find('Monumento a los Héroes de Cavite', (t) => t.historic === 'monument' && /Cavite/.test(t.name)),
 ];
 
 // ---------- terrain ----------
-const ascText = await readFile(path.join(RAW, 'dem.asc'), 'utf8');
-const header = {};
-const values = [];
-for (const line of ascText.slice(ascText.indexOf('ncols')).split(/\r?\n/)) {
-  const tokens = line.trim().split(/\s+/);
-  if (/^[a-z_]+$/i.test(tokens[0])) header[tokens[0].toLowerCase()] = Number(tokens[1]);
-  else if (tokens[0].startsWith('--')) break; // end of the multipart section
-  else if (tokens[0]) for (const t of tokens) values.push(Number(t));
-}
-const { ncols, nrows } = header;
-const dLon = header.dx ?? header.cellsize;
-const dLat = header.dy ?? header.cellsize;
-if (values.length !== ncols * nrows) throw new Error(`relief grid has ${values.length} values, expected ${ncols * nrows}`);
-
-function elevation(lat, lon) {
-  // Cell-centre bilinear sampling; the first data row is the northernmost.
-  const cx = Math.max(0, Math.min(ncols - 1, (lon - header.xllcorner) / dLon - 0.5));
-  const cy = Math.max(0, Math.min(nrows - 1, (header.yllcorner + nrows * dLat - lat) / dLat - 0.5));
-  const x0 = Math.floor(cx);
-  const y0 = Math.floor(cy);
-  const x1 = Math.min(x0 + 1, ncols - 1);
-  const y1 = Math.min(y0 + 1, nrows - 1);
-  const at = (x, y) => {
-    const v = values[y * ncols + x];
-    return v === header.nodata_value || !(v > -100 && v < 4000) ? 0 : v;
+// El relieve del IGN (MDT05). El servicio remuestrea la cuadrícula en cada petición, así que dem.asc (el centro) y
+// dem-wide.asc (todo el mapa) no coinciden celda a celda: el centro sigue con el primero, para que su terreno no
+// cambie ni un decímetro, y el resto del mapa usa el segundo.
+function loadDem(ascText) {
+  const header = {};
+  const values = [];
+  for (const line of ascText.slice(ascText.indexOf('ncols')).split(/\r?\n/)) {
+    const tokens = line.trim().split(/\s+/);
+    if (/^[a-z_]+$/i.test(tokens[0])) header[tokens[0].toLowerCase()] = Number(tokens[1]);
+    else if (tokens[0].startsWith('--')) break; // end of the multipart section
+    else if (tokens[0]) for (const t of tokens) values.push(Number(t));
+  }
+  const { ncols, nrows } = header;
+  const dLon = header.dx ?? header.cellsize;
+  const dLat = header.dy ?? header.cellsize;
+  if (values.length !== ncols * nrows) throw new Error(`relief grid has ${values.length} values, expected ${ncols * nrows}`);
+  return {
+    west: header.xllcorner, east: header.xllcorner + ncols * dLon, south: header.yllcorner, north: header.yllcorner + nrows * dLat,
+    at(lat, lon) {
+      // Cell-centre bilinear sampling; the first data row is the northernmost.
+      const cx = Math.max(0, Math.min(ncols - 1, (lon - header.xllcorner) / dLon - 0.5));
+      const cy = Math.max(0, Math.min(nrows - 1, (header.yllcorner + nrows * dLat - lat) / dLat - 0.5));
+      const x0 = Math.floor(cx);
+      const y0 = Math.floor(cy);
+      const x1 = Math.min(x0 + 1, ncols - 1);
+      const y1 = Math.min(y0 + 1, nrows - 1);
+      const cell = (x, y) => {
+        const v = values[y * ncols + x];
+        return v === header.nodata_value || !(v > -100 && v < 4000) ? 0 : v;
+      };
+      const tx = cx - x0;
+      const ty = cy - y0;
+      return (cell(x0, y0) * (1 - tx) + cell(x1, y0) * tx) * (1 - ty) + (cell(x0, y1) * (1 - tx) + cell(x1, y1) * tx) * ty;
+    },
   };
-  const tx = cx - x0;
-  const ty = cy - y0;
-  return (at(x0, y0) * (1 - tx) + at(x1, y0) * tx) * (1 - ty) + (at(x0, y1) * (1 - tx) + at(x1, y1) * tx) * ty;
+}
+const demCentre = loadDem(await readFile(path.join(RAW, 'dem.asc'), 'utf8'));
+const demWide = existsSync(path.join(RAW, 'dem-wide.asc')) ? loadDem(await readFile(path.join(RAW, 'dem-wide.asc'), 'utf8')) : null;
+function elevation(lat, lon) {
+  const margin = 0.0002; // unas cuatro celdas: el centro no se acerca al borde de su descarga
+  const inside = lat > demCentre.south + margin && lat < demCentre.north - margin && lon > demCentre.west + margin && lon < demCentre.east - margin;
+  return !demWide || inside ? demCentre.at(lat, lon) : demWide.at(lat, lon);
 }
 
 // Alineada con la rejilla del primer recuadro para que su relieve no cambie.
@@ -431,19 +516,56 @@ for (const { ring, line, reach } of solid) {
 }
 for (let i = 0; i < h.length; i++) if (sea[i]) h[i] = SEA;
 
+// ---------- relieve lejano ----------
+// Fuera del centro, rejilla de 10 m con un valor cada dos de la fina en su borde, para que no haya grietas.
+// La zona fina va de la segunda a la última fila y columna de la rejilla de 5 m: la primera (que queda 2,8 m fuera del
+// mapa original) la dibuja la lejana, y las líneas pares de la lejana coinciden con las impares de la fina.
+const fineZone = { minX: x0 + STEP, maxX: x0 + STEP * (nx - 1), minZ: z0 + STEP, maxZ: z0 + STEP * (nz - 1) };
+const inFine = (x, z) => x >= fineZone.minX && x <= fineZone.maxX && z >= fineZone.minZ && z <= fineZone.maxZ;
+const farX0 = r1(fineZone.minX - FAR_STEP * Math.ceil((fineZone.minX - wide.minX) / FAR_STEP));
+const farZ0 = r1(fineZone.minZ - FAR_STEP * Math.ceil((fineZone.minZ - wide.minZ) / FAR_STEP));
+const far = {
+  x0: farX0, z0: farZ0, step: FAR_STEP,
+  nx: Math.ceil((wide.maxX - farX0) / FAR_STEP) + 1,
+  nz: Math.ceil((wide.maxZ - farZ0) / FAR_STEP) + 1,
+};
+far.h = new Array(far.nx * far.nz);
+for (let iz = 0; iz < far.nz; iz++) {
+  for (let ix = 0; ix < far.nx; ix++) {
+    far.h[iz * far.nx + ix] = Math.max(MIN_LAND, Math.round(elevation(...unproject(far.x0 + ix * FAR_STEP, far.z0 + iz * FAR_STEP)) * 10));
+  }
+}
+// Qué vértices lejanos se guardan: los de los recuadros nuevos (y una fila más) y el borde de la zona fina.
+const farUsed = new Uint8Array(far.nx * far.nz);
+{
+  const near = rects.slice(1);
+  for (let iz = 0; iz < far.nz; iz++) {
+    for (let ix = 0; ix < far.nx; ix++) {
+      const x = far.x0 + ix * FAR_STEP;
+      const z = far.z0 + iz * FAR_STEP;
+      if (x > fineZone.minX + 0.01 && x < fineZone.maxX - 0.01 && z > fineZone.minZ + 0.01 && z < fineZone.maxZ - 0.01) continue;
+      if (near.some((b) => x >= b.minX - FAR_STEP && x <= b.maxX + FAR_STEP && z >= b.minZ - FAR_STEP && z <= b.maxZ + FAR_STEP)) farUsed[iz * far.nx + ix] = 1;
+    }
+  }
+}
+
 // ---------- túneles ----------
 // Los de verdad son los que pasan bajo el terreno: llevan la altura de la calzada en sus dos bocas
 // (road.y) y se excava la trinchera de entrada. Los demás son pasos a ras de suelo: calles normales.
 const CARS = /^(motorway|trunk|primary|secondary|tertiary)(_link)?$|^(residential|unclassified|living_street|service|pedestrian)$/;
-const terrainAt = (x, z) => {
-  const gx = Math.max(0, Math.min(nx - 1.001, (x - x0) / STEP));
-  const gz = Math.max(0, Math.min(nz - 1.001, (z - z0) / STEP));
+const gridAt = ({ x0, z0, step, nx, nz, h }) => (x, z) => {
+  const gx = Math.max(0, Math.min(nx - 1.001, (x - x0) / step));
+  const gz = Math.max(0, Math.min(nz - 1.001, (z - z0) / step));
   const i = Math.floor(gz) * nx + Math.floor(gx);
   const fx = gx % 1;
   const fz = gz % 1;
   const v = fx + fz <= 1 ? h[i] + (h[i + 1] - h[i]) * fx + (h[i + nx] - h[i]) * fz : h[i + nx + 1] + (h[i + nx] - h[i + nx + 1]) * (1 - fx) + (h[i + 1] - h[i + nx + 1]) * (1 - fz);
   return v / 10;
 };
+// Dentro de la zona de 5 m manda el relieve fino; fuera, el de 10 m (misma regla que world.js).
+const fineAt = gridAt({ x0, z0, step: STEP, nx, nz, h });
+const farAt = gridAt(far);
+const terrainAt = (x, z) => (inFine(x, z) ? fineAt(x, z) : farAt(x, z));
 const along = (line, distance) => {
   let left = distance;
   for (let i = 1; i < line.length; i++) {
@@ -519,6 +641,44 @@ for (const road of roads) {
     cuts.push({ line, end, into, depth, reach: road.w / 2 + (road.deck ? 5 : 3), y: Math.round(y * 10) });
   }
 }
+// ---------- senda de bici al Roldán ----------
+// Un trazado inventado (ver scripts/senda.mjs): arranca en el extremo de la pista que sube desde el parque de los Canales
+// (el portillo) y sube hasta el mirador de la Batería de Roldán. Lleva road.bike: solo la bici la pisa. Después pasa por
+// el mismo perfilado y nivelado que las carreteras, con rampas de como mucho el 10 %.
+const SENDA = { from: [-4339.2, -312.3], to: [-4934, 1356], name: 'Senda del Roldán', width: 2.8 };
+const sendaPath = (() => {
+  if (!roads.some((r) => r.k === 'track' && r.p.some((q) => Math.hypot(q[0] - SENDA.from[0], q[1] - SENDA.from[1]) < 1))) return null;
+  const near = buildings.filter((b) => b.p.some(([x, z]) => x > -5600 && x < -3800 && z > -700 && z < 1500));
+  const inRing = (x, z, ring) => {
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const [xi, zi] = ring[i];
+      const [xj, zj] = ring[j];
+      if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) inside = !inside;
+    }
+    return inside;
+  };
+  const boxes = near.map((b) => ({ ring: b.p, minX: Math.min(...b.p.map((q) => q[0])) - 12, maxX: Math.max(...b.p.map((q) => q[0])) + 12, minZ: Math.min(...b.p.map((q) => q[1])) - 12, maxZ: Math.max(...b.p.map((q) => q[1])) + 12 }));
+  // Tramos de calzada de coches: la senda no los cruza (las pistas de tierra del monte sí: world.js no cierra el paso a un
+  // coche que las recorre al pasar por el cruce).
+  const wheels = roads.filter((r) => !r.t && CARS.test(r.k));
+  const segments = [];
+  for (const r of wheels) for (let i = 1; i < r.p.length; i++) segments.push({ a: r.p[i - 1], b: r.p[i], reach: r.w / 2 + 5 });
+  const blocked = (x, z) => {
+    if (terrainAt(x, z) < 8) return true;
+    if (Math.hypot(x - SENDA.from[0], z - SENDA.from[1]) < 25) return false;
+    for (const box of boxes) if (x > box.minX && x < box.maxX && z > box.minZ && z < box.maxZ && (inRing(x, z, box.ring) || box.ring.some((q) => Math.hypot(q[0] - x, q[1] - z) < 12))) return true;
+    return segments.some(({ a, b, reach }) => Math.min(a[0], b[0]) - reach < x && x < Math.max(a[0], b[0]) + reach && Math.min(a[1], b[1]) - reach < z && z < Math.max(a[1], b[1]) + reach && distToSegment([x, z], a, b) < reach);
+  };
+  return planSenda({ heightAt: terrainAt, blocked, from: SENDA.from, to: SENDA.to, window: [-5550, -3900, -600, 1480], hard: 0.16, soft: 0.07, weight: 1 });
+})();
+if (sendaPath) {
+  roads.push({ p: sendaPath.map(([x, z]) => [r1(x), r1(z)]), w: SENDA.width, k: 'cycleway', n: SENDA.name, bike: 1 });
+  // El mirador de la cima es donde acaba la senda, no donde se pidió (el A* para en lo más alto que alcanza).
+  const top = landmarks.find((l) => l.n === 'Monte Roldán');
+  if (top) Object.assign(top, { x: r1(sendaPath.at(-1)[0]), z: r1(sendaPath.at(-1)[1]) });
+  console.log(`senda del Roldán: ${sendaPath.length} puntos, ${Math.round(sendaPath.slice(1).reduce((a, q, i) => a + Math.hypot(q[0] - sendaPath[i][0], q[1] - sendaPath[i][1]), 0))} m`);
+}
 // ---------- carreteras sobre el monte ----------
 // Una carretera no copia la orografía: se le calcula un perfil suave y se allana el terreno a su
 // ancho. En el casco antiguo, ajustado a mano, solo las avenidas (como la calle Gisbert): las demás
@@ -533,7 +693,7 @@ const nodeAt = ([x, z]) => {
   return nodes.get(k);
 };
 for (const road of roads) {
-  if (road.t || !CARS.test(road.k)) continue;
+  if (road.t || !(CARS.test(road.k) || road.bike)) continue;
   for (let i = 1; i < road.p.length; i++) {
     const [ax, az] = road.p[i - 1];
     const [bx, bz] = road.p[i];
@@ -542,7 +702,7 @@ for (const road of roads) {
     for (let k = 1; k <= parts; k++) {
       const to = nodeAt(k === parts ? road.p[i] : [ax + ((bx - ax) * k) / parts, az + ((bz - az) * k) / parts]);
       if (to === from) continue;
-      const link = { a: from, b: to, len: Math.hypot(to.x - from.x, to.z - from.z), half: road.w / 2, minor: road.k === 'service' || road.k === 'pedestrian', main: /^(trunk|primary|secondary|tertiary)/.test(road.k), motorway: road.k === 'motorway', bridge: road.b && road.n !== 'Carretera al Espalmador' };
+      const link = { a: from, b: to, len: Math.hypot(to.x - from.x, to.z - from.z), half: road.w / 2, minor: road.k === 'service' || road.k === 'pedestrian' || Boolean(road.bike), bike: Boolean(road.bike), main: /^(trunk|primary|secondary|tertiary)/.test(road.k), motorway: road.k === 'motorway', bridge: road.b && road.n !== 'Carretera al Espalmador' };
       from.near.push(to);
       to.near.push(from);
       links.push(link);
@@ -580,6 +740,8 @@ for (const road of roads) {
   }
 }
 const all = [...nodes.values()];
+// La senda arranca y acaba a la altura del terreno (el portillo y el mirador).
+for (const road of roads) if (road.bike) for (const end of [road.p[0], road.p.at(-1)]) nodeAt(end).pinned = true;
 // Los nudos de dentro de un puente van rectos de un apoyo a otro, sin mirar el cauce de debajo.
 const spanned = new Map(); // nudo -> sus tramos de puente
 for (const link of links) {
@@ -602,6 +764,49 @@ const straighten = () => {
     }
   }
 };
+// Los pasos elevados de fuera del centro (enlaces de la autovía, pasos sobre rondas): el relieve es suelo desnudo, así que
+// un puente que cruza una calle tendría el tablero a ras de ella. Se suben sus dos extremos hasta dejar gálibo
+// (la rampa de acceso sale de la regla del 14 %) y quedan fijos para que el suavizado no los baje.
+{
+  const CLEARANCE = 6;
+  const crossing = (a, b, c, d) => {
+    const r = [b[0] - a[0], b[1] - a[1]];
+    const q = [d[0] - c[0], d[1] - c[1]];
+    const den = r[0] * q[1] - r[1] * q[0];
+    if (Math.abs(den) < 1e-9) return null;
+    const t = ((c[0] - a[0]) * q[1] - (c[1] - a[1]) * q[0]) / den;
+    const u = ((c[0] - a[0]) * r[1] - (c[1] - a[1]) * r[0]) / den;
+    return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? { t, u } : null;
+  };
+  const under = roads.filter((r) => !r.t && !r.b && CARS.test(r.k) && r.k !== 'pedestrian');
+  let lifted = 0;
+  for (const road of roads) {
+    if (!road.b || road.t || !CARS.test(road.k) || road.n === 'Carretera al Espalmador' || road.p.every(inOld)) continue;
+    let needed = -Infinity;
+    for (let i = 1; i < road.p.length; i++) {
+      for (const other of under) {
+        for (let j = 1; j < other.p.length; j++) {
+          const hit = crossing(road.p[i - 1], road.p[i], other.p[j - 1], other.p[j]);
+          // Solo cruces de verdad: una calle que arranca en el extremo del puente no pasa por debajo.
+          if (!hit) continue;
+          if (i === 1 && hit.t < 0.03 || i === road.p.length - 1 && hit.t > 0.97) continue;
+          const y = nodeAt(other.p[j - 1]).y * (1 - hit.u) + nodeAt(other.p[j]).y * hit.u;
+          needed = Math.max(needed, y + CLEARANCE);
+        }
+      }
+    }
+    if (needed === -Infinity) continue;
+    for (const end of [road.p[0], road.p.at(-1)]) {
+      const node = nodeAt(end);
+      if (node.y < needed) {
+        node.y = needed;
+        lifted++;
+      }
+      node.pinned = true;
+    }
+  }
+  console.log(`pasos elevados con gálibo: ${lifted} extremos subidos`);
+}
 straighten();
 for (let pass = 0; pass < 160; pass++) {
   const next = all.map((n) => (n.pinned || !n.near.length ? n.y : (n.y + n.near.reduce((s, m) => s + m.y, 0) / n.near.length) / 2));
@@ -609,13 +814,56 @@ for (let pass = 0; pass < 160; pass++) {
 }
 // Ninguna rampa de más del 14 %.
 for (let pass = 0; pass < 200; pass++) {
-  for (const { a, b, len } of links) {
-    const excess = (Math.abs(b.y - a.y) - len * 0.14) / 2;
+  for (const link of links) {
+    const { a, b, len } = link;
+    const excess = (Math.abs(b.y - a.y) - len * (link.bike ? 0.1 : 0.14)) / 2;
     if (excess <= 0) continue;
     const push = Math.sign(b.y - a.y) * excess;
     if (!a.pinned) a.y += push;
     if (!b.pinned) b.y -= push;
   }
+}
+// La senda sube de un tirón largo: se le impone su límite (10 %) de una vez, no a empujones: la media de las dos
+// envolventes de Lipschitz del perfil (la que lo cubre por abajo y la que lo cubre por arriba) lo cumple siempre y se aparta
+// poco del terreno donde este ya era suave.
+for (const road of roads) {
+  if (!road.bike) continue;
+  const chain = [nodeAt(road.p[0])];
+  const spacing = [0];
+  for (let i = 1; i < road.p.length; i++) {
+    const [ax, az] = road.p[i - 1];
+    const [bx, bz] = road.p[i];
+    const parts = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / SPACING));
+    for (let k = 1; k <= parts; k++) {
+      chain.push(nodeAt(k === parts ? road.p[i] : [ax + ((bx - ax) * k) / parts, az + ((bz - az) * k) / parts]));
+      spacing.push(Math.hypot(chain.at(-1).x - chain.at(-2).x, chain.at(-1).z - chain.at(-2).z));
+    }
+  }
+  const t = chain.map((n) => n.y);
+  const L = 0.1;
+  const envelope = (sign) => {
+    const out = t.map((v) => v * sign);
+    for (let i = 1; i < out.length; i++) out[i] = Math.min(out[i], out[i - 1] + L * spacing[i]);
+    for (let i = out.length - 2; i >= 0; i--) out[i] = Math.min(out[i], out[i + 1] + L * spacing[i + 1]);
+    return out.map((v) => v * sign);
+  };
+  const low = envelope(1);
+  const high = envelope(-1);
+  let worst = 0;
+  // Los dos extremos se quedan a la altura del terreno (el portillo y el mirador): se recorta entre los dos conos de
+  // pendiente que salen de ellos, que también cumplen el límite.
+  const total = spacing.reduce((a, b) => a + b, 0);
+  let along = 0;
+  chain.forEach((n, i) => {
+    along += spacing[i];
+    const floor = Math.max(t[0] - L * along, t.at(-1) - L * (total - along));
+    const roof = Math.min(t[0] + L * along, t.at(-1) + L * (total - along));
+    const y = Math.max(floor, Math.min(roof, (low[i] + high[i]) / 2));
+    worst = Math.max(worst, Math.abs(y - n.y));
+    n.y = y;
+  });
+  console.log(`senda: perfil al 10 % (separación máxima con el terreno ${worst.toFixed(2)} m)`);
+  if (process.env.DEBUG_SENDA) console.log(chain.map((n, i) => [i, Math.round(t[i]), Math.round(n.y)]).filter((_, i) => i % 40 === 0 || i === chain.length - 1).map((v) => v.join(':')).join(' '));
 }
 straighten();
 // El viaducto de la autovía no puede ir a ras de suelo: por debajo pasa la calle Juan Muñoz Delgado.
@@ -644,7 +892,7 @@ if (viaduct.length) {
 // Cada calzada guarda su perfil (road.e, en metros, cada SPACING o menos): por ahí se circula y se
 // pinta, aunque la malla de 5 m del terreno no pueda seguirlo. Lo lee world.js.
 for (const road of roads) {
-  if (road.t || !CARS.test(road.k)) continue;
+  if (road.t || !(CARS.test(road.k) || road.bike)) continue;
   const e = [nodeAt(road.p[0]).y];
   for (let i = 1; i < road.p.length; i++) {
     const [ax, az] = road.p[i - 1];
@@ -674,6 +922,9 @@ for (const road of roads) {
   if (!ends.includes(null)) road.span = ends;
 }
 console.log('puentes', roads.filter((r) => r.span).map((r) => `${r.n ?? r.k} ${r.span.join('→')}`).join(', '));
+// La nivelación de calzadas sobre una rejilla de relieve: la fina (5 m) y la lejana (10 m) pasan por lo mismo.
+function levelGrid(G) {
+const { step: STEP, x0, z0, nx, nz, h } = G;
 const BLEND = 9;
 const relief = h.slice(); // sin nivelar, para devolver el monte de encima de los túneles
 const graded = new Map(); // vértice -> tramo más cercano
@@ -730,7 +981,7 @@ for (const [i, { d, y, reach, link }] of graded) {
   if (value !== h[i]) moved++;
   h[i] = value;
 }
-console.log(`carreteras niveladas: ${moved} puntos del terreno`);
+console.log(`carreteras niveladas (${G.name}): ${moved} puntos del terreno`);
 for (const road of roads) {
   if (!road.y) continue;
   const a = road.p[0];
@@ -826,7 +1077,45 @@ for (let i = 0; i < h.length; i++) {
   h[i] = Math.round(cut[i]);
   lowered++;
 }
-console.log(`terreno rebajado bajo las calzadas: ${lowered} puntos`);
+console.log(`terreno rebajado bajo las calzadas (${G.name}): ${lowered} puntos`);
+}
+levelGrid({ name: 'fino', step: STEP, x0, z0, nx, nz, h });
+levelGrid({ name: 'lejano', step: FAR_STEP, x0: far.x0, z0: far.z0, nx: far.nx, nz: far.nz, h: far.h });
+
+// Las juntas: el borde de la zona fina manda sobre el lejano, y los vértices intermedios de ese borde (que la
+// rejilla de 10 m no tiene) se ponen en la recta entre sus vecinos, para que no quede grieta.
+{
+  const fineIx = (x) => Math.round((x - x0) / STEP);
+  const fineIz = (z) => Math.round((z - z0) / STEP);
+  const [ax, bx, az, bz] = [fineIx(fineZone.minX), fineIx(fineZone.maxX), fineIz(fineZone.minZ), fineIz(fineZone.maxZ)];
+  for (let iz = 0; iz < far.nz; iz++) {
+    for (let ix = 0; ix < far.nx; ix++) {
+      const x = far.x0 + ix * FAR_STEP;
+      const z = far.z0 + iz * FAR_STEP;
+      if (x < fineZone.minX - 0.01 || x > fineZone.maxX + 0.01 || z < fineZone.minZ - 0.01 || z > fineZone.maxZ + 0.01) continue;
+      const onEdge = Math.abs(x - fineZone.minX) < 0.01 || Math.abs(x - fineZone.maxX) < 0.01 || Math.abs(z - fineZone.minZ) < 0.01 || Math.abs(z - fineZone.maxZ) < 0.01;
+      if (onEdge) far.h[iz * far.nx + ix] = h[fineIz(z) * nx + fineIx(x)];
+    }
+  }
+  const mid = (i0, i1) => Math.round((h[i0] + h[i1]) / 2);
+  const farUsedAt = (x, z) => {
+    const ix = Math.round((x - far.x0) / FAR_STEP);
+    const iz = Math.round((z - far.z0) / FAR_STEP);
+    return ix >= 0 && iz >= 0 && ix < far.nx && iz < far.nz && farUsed[iz * far.nx + ix] === 1;
+  };
+  for (let iz = az + 1; iz < bz; iz += 2) {
+    for (const [ix, out] of [[ax, -FAR_STEP], [bx, FAR_STEP]]) {
+      if (farUsedAt(x0 + ix * STEP + out, z0 + iz * STEP)) h[iz * nx + ix] = mid((iz - 1) * nx + ix, (iz + 1) * nx + ix);
+    }
+  }
+  for (let ix = ax + 1; ix < bx; ix += 2) {
+    for (const [iz, out] of [[az, -FAR_STEP], [bz, FAR_STEP]]) {
+      if (farUsedAt(x0 + ix * STEP, z0 + iz * STEP + out)) h[iz * nx + ix] = mid(iz * nx + ix - 1, iz * nx + ix + 1);
+    }
+  }
+  // Lo que no se usa (dentro de la zona fina o lejos de los recuadros) se guarda como 0, que comprime y no se ve.
+  for (let i = 0; i < far.h.length; i++) if (!farUsed[i]) far.h[i] = 0;
+}
 
 // ---------- start ----------
 const DRIVABLE = /^(primary|secondary|tertiary)(_link)?$|^(residential|unclassified|living_street)$/;
@@ -883,6 +1172,9 @@ const result = {
   origin: { lat: Math.round(lat0 * 1e7) / 1e7, lon: Math.round(lon0 * 1e7) / 1e7 },
   bounds,
   terrain: { x0, z0, step: STEP, nx, nz, h },
+  // Relieve de 10 m fuera del centro (solo los vértices que se usan; el resto es 0) y los recuadros que forman el mapa.
+  far: { x0: far.x0, z0: far.z0, step: FAR_STEP, nx: far.nx, nz: far.nz, h: far.h, fine: [fineZone.minX, fineZone.maxX, fineZone.minZ, fineZone.maxZ].map(r1) },
+  limits: rects.map(({ minX, maxX, minZ, maxZ }) => [minX, maxX, minZ, maxZ]),
   roads, buildings, areas, lines, landmarks, start,
 };
 const json = JSON.stringify(result);
@@ -890,7 +1182,8 @@ await mkdir(path.dirname(OUT), { recursive: true });
 await writeFile(OUT, json);
 
 const count = (list) => list.reduce((m, e) => ((m[e.k] = (m[e.k] ?? 0) + 1), m), {});
-console.log(`roads ${roads.length}, buildings ${buildings.length} (${stats.taggedHeight} with height/levels tags)`);
+console.log(`roads ${roads.length}, buildings ${buildings.length} (${oldCount} del mapa original, ${buildings.length - oldCount} nuevos; ${stats.taggedHeight} with height/levels tags)`);
+console.log(`far terrain ${far.nx}x${far.nz}, ${farUsed.reduce((a, b) => a + b, 0)} vértices usados`);
 console.log(`areas ${areas.length}`, count(areas), `lines ${lines.length}`, count(lines));
 console.log(`landmarks ${landmarks.length}, broken relation rings ${stats.brokenRings}`);
 console.log(`terrain ${nx}x${nz}, sea ${((100 * sea.reduce((s, v) => s + v, 0)) / sea.length).toFixed(1)}%, max ${h.reduce((m, v) => Math.max(m, v), 0) / 10} m`);
