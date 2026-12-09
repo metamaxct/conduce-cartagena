@@ -24,12 +24,12 @@ Lista apuntada el 2026-12-08. Marcado lo que ya está hecho.
 
 ## Mejoras
 
-- [ ] **Recorridos turísticos en tuk-tuk**: recoger pasajeros y llevarlos a los monumentos contra el
+- [x] **Recorridos turísticos en tuk-tuk**: recoger pasajeros y llevarlos a los monumentos contra el
   reloj, con una frase sobre cada sitio.
 - [x] El coche se mete unos 2,5 m en las paredes cerca del Consistorial y la catedral.
 - [x] Casa de Fabián Méndez con cristales claros, y Aduanas con su foto y su ático en la esquina curva.
 - [x] Tráfico y peatones (sin semáforos ni adelantamientos).
-- [ ] Sonido ambiente (puerto, calle).
+- [x] Sonido ambiente (puerto, calle). Falta oírlo y ajustar el volumen.
 - [x] Coche menos cuadrado, y algo más de variación de color en suelo y edificios sin foto.
 - [ ] Revisar lo inventado o sin comprobar del Arsenal y las iglesias (ver README).
 - [ ] Probar en un móvil y con un mando físico.

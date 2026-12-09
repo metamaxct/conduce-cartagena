@@ -9,7 +9,7 @@
     html, body { margin: 0; overflow: hidden; background: #0c1620; color: #fff; font: 14px system-ui, sans-serif; }
     canvas { display: block; }
     .panel { position: fixed; background: rgba(12, 22, 32, .8); border-radius: 10px; padding: 10px 14px; }
-    #title { top: 12px; left: 12px; }
+    #title { top: 12px; left: 12px; max-width: min(560px, calc(100% - 260px)); }
     #title h1 { margin: 0; font-size: 20px; letter-spacing: 1px; }
     #title p { margin: 4px 0 0; color: #b8c7d3; }
     #street { color: #ffd966; min-height: 1.2em; margin-top: 6px; font-weight: 600; }
@@ -56,7 +56,7 @@
 <body>
   <div class="panel" id="title">
     <h1>CARTAGENA DRIVER</h1>
-    <p>WASD o flechas · Espacio freno de mano · C cámara · R recolocar · 1-5 vehículo · M sonido</p>
+    <p>WASD o flechas · Espacio freno de mano · C cámara · R recolocar · 1-5 vehículo · M sonido · T recorridos en tuk-tuk</p>
     <div id="street"></div>
     <p id="place"></p>
     <p id="pad"></p>

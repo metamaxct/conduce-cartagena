@@ -111,6 +111,13 @@ las ruinas bajo la cubierta del Foro; las alturas del castillo y de los muros es
 `src/traffic.js` y `src/pedestrians.js`: unos coches y peatones que solo existen cerca de ti. Sin
 semáforos ni adelantamientos; un coche atascado mucho rato desaparece. A los peatones no se les atropella.
 
+## Recorridos en tuk-tuk y sonido ambiente
+
+En el tuk-tuk, T (o el botón del panel) empieza los recorridos: recoge a los pasajeros y llévalos al
+monumento antes de que acabe el tiempo (`src/tours.js`). `src/ambient.js` añade rumor de calle y, cerca
+del puerto, agua y gaviotas, generados por el navegador. El submarino Peral del juego está en un
+estanque, no en el Museo Naval, que es adonde lleva ese recorrido.
+
 ## Limitaciones de esta versión
 
 - Solo algunos edificios llevan foto real; el resto tiene fachadas dibujadas, no las suyas.

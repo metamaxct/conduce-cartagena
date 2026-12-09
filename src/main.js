@@ -20,6 +20,8 @@ import { placeBuildings, solidPlaces, buildPlaces } from './places.js';
 import { fortBuildings, solidForts, buildForts } from './forts.js';
 import { civicBuildings, solidCivic, buildCivic } from './civic.js';
 import { ancientBuildings, solidAncient, buildAncient } from './ancient.js';
+import { createTours } from './tours.js';
+import { createAmbient } from './ambient.js';
 import { createTraffic } from './traffic.js';
 import { createPedestrians } from './pedestrians.js';
 import { createPad, mergeInput } from './gamepad.js';
@@ -159,6 +161,9 @@ async function start() {
   const traffic = createTraffic(world);
   const people = createPedestrians(world);
   scene.add(traffic.group, people.group);
+  // Después de todo lo sólido: las paradas se comprueban contra los obstáculos.
+  const tours = createTours(world);
+  scene.add(tours.group);
   let vehicle;
   let model;
   function choose(id) {
@@ -195,6 +200,7 @@ async function start() {
   let silent = false;
   try { silent = localStorage.getItem('silencio') === 'si'; } catch { /* sin almacenamiento */ }
   const sound = createSound({ muted: silent });
+  const ambient = createAmbient(world, sound);
   const muteButton = document.getElementById('mute');
   const showMute = () => {
     muteButton.textContent = sound.muted ? '🔇 Sin sonido' : '🔊 Sonido';
@@ -309,6 +315,7 @@ async function start() {
     mg.fill();
     mg.stroke();
     mg.restore();
+    tours.drawMinimap(mg, car, SCALE);
   }
 
   function drawHud() {
@@ -329,6 +336,8 @@ async function start() {
     traffic.update(dt, car, people.walkers);
     people.update(dt, car, traffic.cars);
     sound.update(vehicle, car.speed, drive.throttle, car.spec.top);
+    tours.update(dt, car, vehicle);
+    ambient.update(dt, car);
     const fx = Math.sin(car.heading);
     const fz = Math.cos(car.heading);
     const front = ground(car.x + fx * 1.5, car.z + fz * 1.5);
@@ -355,7 +364,7 @@ async function start() {
   requestAnimationFrame(frame);
 
   // Para pruebas desde la consola.
-  window.__debug = { world, car, traffic, people, keys, sound, renderer, scene, camera, update, render: () => { drawHud(); drawMinimap(); renderer.render(scene, camera); }, frames: () => frames };
+  window.__debug = { world, car, traffic, people, tours, ambient, keys, sound, renderer, scene, camera, update, render: () => { drawHud(); drawMinimap(); renderer.render(scene, camera); }, frames: () => frames };
 }
 
 start().catch((error) => {
