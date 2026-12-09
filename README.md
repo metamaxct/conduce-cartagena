@@ -143,6 +143,15 @@ Alfonso XII, 2002-2012), no la réplica de la rotonda, que según reseñas es m�
 recálculo si te sales de la ruta. Las marcas de la ruta son una sola malla de chevrones recortada a los
 próximos 600 m (`setDrawRange`).
 
+## Tejados
+
+Color real de cada azotea y forma de dos y cuatro aguas (solo en 68 edificios con señal clara, casi todos en barrios
+de casas bajas) sacados de la ortofoto PNOA del IGN con `node scripts/ortho.mjs core|rest` y `node scripts/roofs.mjs`
+(`data/roofs.json`; las imágenes se guardan en `raw/ortho/`, que no se publica). El resto son azoteas con su color
+real. `src/roofs.js` dibuja el tejado sobre la cornisa existente (alero de 0,4 m, pendiente del 28 %, cumbrera hasta
+3,2 m; constantes elegidas, no medidas). En el casco antiguo los edificios de OpenStreetMap son manzanas enteras con
+tejados mezclados, así que quedan planos. Acierto estimado de los de dos aguas: unos 13 de 20 claros, 4 dudosos y 3 falsos.
+
 ## Marcas viales y señales
 
 `src/markings.js` y `src/signs.js`: líneas blancas al estilo español (central discontinua en doble sentido,
@@ -181,8 +190,9 @@ parque Rafael de la Cerda, en Tentegorra.
 - Monumentos y Teatro Romano modelados de forma aproximada.
 - La zona añadida tiene fachadas dibujadas, sin fotos; los balcones y cornisas solo están en el centro
   (probados fuera del centro, subían un 40-57 % los triángulos).
-- Hay 65 fachadas con foto; la mayoría de las fotos libres del centro son esquinas, interiores u oblicuas.
-  Unas 17 de las antiguas podrían estar mal colocadas (sin revisar a ojo).
+- Hay 67 fachadas con foto; la mayoría de las fotos libres del centro son esquinas, interiores u oblicuas y
+  la geoetiqueta de Commons es donde estaba el fotógrafo, no el edificio. Se revisaron todas con capturas del juego
+  (`tools/facade-check.js`) y se corrigieron unas 40; quedan dudosas la 403, 409, 485 y 301, y la 36 es una foto nocturna.
 - El tráfico no tiene semáforos ni adelanta. Los sonidos de moto, camioneta y dron no se han oído.
 - Los faros, el escudo, el estadio y el fuerte son aproximados.
 - En la bajada a Cala Cortina el cruce bajo la carretera está hecho a nivel.

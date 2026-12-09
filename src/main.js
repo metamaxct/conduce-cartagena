@@ -103,6 +103,8 @@ async function start() {
   ]);
   applyHeights(map.buildings, measured?.heights);
   const world = createWorld({ ...map, extras });
+  // Tejados reales (color y forma) sacados de la ortofoto del IGN; sin el fichero, city.js usa azoteas de colores al azar.
+  world.roofs = await optional('data/roofs.json');
   solidLandmarks(world);
   solidSites(world);
   solidPlaces(world);

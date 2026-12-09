@@ -2,11 +2,44 @@
 import * as THREE from '../vendor/three.module.js';
 import { pointInRing, SEA_LIMIT, TUNNEL_HEIGHT, tunnelFrame, tunnelFloor } from './world.js';
 import { TILE, byTile } from './tiles.js';
+import { roofGeometry, FLAT } from './roofs.js';
 
 const WALLS = ['#d9b98c', '#e8d9bd', '#c98f6b', '#e0c27a', '#cfd3cf', '#b9735a', '#f0e6d2', '#d6a99a'];
 // Color propio de algunos edificios: el de su fachada de verdad, para los lados que no llevan foto.
 const TINTS = { 14: '#e6e3da', 401: '#efe7d2' };
 const ROOFS = ['#a5573c', '#8f4a35', '#9c9a93', '#b4b0a6'];
+
+// Color de tejado desde la ortofoto (data/roofs.json). La foto sale lavada bajo la luz de la escena (hemisferio 1,7 más sol 1,7):
+// se le da algo más de color y se oscurece un poco, y cada edificio varía unos puntos para que no sea una mancha plana.
+function roofColor(hex, n) {
+  const c = new THREE.Color(hex);
+  const hsl = {};
+  c.getHSL(hsl);
+  return c.setHSL(hsl.h, Math.min(1, hsl.s * 1.7), hsl.l * 0.88 * (0.95 + ((n * 53) % 10) / 100));
+}
+
+// Qué aristas de la huella pueden llevar alero: las que no tocan otro edificio (las medianeras no vuelan sobre el vecino).
+function freeEdges(world, building) {
+  const ring = building.p;
+  return ring.map(([ax, az], i) => {
+    const [bx, bz] = ring[(i + 1) % ring.length];
+    const len = Math.hypot(bx - ax, bz - az);
+    if (len < 0.05) return false;
+    let ox = (bz - az) / len;
+    let oz = -(bx - ax) / len;
+    if (pointInRing((ax + bx) / 2 + ox * 0.15, (az + bz) / 2 + oz * 0.15, ring)) {
+      ox = -ox;
+      oz = -oz;
+    }
+    for (const t of [0.15, 0.5, 0.85]) {
+      for (const d of [0.2, 0.7]) {
+        const other = world.buildingAt(ax + (bx - ax) * t + ox * d, az + (bz - az) * t + oz * d);
+        if (other && other !== building) return false;
+      }
+    }
+    return true;
+  });
+}
 const ROAD_STYLE = {
   pedestrian: ['#b9ad98', 0.14],
   footway: ['#c3b9a6', 0.10],
@@ -380,6 +413,7 @@ function chimneys(world) {
 
 function buildingMeshes(world) {
   const tiles = byTile(() => ({ shops: collector(), walls: collector(), roofs: collector(), balconies: [] }));
+  const roofTable = new Map((world.roofs?.roofs ?? []).map((e) => [e[0], e]));
   world.data.buildings.forEach((building, n) => {
     // Las naves del Arsenal las dibuja arsenal.js, sin tiendas ni balcones.
     if (world.industrial?.has(n) || building.gone || isChimney(building)) return;
@@ -391,7 +425,8 @@ function buildingMeshes(world) {
     // Un poco más claro o más oscuro de uno a otro, para que no se repitan tanto.
     if (!TINTS[n]) wall.multiplyScalar(0.9 + (((n * 37) % 11) / 10) * 0.17);
     const trim = wall.clone().lerp(new THREE.Color('#ffffff'), 0.55);
-    const roof = new THREE.Color(ROOFS[(n * 3) % ROOFS.length]);
+    const real = roofTable.get(n);
+    const roof = real ? roofColor(real[2], n) : new THREE.Color(ROOFS[(n * 3) % ROOFS.length]);
     const central = Math.hypot(building.p[0][0], building.p[0][1]) < 550;
     for (const ring of [building.p, ...(building.holes ?? [])]) {
       const outer = ring === building.p;
@@ -443,6 +478,17 @@ function buildingMeshes(world) {
         }
         u = next;
       }
+    }
+    // Tejado inclinado (dos o cuatro aguas) sobre la cornisa: la altura de la huella no cambia, la cumbrera sube encima de ella.
+    // Sin patios ni cuevas; si la geometría no sale limpia, queda la azotea plana de siempre.
+    const pitched = real && real[1] !== FLAT && !building.holes && !building.cave
+      ? roofGeometry(building.p, real[1], (real[4] * Math.PI) / 180, real[5], freeEdges(world, building))
+      : null;
+    if (pitched) {
+      for (let k = 0; k < pitched.roof.length; k += 3) roofs.vertex(pitched.roof[k], top + pitched.roof[k + 1], pitched.roof[k + 2], roof);
+      for (let k = 0; k < pitched.skirt.length; k += 3) roofs.vertex(pitched.skirt[k], top + pitched.skirt[k + 1], pitched.skirt[k + 2], wall);
+      building.roofRise = pitched.rise;
+      return;
     }
     const outline = building.p.map(([x, z]) => new THREE.Vector2(x, z));
     const holes = (building.holes ?? []).map((ring) => ring.map(([x, z]) => new THREE.Vector2(x, z)));

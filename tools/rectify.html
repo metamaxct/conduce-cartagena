@@ -68,7 +68,7 @@ async function rectify(facade) {
     }
   }
   g.putImageData(out, 0, 0);
-  const blob = await new Promise((r) => canvas.toBlob(r, 'image/webp', 0.82));
+  const blob = await new Promise((r) => canvas.toBlob(r, 'image/webp', quality));
   const saved = await fetch(`/save/${facade.building}.webp`, { method: 'POST', body: blob });
   if (!saved.ok) throw new Error(`guardar ${facade.building}: ${saved.status}`);
   canvas.style.height = '150px';
@@ -77,7 +77,11 @@ async function rectify(facade) {
   return blob.size;
 }
 
-const facades = (await (await fetch('../data/facades.json', { cache: 'reload' })).json()).filter((f) => f.quad);
+// ?q=0.76 baja la calidad webp (por defecto 0.82), para no engordar assets/facades.
+const quality = Number(new URLSearchParams(location.search).get('q')) || 0.82;
+// ?only=304,28 rehace solo esas fachadas (por defecto, todas).
+const only = new URLSearchParams(location.search).get('only')?.split(',').map(Number);
+const facades = (await (await fetch('../data/facades.json', { cache: 'reload' })).json()).filter((f) => f.quad && (!only || only.includes(f.building)));
 let bytes = 0, done = 0;
 const errors = [];
 for (const facade of facades) {

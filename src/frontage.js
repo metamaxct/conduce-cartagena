@@ -1,5 +1,5 @@
 // Decide en qué lado de cada edificio va su foto de fachada. Sin gráficos.
-import { pointInRing } from './world.js';
+import { pointInRing, SEA_LIMIT } from './world.js';
 
 const normalize = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const plain = (s) => (s ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/^(calle|plaza|paseo|avenida)( de la| de los| del| de)? /, '');
@@ -73,6 +73,17 @@ function clipped(front, at, width) {
   return { ...front, edges, length: edges.reduce((s, e) => s + e.length, 0), mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] };
 }
 
+// Alto que ocupa la foto (el mismo cálculo que buildingSpan en city.js, que arrastra los desniveles del solar):
+// el recorte por `at` debe medir lo que la foto cubrirá de verdad. `photoHeight` (m) la limita a la parte baja.
+function photoSpan(world, building, facade) {
+  if (facade.photoHeight > 0) return facade.photoHeight;
+  const ground = building.p.map(([x, z]) => Math.max(world.heightAt(x, z), SEA_LIMIT));
+  const low = Math.min(...ground);
+  const high = Math.max(...ground);
+  const top = building.cave ? low + building.h : Math.max(ground.reduce((s, g) => s + g, 0) / ground.length + building.h, high + 2.5);
+  return top - low;
+}
+
 // El mejor frente: que dé a la calle citada, que dé a alguna calle y que sus
 // proporciones se parezcan a las de la foto.
 export function chooseFrontage(world, building, height, facade) {
@@ -86,7 +97,7 @@ export function chooseFrontage(world, building, height, facade) {
     } catch {
       front = null;
     }
-    if (front) return facade.at == null ? front : clipped(front, facade.at, height * facade.widthOverHeight);
+    if (front) return facade.at == null ? front : clipped(front, facade.at, photoSpan(world, building, facade) * facade.widthOverHeight);
   }
   let best = null;
   for (const front of frontages(building.p)) {
@@ -100,7 +111,8 @@ export function chooseFrontage(world, building, height, facade) {
     const score = (named ? 6 : 0) + (faces ? 3 : 0) - (covered ? 8 : 0) - Math.abs(Math.log(ratio)) * 2 + Math.min(front.length, 40) / 40;
     if (!best || score > best.score) best = { ...front, score };
   }
-  return best;
+  // También sin `edges`: `at` recorta el frente elegido al ancho de la foto.
+  return best && facade.at != null ? clipped(best, facade.at, photoSpan(world, building, facade) * facade.widthOverHeight) : best;
 }
 
 // Marca qué lados llevan foto, para que no les crezcan balcones ni cornisas encima,

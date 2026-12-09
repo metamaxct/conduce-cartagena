@@ -110,3 +110,12 @@ buenas de todos. Posiciones según OpenStreetMap.
 - [ ] Sin modelar: cañones del Arsenal, Augusto, dos estatuas junto al Parque Torres, Carnaval, fuente de la Alameda; muros de contención de OSM y la muralla curva del ascensor.
 - [x] Carga más rápida: dibujar las calles tardaba 11 s y ahora 4 s (`own()` en `world.js`).
 - [ ] Peso: los datos pasan de 3 a 6,5 MB; si hace falta, redondear `road.e` a 0,1 m fuera del centro (~40 KB).
+
+## Fachadas y tejados (2026-12-09, tercera)
+
+- [x] Color real de los tejados desde la ortofoto del IGN (5726 edificios; 308 sin dato conservan el color al azar).
+- [ ] Tejados inclinados: solo 68 de 5726 (3 en el centro). Habría que partir las manzanas por parcela con el Catastro o usar un modelo de alturas. Sin hacer: una vertiente, buhardillas, lucernarios. Las teselas lejanas son de 0,5 m (se pueden bajar a 0,25 m).
+- [x] Revisadas con capturas las 65 fachadas con foto: unas 40 corregidas (estiradas, recorte fuera de la foto, frente equivocado) y un arreglo de `at` para solares en cuesta.
+- [ ] Fachadas dudosas: 403 (la foto cae en San Roque y debería ir en la del Carmen), 409, 485, 301; la 36 es nocturna; hay farola, parasol, árbol o persona en 414, 917, 386, 301 y 423.
+- [x] Dos fachadas nuevas con foto (145 Los Habaneros y 31 Asilo): 67 en total. Commons no da más fotos de frente identificables sin tomar fotos propias.
+- [ ] Fotos propias: con fotos frontales hechas por ti de las fachadas del centro (una por edificio, de frente), se rectifican y se colocan con `tools/rectify.html`.

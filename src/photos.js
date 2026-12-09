@@ -6,7 +6,10 @@ export function buildPhotos(world, plan) {
   const loader = new THREE.TextureLoader();
   const group = new THREE.Group();
   for (const { facade, building, front } of plan) {
-    const { low, top } = buildingSpan(world, building);
+    const span = buildingSpan(world, building);
+    const { low } = span;
+    // `photoHeight` (m): la foto solo cubre la parte baja cuando el edificio es más alto que lo fotografiado.
+    const top = facade.photoHeight > 0 ? Math.min(span.top, low + facade.photoHeight) : span.top;
     const bottom = low;
     // La foto ocupa el frente entero salvo que se deformaría mucho; entonces va centrada.
     const natural = (top - bottom) * facade.widthOverHeight;

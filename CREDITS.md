@@ -7,6 +7,7 @@
 | Relieve (`data/cartagena.json`, `terrain`) | MDT05 © [Instituto Geográfico Nacional](https://www.ign.es) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Alturas por plantas (`data/heights.json`) | Dirección General del Catastro, [INSPIRE Buildings](https://www.catastro.hacienda.gob.es) | Datos abiertos con reconocimiento de la fuente |
 | Relieve lejano de 10 m, calles, edificios y alturas de la ampliación (Ronda, Cabezo Beaza, Parque Mediterráneo, Tentegorra) | OpenStreetMap, MDT05 del IGN y Catastro INSPIRE | Las mismas de arriba |
+| Color y forma de los tejados (`data/roofs.json`, derivado de la ortofoto; las imágenes no se publican) | Ortofotografías PNOA máxima actualidad, © [Instituto Geográfico Nacional](https://www.ign.es/wms-inspire/pnoa-ma) (capa OI.OrthoimageCoverage) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Murallas, recinto militar y monumentos (data/detail.json) | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), vía Overpass | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) |
 | Motor gráfico (`vendor/three.module.js`, r170) | [Three.js](https://threejs.org) | MIT (`vendor/three-LICENSE.txt`) |
 
@@ -103,6 +104,8 @@ la misma licencia que su original (en las CC BY-SA es obligatorio).
 | 242.webp | Muralla del Mar 4 | [Calle de la Muralla del Mar, 4 (20210204 094806).jpg](https://commons.wikimedia.org/wiki/File:Calle_de_la_Muralla_del_Mar,_4_(20210204_094806).jpg) | P4K1T0 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | b0334c34 |
 | 459.webp | Muralla del Mar 2 | [Calle de la Muralla del Mar, 2 (20210204 094847).jpg](https://commons.wikimedia.org/wiki/File:Calle_de_la_Muralla_del_Mar,_2_(20210204_094847).jpg) | P4K1T0 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | 8c66bfb5 |
 | 917.webp | Plaza de España 8 | [Plaza de España, 8 (20210202 084351).jpg](https://commons.wikimedia.org/wiki/File:Plaza_de_Espa%C3%B1a,_8_(20210202_084351).jpg) | P4K1T0 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | 19d7c1ee |
+| 145.webp | Hotel Los Habaneros | [Hotel Los Habaneros (20200902 114417).jpg](https://commons.wikimedia.org/wiki/File:Hotel_Los_Habaneros_(20200902_114417).jpg) | P4K1T0 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | bd0c740c |
+| 31.webp | Asilo de Ancianos, Hermanitas de los Pobres | [Asilo de Ancianos de Cartagena (20210119 083125).jpg](https://commons.wikimedia.org/wiki/File:Asilo_de_Ancianos_de_Cartagena_(20210119_083125).jpg) | P4K1T0 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | 141c2286 |
 
 ## Fotografías usadas solo como referencia para modelar
 

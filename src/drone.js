@@ -22,7 +22,7 @@ const roofs = new WeakMap();
 export function roofTop(world, building) {
   let roof = roofs.get(building);
   if (!roof) {
-    roof = { span: buildingSpan(world, building).top, measured: 0 };
+    roof = { span: buildingSpan(world, building).top + (building.roofRise ?? 0), measured: 0 };
     roofs.set(building, roof);
   }
   return Math.max(roof.span, roof.measured);
