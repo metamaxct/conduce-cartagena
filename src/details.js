@@ -1,11 +1,12 @@
 // Murallas fuera del Arsenal y monumentos pequeños de la calle, desde data/detail.json.
 import * as THREE from '../vendor/three.module.js';
-import { SEA_LIMIT } from './world.js';
+import { SEA_LIMIT, tunnelFrame } from './world.js';
+import { STATUE_IDS } from './statues.js';
 
 // Lo que queda al oeste de esta x es el Arsenal y lo dibuja arsenal.js.
 const ARSENAL_EDGE = -250;
 // Estos ya tienen su modelo propio.
-const MODELLED = /Cavite|Zulo|Marinero de Reemplazo|Carmen Conde|Álvarez Alonso|Peral/i;
+const MODELLED = /Cavite|Zulo|Marinero de Reemplazo|Carmen Conde|Álvarez Alonso|Peral|Faro de Navidad|Dique de la Curra/i;
 
 // Tramos de muralla de unos 3 m, saltando calzadas y huellas de edificios.
 export function wallPieces(world, detail) {
@@ -39,7 +40,12 @@ export function wallPieces(world, detail) {
       const n = [-(b[1] - a[1]) / length, (b[0] - a[0]) / length];
       const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
       const blocked = [a, mid, b].some(([x, z]) => [-1.3, 0, 1.3].some((s) => world.onRoad(x + n[0] * s, z + n[1] * s)));
-      if (blocked || world.buildingAt(mid[0], mid[1])) continue;
+      // Ni delante de las bocas de un túnel: onRoad no cuenta su calzada.
+      const mouth = world.tunnels.some((tunnel) => [a, mid, b].some(([x, z]) => {
+        const { s, side } = tunnelFrame(tunnel, x, z);
+        return s > -3 && s < tunnel.length + 3 && Math.abs(side) < tunnel.half + 1.5;
+      }));
+      if (blocked || mouth || world.buildingAt(mid[0], mid[1])) continue;
       const base = Math.min(points[i].base, points[i + 1].base);
       pieces.push({ a, b, mid, n, base, tops: [tops[i], tops[i + 1]] });
     }
@@ -106,9 +112,7 @@ function drawWalls(world, out, pieces) {
 export function monumentKind({ tags }) {
   const name = tags.name ?? '';
   if (MODELLED.test(name) || tags.artwork_type === 'mural' || tags.artwork_type === 'mosaic') return null;
-  if (/Ballena/i.test(name)) return 'tail';
   if (/Ancla/i.test(name)) return 'anchor';
-  if (/Rostral/i.test(name)) return 'column';
   if (/Castillete/i.test(name)) return 'headframe';
   if (tags.historic === 'aircraft') return 'jet';
   if (tags.historic === 'cannon') return 'cannon';
@@ -122,7 +126,8 @@ export function monumentKind({ tags }) {
 export function monumentSites(world, detail) {
   const sites = [];
   for (const feature of detail.features) {
-    if (feature.p.length !== 1) continue;
+    // Los que tienen figura propia los dibuja statues.js.
+    if (feature.p.length !== 1 || STATUE_IDS.has(feature.id)) continue;
     const kind = monumentKind(feature);
     const [x, z] = feature.p[0];
     if (!kind || world.onRoad(x, z) || world.buildingAt(x, z)) continue;
@@ -166,25 +171,6 @@ const SHAPES = {
     put(new THREE.TorusGeometry(0.3, 0.08, 6, 14), IRON, 0, 3.95, 0);
     put(new THREE.TorusGeometry(1, 0.15, 6, 16, Math.PI).rotateZ(Math.PI), IRON, 0, 1.6, 0);
     return 1.2;
-  },
-  // La Cola de Ballena del puerto: pedúnculo y las dos aletas.
-  tail(put) {
-    put(new THREE.CylinderGeometry(0.45, 1.1, 3.6, 9), '#2f3a44', 0, 1.8, 0);
-    for (const s of [-1, 1]) {
-      put(new THREE.SphereGeometry(1, 12, 8).scale(2, 0.55, 0.28).rotateZ(s * 0.42), '#2f3a44', s * 1.6, 4.1, 0);
-    }
-    return 1.4;
-  },
-  column(put) {
-    put(new THREE.BoxGeometry(2.4, 1, 2.4), STONE, 0, 0.5, 0);
-    put(new THREE.CylinderGeometry(0.4, 0.55, 9, 12), STONE, 0, 5.5, 0);
-    for (const [y, turn] of [[3.5, 0], [5.5, Math.PI / 2], [7.5, 0]]) {
-      put(new THREE.ConeGeometry(0.3, 2.4, 6).rotateZ(-Math.PI / 2).translate(1.2, 0, 0).rotateY(turn), BRONZE, 0, y, 0);
-      put(new THREE.ConeGeometry(0.3, 2.4, 6).rotateZ(Math.PI / 2).translate(-1.2, 0, 0).rotateY(turn), BRONZE, 0, y, 0);
-    }
-    put(new THREE.BoxGeometry(1.3, 0.35, 1.3), STONE, 0, 10.2, 0);
-    put(new THREE.SphereGeometry(0.45, 10, 8), BRONZE, 0, 10.8, 0);
-    return 1.5;
   },
   // Avión C-101 de la Patrulla Águila sobre un mástil.
   jet(put) {

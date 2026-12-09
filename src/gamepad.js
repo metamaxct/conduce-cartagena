@@ -18,8 +18,8 @@ export function mergeInput(keyboard, pad) {
 }
 
 // Gatillos para acelerar y frenar, stick izquierdo o cruceta para girar,
-// A freno de mano, X cambia de vehículo, Y cámara, B o Start recolocar.
-export function createPad({ onCamera, onReset, onVehicle, onStatus, source = () => navigator.getGamepads?.() ?? [] }) {
+// A freno de mano, X cambia de vehículo, Y cámara, B o Start recolocar, RB timbre de la bici.
+export function createPad({ onCamera, onReset, onVehicle, onHorn, onStatus, source = () => navigator.getGamepads?.() ?? [] }) {
   let previous = [];
   let connected = false;
   return {
@@ -36,6 +36,7 @@ export function createPad({ onCamera, onReset, onVehicle, onStatus, source = () 
       const value = (i) => pad.buttons[i]?.value ?? 0;
       const pressed = (i) => down(i) && !previous[i];
       if (pressed(2)) onVehicle?.();
+      if (pressed(5)) onHorn?.();
       if (pressed(3)) onCamera();
       if (pressed(1) || pressed(9)) onReset();
       previous = pad.buttons.map((b) => b.pressed);

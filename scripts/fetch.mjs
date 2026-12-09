@@ -11,7 +11,7 @@ const COVERAGE = 'Elevacion4258_5';
 const { south, west, north, east } = BBOX;
 
 const landmarkQuery = `[out:json][timeout:60];
-nwr["name"~"Teatro Romano|Palacio Consistorial|Ayuntamiento|Muralla del Mar|Castillo de la Concepci|Cavite"](37.585,-1.005,37.615,-0.965);
+nwr["name"~"Teatro Romano|Palacio Consistorial|Ayuntamiento|Muralla del Mar|Castillo de la Concepci|Cavite|Faro |Escudo de Cartagena"](${south},${west},${north},${east});
 out center tags;`;
 
 const mapQuery = `[out:json][timeout:120][bbox:${south},${west},${north},${east}];

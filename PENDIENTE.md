@@ -1,0 +1,90 @@
+# Cosas por hacer
+
+Lista apuntada el 2026-12-08. Marcado lo que ya está hecho.
+
+## Pedido nuevo
+
+- [x] **Bicicleta eléctrica** como quinto vehículo (tecla 5), a unos 25 km/h de asistencia.
+- [x] **Sonido propio de cada vehículo**: coche, tuk-tuk, Vespa, Tesla (zumbido eléctrico) y bici
+  (motor suave y timbre). Generado por el navegador, sin archivos de audio, con botón para silenciar.
+- [x] **Ampliar el mapa**: de faro a faro y hasta el escudo del final de la Alameda de San Antón.
+  Quedó en unos 2,8 x 3,9 km (el borde este se estiró para llegar en coche al faro de la Curra).
+- [x] Carretera del monte hasta el faro de Navidad, con las calzadas niveladas.
+- [x] Túnel de Cala Cortina dibujado y transitable.
+- [x] Túnel de la calle Gisbert bajo la Muralla del Mar, con su bajada entre muros.
+- [ ] En el túnel de Gisbert faltan las pintadas de dentro, la acera con bolardos y la balaustrada.
+- [x] Estadio Cartagonova y Fuerte y Torre de Navidad modelados.
+- [x] Calzadas lisas en las cuestas (2026-12-09), con muro donde quedan en alto.
+- [x] Puente sobre la rambla de Benipila antes del Cartagonova.
+- [x] Quitado el edificio que cortaba la calle Gisbert y el bloque falso junto al ascensor.
+- [ ] Los muros y puentes son genéricos; revisar a la vista las calles en alto del casco antiguo.
+- [ ] La autovía sigue a ras de suelo en sus puentes.
+- [ ] La zona nueva no tiene fotos de fachada ni balcones.
+- [ ] Oír los sonidos y ajustarlos: solo se han medido sin reproducirlos.
+
+## Mejoras
+
+- [ ] **Recorridos turísticos en tuk-tuk**: recoger pasajeros y llevarlos a los monumentos contra el
+  reloj, con una frase sobre cada sitio.
+- [x] El coche se mete unos 2,5 m en las paredes cerca del Consistorial y la catedral.
+- [ ] La esquina acristalada de la Casa de Fabián Méndez y el ático de Aduanas no se parecen a sus fotos.
+- [ ] Tráfico y peatones.
+- [ ] Sonido ambiente (puerto, calle).
+- [ ] Explanadas lisas junto al puerto, edificios sin foto muy repetidos y coche muy cuadrado.
+- [ ] Revisar lo inventado o sin comprobar del Arsenal y las iglesias (ver README).
+- [ ] Probar en un móvil y con un mando físico.
+
+## Monumentos que se pueden modelar
+
+Serían modelos aproximados, dibujados a partir de fotos públicas. No he comprobado que haya fotos
+buenas de todos. Posiciones según OpenStreetMap.
+
+### Estatuas y piezas pequeñas
+
+- [x] Icue
+- [x] Cristóbal Colón
+- [x] Carlos III
+- [x] Isidoro Máiquez
+- [x] Los Cuatro Santos (San Leandro, San Fulgencio, San Isidoro y Santa Florentina)
+- [x] Monumento al Procesionista
+- [x] Monumento al Soldado de Reemplazo
+- [x] Capitán Alatriste
+- [x] Cola de Ballena
+- [x] Columna Rostral
+- [x] Ancla
+- [x] Avión C-101 de la Patrulla Águila
+- [ ] Castillete minero (tiene forma propia, sin comprobar con una foto)
+- [x] Memorial a la Artillería
+
+### Edificios y sitios sin modelo propio
+
+- [x] Anfiteatro Romano y antigua plaza de toros
+- [ ] Barrio y Museo del Foro Romano, Parque del Molinete
+- [ ] Muralla Púnica
+- [ ] Castillo de la Concepción completo (hoy foto y remates)
+- [x] Castillo de Despeñaperros y Fortaleza de San José (la fortaleza, sin ninguna foto: inventada)
+- [x] Castillo de los Moros
+- [x] Torre Ciega
+- [x] Ascensor panorámico
+- [x] Museo de Arqueología Subacuática (ARQUA) y auditorio El Batel
+- [ ] Palacio de Capitanía General y Gobierno Militar
+- [x] Iglesias de Santo Domingo y San Diego
+- [x] Mercados de Santa Florentina y Gisbert (el de Gisbert, sin foto: alzado inventado)
+- [x] Casa Llagostera (solo queda la fachada) y Casa Zapata
+- [x] CIM (Universidad Politécnica)
+
+### Entran con la ampliación del mapa
+
+- [x] Faro de Navidad
+- [x] Faro de la Curra
+- [x] Fuerte y Torre de Navidad
+- [x] Estadio Cartagonova
+- [x] Castillo de Galeras (sin foso, puente levadizo ni las defensas exteriores del oeste)
+- [ ] Baterías de San Fulgencio, General Fajardo y San Leandro
+- [x] Escudo de Cartagena
+- [x] Antonio Ramos Carratalá, Enrique Cano Gavira y El Flautista de Hamelín
+
+### De fondo, fuera del mapa (solo la silueta a lo lejos)
+
+- [ ] Castillo de la Atalaya
+- [ ] Castillo de San Julián

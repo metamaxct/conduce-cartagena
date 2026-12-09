@@ -624,6 +624,11 @@ export function landmarkBuildings(world) {
   return new Set(Object.values(SITES).map((p) => siteIndex(world, p)).filter((i) => i >= 0));
 }
 
+// Los modelados aquí frenan aunque el mapa meta una calle peatonal dentro de su huella.
+export function solidLandmarks(world) {
+  for (const i of landmarkBuildings(world)) world.data.buildings[i].solid = true;
+}
+
 // Edificios cuya foto de fachada no debe pegarse: los modelados aquí y la manzana 402,
 // cuya foto de la iglesia del Carmen está en una calle equivocada (la iglesia va aparte).
 export function photoFree(world) {

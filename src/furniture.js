@@ -1,5 +1,5 @@
 // Reparte árboles, palmeras y farolas. Solo calcula posiciones, sin gráficos.
-import { pointInRing, isDrivable, SEA_LIMIT } from './world.js';
+import { pointInRing, isDrivable, SEA_LIMIT, tunnelFrame } from './world.js';
 
 // Secuencia pseudoaleatoria fija: la ciudad es igual en cada carga.
 function sequence(seed) {
@@ -11,7 +11,7 @@ function clearOfRoads(world, x, z, margin) {
   return [[0, 0], [margin, 0], [-margin, 0], [0, margin], [0, -margin]].every(([dx, dz]) => !world.onRoad(x + dx, z + dz));
 }
 
-const isFree = (world, x, z) => world.heightAt(x, z) > SEA_LIMIT + 0.2 && !world.buildingAt(x, z);
+const isFree = (world, x, z) => world.heightAt(x, z) > SEA_LIMIT + 0.2 && !world.buildingAt(x, z) && !world.decks.at(x, z)?.bridge;
 
 // Árboles cartografiados uno a uno en OpenStreetMap.
 export function mappedTrees(world) {
@@ -48,7 +48,7 @@ function alongRoads(world, filter, every, offset, margin) {
   const out = [];
   const taken = new Set();
   for (const road of world.data.roads) {
-    if (!isDrivable(road) || !filter(road)) continue;
+    if (!isDrivable(road) || road.span || !filter(road)) continue;
     let carry = every / 2;
     let side = 1;
     for (let i = 1; i < road.p.length; i++) {
@@ -63,7 +63,9 @@ function alongRoads(world, filter, every, offset, margin) {
         const x = ax + ux * carry - uz * d * side;
         const z = az + uz * carry + ux * d * side;
         const cell = `${Math.round(x / 6)},${Math.round(z / 6)}`;
-        if (taken.has(cell) || !isFree(world, x, z) || !clearOfRoads(world, x, z, margin)) continue;
+        // Junto a un muro de contención no hay dónde plantar nada.
+        const drop = (world.decks.own(road, x, z) ?? 0) - world.heightAt(x, z);
+        if (taken.has(cell) || drop > 0.8 || !isFree(world, x, z) || !clearOfRoads(world, x, z, margin)) continue;
         taken.add(cell);
         out.push({ x, z, angle: Math.atan2(ux, uz) + (side > 0 ? Math.PI / 2 : -Math.PI / 2) });
       }
@@ -87,7 +89,14 @@ export function streetLamps(world, radius = 550) {
 export function placeFurniture(world) {
   const mapped = mappedTrees(world);
   const added = [...parkTrees(world, mapped), ...streetPalms(world).filter((p) => !near(mapped, p.x, p.z, 6))];
-  const outside = (item) => !inTheatre(world, item.x, item.z);
+  // En un paso encajado no hay sitio: quedarían clavados en el muro o encima del hueco.
+  const inCut = ({ x, z }) => world.tunnels.some((tunnel) => {
+    if (!tunnel.open) return false;
+    const { s, side } = tunnelFrame(tunnel, x, z);
+    return s > -2 && s < tunnel.length + 16 && Math.abs(side) < tunnel.half + 2.5;
+  });
+  const onStatue = ({ x, z }) => (world.statueSpots ?? []).some((s) => Math.hypot(s.x - x, s.z - z) < 2.5);
+  const outside = (item) => !inTheatre(world, item.x, item.z) && !inCut(item) && !onStatue(item);
   const trees = [...mapped, ...added].filter(outside);
   const lamps = streetLamps(world).filter(outside);
   for (const t of trees) world.addObstacle(t.x, t.z, 0.45);

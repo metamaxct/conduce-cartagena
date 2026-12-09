@@ -2,6 +2,7 @@
 // Ejes: x hacia el este, z hacia el sur, y hacia arriba, en metros.
 
 export const SEA_LIMIT = 0.3;
+export const TUNNEL_HEIGHT = 5.2;
 const CELL = 20;
 const NOT_DRIVABLE = new Set(['steps', 'footway', 'path', 'cycleway', 'corridor', 'proposed', 'construction', 'platform', 'elevator']);
 
@@ -53,6 +54,105 @@ export function applyHeights(buildings, measured = {}) {
   }
 }
 
+// Los túneles son rectos: boca a, dirección u, largo y altura de la calzada en cada boca.
+function tunnelsOf(roads) {
+  return roads.filter((r) => r.y).map((r) => {
+    const a = r.p[0];
+    const b = r.p.at(-1);
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    return { n: r.n ?? 'Túnel', a, u: [(b[0] - a[0]) / length, (b[1] - a[1]) / length], length, half: r.w / 2 + 0.3, y: r.y, deck: Boolean(r.deck), open: r.open ?? 0 };
+  });
+}
+
+// La superficie de las calzadas, que no depende de la malla del terreno: cada una lleva su perfil
+// (road.e) y los puentes sin él van rectos de un extremo a otro (road.span).
+const SPACING = 4; // el mismo paso con el que build.mjs escribe road.e
+
+function piecesOf(road) {
+  const lengths = road.p.slice(1).map((p, i) => Math.hypot(p[0] - road.p[i][0], p[1] - road.p[i][1]));
+  const total = lengths.reduce((a, b) => a + b, 0) || 1;
+  const half = road.w / 2 + 0.5;
+  const out = [];
+  let from = 0;
+  let k = 0;
+  lengths.forEach((length, i) => {
+    const [ax, az] = road.p[i];
+    const [bx, bz] = road.p[i + 1];
+    const parts = Math.max(1, Math.ceil(length / SPACING));
+    for (let part = 0; part < parts; part++, k++) {
+      const [p, q] = [part / parts, (part + 1) / parts];
+      const y = road.e ? [road.e[k], road.e[k + 1]] : [p, q].map((t) => road.span[0] + ((road.span[1] - road.span[0]) * (from + length * t)) / total);
+      out.push({ road, half, y, a: [ax + (bx - ax) * p, az + (bz - az) * p], b: [ax + (bx - ax) * q, az + (bz - az) * q] });
+    }
+    from += length;
+  });
+  return out;
+}
+
+function decksOf(roads) {
+  const grid = new Map();
+  const surfaced = new Map(roads.filter((r) => !r.t && (r.e || r.span)).map((r) => [r, piecesOf(r)]));
+  for (const pieces of surfaced.values()) {
+    for (const piece of pieces) {
+      const { a, b, half } = piece;
+      addToGrid(grid, Math.min(a[0], b[0]) - half, Math.min(a[1], b[1]) - half, Math.max(a[0], b[0]) + half, Math.max(a[1], b[1]) + half, piece);
+    }
+  }
+  const project = (x, z, { a, b, y }) => {
+    const dx = b[0] - a[0];
+    const dz = b[1] - a[1];
+    const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1)));
+    return { d: Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t), y: y[0] + (y[1] - y[0]) * t };
+  };
+
+  // La calzada que haya en (x, z), o null. Con level (la altura de quien pregunta) no se salta a una
+  // que quede más de 1,5 m por encima, y entre dos a distinta altura manda la de su nivel.
+  function at(x, z, level, except) {
+    let hits = [];
+    for (const piece of cellOf(grid, x, z)) {
+      if (piece.road === except) continue;
+      const { d, y } = project(x, z, piece);
+      if (d <= piece.half && (level === undefined || y <= level + 1.5)) hits.push({ rank: d - piece.half, y, road: piece.road });
+    }
+    if (!hits.length) return null;
+    if (level !== undefined) {
+      const near = hits.filter((h) => h.y >= level - 1.5);
+      if (near.length) hits = near;
+    }
+    const best = hits.reduce((a, b) => (b.rank < a.rank ? b : a));
+    // En los cruces se promedian las que van a la par, para que no haya escalón al pasar de una a otra.
+    let sum = 0;
+    let weight = 0;
+    for (const hit of hits) {
+      if (Math.abs(hit.y - best.y) >= 1.5) continue;
+      const w = (0.05 - hit.rank) ** 2;
+      sum += hit.y * w;
+      weight += w;
+    }
+    return { y: sum / weight, road: best.road, bridge: Boolean(best.road.span) };
+  }
+
+  // La altura del perfil de una calzada concreta junto a (x, z); undefined si no lleva.
+  function own(road, x, z) {
+    let best;
+    for (const piece of surfaced.get(road) ?? []) {
+      const hit = project(x, z, piece);
+      if (!best || hit.d < best.d) best = hit;
+    }
+    return best?.y;
+  }
+
+  const bridges = [...surfaced.keys()].filter((r) => r.span);
+  return { at, own, bridges, surfaced };
+}
+
+// Distancia desde la boca a (s) y separación del eje (side).
+export function tunnelFrame({ a, u }, x, z) {
+  return { s: (x - a[0]) * u[0] + (z - a[1]) * u[1], side: (z - a[1]) * u[0] - (x - a[0]) * u[1] };
+}
+
+export const tunnelFloor = ({ y, length }, s) => y[0] + (y[1] - y[0]) * Math.max(0, Math.min(1, s / length));
+
 export function createWorld(data) {
   const { x0, z0, step, nx, nz, h } = data.terrain;
 
@@ -74,6 +174,7 @@ export function createWorld(data) {
 
   const buildingGrid = new Map();
   for (const building of data.buildings) {
+    if (building.gone) continue;
     const xs = building.p.map((p) => p[0]);
     const zs = building.p.map((p) => p[1]);
     addToGrid(buildingGrid, Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs), building);
@@ -109,7 +210,9 @@ export function createWorld(data) {
     const { minX, maxX, minZ, maxZ } = data.bounds;
     if (x < minX + 4 || x > maxX - 4 || z < minZ + 4 || z > maxZ - 4) return 'limite';
     if (heightAt(x, z) < SEA_LIMIT) return 'mar';
-    if (buildingAt(x, z) && !onRoad(x, z)) return 'edificio';
+    // Salvo en los modelados a mano, cuyas paredes se ven y no se pueden atravesar.
+    const building = buildingAt(x, z);
+    if (building && (building.solid || !onRoad(x, z))) return 'edificio';
     if (obstacleAt(x, z) && !onRoad(x, z)) return 'objeto';
     return null;
   }
@@ -133,26 +236,79 @@ export function createWorld(data) {
     return best;
   }
 
-  return { data, heightAt, buildingAt, onRoad, blockedAt, nearestRoad, addObstacle };
+  const tunnels = tunnelsOf(data.roads);
+
+  // En qué túnel queda quien pasa de (ox, oz) a (x, z). Solo se entra por una boca: quien cruza
+  // por el monte de encima sigue arriba.
+  function tunnelAt(current, ox, oz, x, z) {
+    if (current) {
+      const { s } = tunnelFrame(current, x, z);
+      return s > 0 && s < current.length ? current : null;
+    }
+    for (const tunnel of tunnels) {
+      const next = tunnelFrame(tunnel, x, z);
+      if (next.s <= 0 || next.s >= tunnel.length || Math.abs(next.side) > tunnel.half) continue;
+      const before = tunnelFrame(tunnel, ox, oz);
+      const outside = before.s <= 0 || before.s >= tunnel.length;
+      if (outside && Math.abs(before.side) <= tunnel.half + 0.5 && Math.abs(heightAt(ox, oz) - tunnelFloor(tunnel, before.s)) < 3) return tunnel;
+    }
+    return null;
+  }
+
+  const decks = decksOf(data.roads);
+
+  // Calzada o senda a ras de suelo (la que pasa bajo un puente no admite pilas).
+  const ground = data.roads.filter((r) => !r.t && !r.span);
+  function onGroundRoad(x, z) {
+    return ground.some((r) => r.p.some((b, i) => i && segmentDistance(x, z, r.p[i - 1], b).d <= r.w / 2 + 1));
+  }
+
+  // La altura que pisan las ruedas: dentro de un túnel manda su calzada, no el monte, y en una
+  // calle su perfil. Con level (la altura de quien pregunta) se distingue ir por encima de un puente
+  // de ir por el cauce, por debajo.
+  function groundAt(x, z, tunnel, level) {
+    if (tunnel) {
+      const { s } = tunnelFrame(tunnel, x, z);
+      if (s >= 0 && s <= tunnel.length) return tunnelFloor(tunnel, s);
+    }
+    const ground = heightAt(x, z);
+    const deck = decks.at(x, z, level);
+    return deck && deck.y > ground ? deck.y : ground;
+  }
+
+  return { data, decks, onGroundRoad, heightAt, groundAt, tunnels, tunnelAt, buildingAt, onRoad, blockedAt, nearestRoad, addObstacle };
 }
 
 // El coche de serie. Los demás vehículos (vehicles.js) cambian estas cifras.
 // Velocidades en m/s, medio ancho y medio largo en m, cámara [detrás, encima].
 export const CAR = { top: 33, reverse: 9, accel: 11, back: 6, brake: 22, turn: 1.9, grip: 9, half: [0.9, 2.1], camera: [9, 4.2], lean: 0 };
 
-export function carBlocked(world, x, z, heading, [w, l] = CAR.half) {
+export function carBlocked(world, x, z, heading, [w, l] = CAR.half, tunnel = null, level) {
   const s = Math.sin(heading);
   const c = Math.cos(heading);
   const points = [[w - 0.05, l - 0.1], [0.05 - w, l - 0.1], [w - 0.05, 0.1 - l], [0.05 - w, 0.1 - l], [0, l], [0, -l], [w, 0], [-w, 0]];
+  const here = world.groundAt(x, z, tunnel, level);
+  // Desde un puente o una calzada en alto no se puede salir por el lado: lo impide el pretil.
+  const deck = world.decks.at(x, z, level);
+  const up = deck && here === deck.y && here - world.heightAt(x, z) > 1;
   for (const [side, front] of points) {
-    const reason = world.blockedAt(x + front * s + side * c, z + front * c - side * s);
+    const px = x + front * s + side * c;
+    const pz = z + front * c - side * s;
+    // Dentro de un túnel solo estorban sus paredes.
+    const inside = tunnel && tunnelFrame(tunnel, px, pz);
+    if (inside && inside.s >= 0 && inside.s <= tunnel.length) {
+      if (Math.abs(inside.side) > tunnel.half) return 'pared';
+      continue;
+    }
+    const reason = world.blockedAt(px, pz);
     if (reason) return reason;
+    if (up && here - world.groundAt(px, pz, null, here) > 1.2) return 'pretil';
   }
   return null;
 }
 
 export function createCar(start, spec = CAR) {
-  return { x: start.x, z: start.z, heading: start.heading, vx: 0, vz: 0, speed: 0, hit: null, spec, turning: 0 };
+  return { x: start.x, z: start.z, heading: start.heading, vx: 0, vz: 0, speed: 0, hit: null, spec, turning: 0, tunnel: null, level: undefined };
 }
 
 // input: { throttle: -1..1, steer: -1..1 (positivo a la izquierda), handbrake }
@@ -169,7 +325,7 @@ export function stepCar(world, car, input, dt) {
   forward -= forward * (input.handbrake ? 0.9 : 0.18) * dt;
   if (!input.throttle) forward -= Math.sign(forward) * Math.min(Math.abs(forward), 1.5 * dt);
   // La pendiente frena cuesta arriba y empuja cuesta abajo.
-  const slope = (world.heightAt(car.x + fx * 2, car.z + fz * 2) - world.heightAt(car.x - fx * 2, car.z - fz * 2)) / 4;
+  const slope = (world.groundAt(car.x + fx * 2, car.z + fz * 2, car.tunnel, car.level) - world.groundAt(car.x - fx * 2, car.z - fz * 2, car.tunnel, car.level)) / 4;
   if (input.throttle || Math.abs(forward) > 0.5) forward -= Math.max(-0.3, Math.min(0.3, slope)) * 6 * dt;
   forward = Math.max(-spec.reverse, Math.min(spec.top, forward));
   side *= Math.exp(-(input.handbrake ? 1.6 : spec.grip) * dt);
@@ -186,7 +342,9 @@ export function stepCar(world, car, input, dt) {
   car.hit = null;
   const nx = car.x + car.vx * dt;
   const nz = car.z + car.vz * dt;
-  const blocked = (x, z, angle) => carBlocked(world, x, z, angle, spec.half);
+  const from = [car.x, car.z];
+  const tunnelTo = (x, z) => world.tunnelAt(car.tunnel, ...from, x, z);
+  const blocked = (x, z, angle) => carBlocked(world, x, z, angle, spec.half, tunnelTo(x, z), car.level);
   const reason = blocked(nx, nz, heading);
   if (!reason) {
     car.x = nx;
@@ -209,17 +367,37 @@ export function stepCar(world, car, input, dt) {
     }
     if (!blocked(car.x, car.z, heading)) car.heading = heading;
   }
+  car.tunnel = tunnelTo(car.x, car.z);
+  car.level = world.groundAt(car.x, car.z, car.tunnel, car.level);
   car.speed = car.vx * Math.sin(car.heading) + car.vz * Math.cos(car.heading);
   return car;
 }
 
 // Coloca el coche en la calzada más cercana que admita su tamaño.
 export function resetCar(world, car) {
+  car.level = undefined;
+  // Dentro de un túnel se recoloca en su eje, sin sacar el coche.
+  if (car.tunnel) {
+    const { a, u, length } = car.tunnel;
+    const margin = (car.spec ?? CAR).half[1] + 0.5;
+    const s = Math.max(margin, Math.min(length - margin, tunnelFrame(car.tunnel, car.x, car.z).s));
+    const way = Math.sin(car.heading) * u[0] + Math.cos(car.heading) * u[1] < 0 ? -1 : 1;
+    return Object.assign(car, { x: a[0] + u[0] * s, z: a[1] + u[1] * s, heading: Math.atan2(u[0] * way, u[1] * way), vx: 0, vz: 0, speed: 0 });
+  }
   const near = world.nearestRoad(car.x, car.z, 12);
   if (!near) return car;
-  for (const angle of [near.angle, near.angle + Math.PI]) {
-    if (!carBlocked(world, near.x, near.z, angle, car.spec?.half)) {
-      return Object.assign(car, { x: near.x, z: near.z, heading: angle, vx: 0, vz: 0, speed: 0 });
+  // Si el eje de la calle roza una pared, se prueba a los lados y más adelante o atrás.
+  const s = Math.sin(near.angle);
+  const c = Math.cos(near.angle);
+  for (const along of [0, 4, -4, 8, -8, 14, -14]) {
+    for (const off of [0, 1.5, -1.5, 3, -3, 4.5, -4.5]) {
+      const x = near.x + s * along + c * off;
+      const z = near.z + c * along - s * off;
+      for (const angle of [near.angle, near.angle + Math.PI]) {
+        if (!carBlocked(world, x, z, angle, car.spec?.half)) {
+          return Object.assign(car, { x, z, heading: angle, vx: 0, vz: 0, speed: 0 });
+        }
+      }
     }
   }
   return Object.assign(car, createCar(world.data.start, car.spec));

@@ -8,6 +8,8 @@ export const VEHICLES = {
   tuktuk: { name: 'Tuk-tuk', top: 12.5, reverse: 4, accel: 4.5, back: 3, brake: 14, turn: 2.3, grip: 8, half: [0.75, 1.45], camera: [7.5, 3.6], lean: 0 },
   vespa: { name: 'Vespa', top: 24, reverse: 2, accel: 8, back: 2, brake: 18, turn: 2.4, grip: 11, half: [0.4, 0.95], camera: [5.5, 2.8], lean: 0.04 },
   tesla: { name: 'Tesla', top: 50, reverse: 9, accel: 17, back: 7, brake: 28, turn: 1.9, grip: 11, half: [1, 2.35], camera: [9.5, 4], lean: 0 },
+  // Bicicleta eléctrica: la asistencia corta a 25 km/h, como manda la norma europea.
+  bici: { name: 'Bici eléctrica', top: 25 / 3.6, reverse: 1.2, accel: 2.8, back: 1.2, brake: 9, turn: 2.6, grip: 12, half: [0.32, 0.9], camera: [4.8, 2.6], lean: 0.07 },
 };
 
 const paint = (color, extra) => new THREE.MeshLambertMaterial({ color, ...extra });
@@ -132,7 +134,53 @@ function tesla() {
   return group;
 }
 
-const MODELS = { coche, tuktuk, vespa, tesla };
+// Bicicleta de paseo con motor en el pedalier, batería en el cuadro, transportín y ciclista.
+function bici() {
+  const { group, box, ball, rod, add } = kit();
+  const frame = '#e0a31c';
+  const dark = '#2c3033';
+  for (const z of [-0.56, 0.56]) {
+    add(new THREE.TorusGeometry(0.305, 0.035, 8, 28).rotateY(Math.PI / 2), '#17181a', 0, 0.34, z);
+    add(new THREE.CylinderGeometry(0.045, 0.045, 0.1, 10).rotateZ(Math.PI / 2), '#b8bec4', 0, 0.34, z);
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 4;
+      const dy = Math.cos(a) * 0.29;
+      const dz = Math.sin(a) * 0.29;
+      rod([0, 0.34 - dy, z - dz], [0, 0.34 + dy, z + dz], 0.006, '#b8bec4');
+    }
+  }
+  // Cuadro: pedalier, sillín y dirección.
+  const crank = [0, 0.33, -0.06];
+  const seat = [0, 0.82, -0.22];
+  const head = [0, 0.84, 0.34];
+  rod(crank, seat, 0.026, frame);
+  rod(crank, head, 0.032, frame);
+  rod(seat, head, 0.024, frame);
+  rod(crank, [0, 0.34, -0.56], 0.02, frame);
+  rod(seat, [0, 0.34, -0.56], 0.018, frame);
+  rod([0, 1.04, 0.3], [0, 0.34, 0.56], 0.024, frame);
+  box(0.09, 0.14, 0.3, dark, 0, 0.55, 0.12).rotation.x = -0.9; // batería
+  add(new THREE.CylinderGeometry(0.1, 0.1, 0.13, 14).rotateZ(Math.PI / 2), dark, 0, 0.33, -0.06); // motor
+  box(0.11, 0.045, 0.28, '#6b3d28', 0, 0.89, -0.25);
+  rod([-0.27, 1.06, 0.29], [0.27, 1.06, 0.29], 0.018, dark);
+  box(0.08, 0.07, 0.06, '#fff4c2', 0, 0.9, 0.4);
+  box(0.24, 0.025, 0.34, dark, 0, 0.72, -0.6);
+  box(0.07, 0.05, 0.03, '#ff3b30', 0, 0.68, -0.78);
+  for (const s of [-1, 1]) box(0.09, 0.025, 0.07, dark, s * 0.13, 0.33 - s * 0.12, -0.06);
+  // Ciclista.
+  for (const s of [-1, 1]) {
+    const knee = [s * 0.13, 0.68 - s * 0.07, 0.08];
+    rod([s * 0.09, 0.96, -0.24], knee, 0.07, '#34405a');
+    rod(knee, [s * 0.13, 0.36 - s * 0.12, -0.05], 0.055, '#34405a');
+  }
+  rod([0, 0.96, -0.24], [0, 1.46, -0.02], 0.14, '#2f8f5b');
+  for (const s of [-0.17, 0.17]) rod([s, 1.39, -0.03], [s * 1.35, 1.08, 0.28], 0.045, '#2f8f5b');
+  ball(0.13, '#d9a77c', 0, 1.65, 0.05);
+  ball(0.15, '#f1f1f1', 0, 1.72, 0.04, 1, 0.65, 1.2);
+  return group;
+}
+
+const MODELS = { coche, tuktuk, vespa, tesla, bici };
 
 export function vehicleModel(id) {
   const model = MODELS[id]();

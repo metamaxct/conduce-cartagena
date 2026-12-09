@@ -89,3 +89,33 @@ test('a la altura del coche nada sale a la calzada y lo que sobresale frena', ()
   const [mx, mz] = [(ring[1][0] + ring[2][0]) / 2, (ring[1][1] + ring[2][1]) / 2];
   assert.notEqual(world.blockedAt(mx + (cx - mx) * 0.04, mz + (cz - mz) * 0.04), null);
 });
+
+test('las paredes modeladas a mano frenan y no cierran ninguna calle de paso', async () => {
+  const { createWorld, carBlocked, isDrivable } = await import('../src/world.js');
+  const { solidLandmarks, landmarkBuildings } = await import('../src/landmarks.js');
+  const { readFileSync } = await import('node:fs');
+  const map = () => JSON.parse(readFileSync(new URL('../data/cartagena.json', import.meta.url), 'utf8'));
+  const open = createWorld(map());
+  const solid = createWorld(map());
+  solidLandmarks(solid);
+  for (const i of landmarkBuildings(solid)) {
+    const ring = solid.data.buildings[i].p;
+    const x = ring.reduce((s, p) => s + p[0], 0) / ring.length;
+    const z = ring.reduce((s, p) => s + p[1], 0) / ring.length;
+    if (solid.buildingAt(x, z)) assert.equal(solid.blockedAt(x, z), 'edificio');
+  }
+  // Tramos de calzada para coches (no peatonales) que antes se podían recorrer y ahora no.
+  const closed = [];
+  for (const road of solid.data.roads) {
+    if (!isDrivable(road) || road.k === 'pedestrian') continue;
+    for (let i = 1; i < road.p.length; i++) {
+      const [ax, az] = road.p[i - 1];
+      const [bx, bz] = road.p[i];
+      const x = (ax + bx) / 2;
+      const z = (az + bz) / 2;
+      const heading = Math.atan2(bx - ax, bz - az);
+      if (!carBlocked(open, x, z, heading) && carBlocked(solid, x, z, heading)) closed.push(road.n ?? road.k);
+    }
+  }
+  assert.deepEqual(closed, []);
+});

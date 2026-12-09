@@ -1,26 +1,27 @@
 // Converts raw/ (OSM + IGN relief) into data/cartagena.json. Re-runnable, no dependencies.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { BBOX, OUT, RAW, STEP } from './config.mjs';
+import { BBOX, CORE, ORIGIN, OUT, RAW, STEP } from './config.mjs';
 
 const SEA = -40; // decimetres
 const MIN_LAND = 8;
 
 // ---------- projection ----------
-const lat0 = (BBOX.south + BBOX.north) / 2;
-const lon0 = (BBOX.west + BBOX.east) / 2;
+const { lat: lat0, lon: lon0 } = ORIGIN;
 const KX = Math.cos((lat0 * Math.PI) / 180) * 111320;
 const KZ = 110574;
 const r1 = (v) => Math.round(v * 10) / 10 || 0;
 const project = (lat, lon) => [(lon - lon0) * KX, -(lat - lat0) * KZ];
 const unproject = (x, z) => [lat0 - z / KZ, lon0 + x / KX];
 
-const bounds = {
-  minX: r1((BBOX.west - lon0) * KX),
-  maxX: r1((BBOX.east - lon0) * KX),
-  minZ: r1(-(BBOX.north - lat0) * KZ),
-  maxZ: r1(-(BBOX.south - lat0) * KZ),
-};
+const boundsOf = (box) => ({
+  minX: r1((box.west - lon0) * KX),
+  maxX: r1((box.east - lon0) * KX),
+  minZ: r1(-(box.north - lat0) * KZ),
+  maxZ: r1(-(box.south - lat0) * KZ),
+});
+const bounds = boundsOf(BBOX);
+const core = boundsOf(CORE);
 
 // ---------- geometry ----------
 const inBounds = ([x, z]) => x >= bounds.minX && x <= bounds.maxX && z >= bounds.minZ && z <= bounds.maxZ;
@@ -159,8 +160,9 @@ const areas = [];
 const lines = [];
 const coastline = []; // unclipped, for the sea flood fill
 const stats = { taggedHeight: 0, brokenRings: 0 };
+const inCore = new Set();
 
-function addBuilding(tags, outer, holes) {
+function addBuilding(tags, outer, holes, id) {
   const ring = cleanRing(outer);
   if (!ring) return;
   const centre = [0, 1].map((k) => ring.reduce((s, p) => s + p[k], 0) / ring.length);
@@ -173,11 +175,20 @@ function addBuilding(tags, outer, holes) {
   if (inner.length) building.holes = inner;
   building.h = r1(height ?? (levels ? levels * 3 + 0.5 : LOW_BUILDINGS.has(tags.building) ? 4 : 10));
   if (tags.name) building.n = tags.name;
+  building.id = id;
+  // El puente habitado que cruzaba la calle Gisbert ya no está (según quien conduce por allí). Se
+  // conserva en la lista porque fachadas y remates citan los edificios por número.
+  if (id === 'w221486829') building.gone = 1;
+  // El Museo-Refugio está excavado en la ladera: solo asoma su frente, no un bloque hasta la cima.
+  if (id === 'w226000065') building.cave = 1;
+  const [x, z] = centre;
+  if (x >= core.minX && x <= core.maxX && z >= core.minZ && z <= core.maxZ) inCore.add(building);
   buildings.push(building);
 }
 
 const areaKind = (t) =>
   t.leisure === 'park' || t.leisure === 'garden' ? 'park'
+  : t.natural === 'beach' ? 'beach'
   : t.natural === 'water' ? 'water'
   : t.man_made === 'pier' || t.man_made === 'breakwater' ? t.man_made
   : null;
@@ -194,7 +205,10 @@ const relationOuters = new Set(
     .flatMap((e) => e.members.filter((m) => m.type === 'way' && m.role !== 'inner').map((m) => m.ref)),
 );
 
+// Piezas que se añaden a mano más abajo: si una descarga nueva las trae, no se repiten.
+const BY_HAND = new Set([277617800, 56061860, 56061859, 36894302]);
 for (const el of osm.elements) {
+  if (BY_HAND.has(el.id)) continue;
   const tags = el.tags ?? {};
   if (el.type === 'relation') {
     const members = el.members.filter((m) => m.type === 'way');
@@ -202,7 +216,7 @@ for (const el of osm.elements) {
     const inner = stitch(members.filter((m) => m.role === 'inner'));
     stats.brokenRings += outer.broken + inner.broken;
     if (yes(tags.building)) {
-      for (const ring of outer.rings) addBuilding(tags, ring, inner.rings.filter((h) => pointInRing(h[0], ring)));
+      for (const ring of outer.rings) addBuilding(tags, ring, inner.rings.filter((h) => pointInRing(h[0], ring)), `r${el.id}`);
     }
     const kind = areaKind(tags);
     if (kind) for (const ring of outer.rings) addArea(kind, ring);
@@ -212,19 +226,27 @@ for (const el of osm.elements) {
   const pts = toPoints(el.geometry);
   if (pts.length < 2) continue;
 
-  if (tags.highway && !NOT_A_ROAD.has(tags.highway)) {
+  // La carretera del monte al faro de Navidad figura en obras en OSM, pero es la que se recorre.
+  const highway = tags.highway === 'construction' && /Espalmador/.test(tags.name ?? '') ? 'tertiary' : tags.highway;
+  // Los túneles cerrados al público (los diques de submarinos) no se abren.
+  if (highway && !NOT_A_ROAD.has(highway) && !(yes(tags.tunnel) && tags.access === 'no')) {
     const reversed = tags.oneway === '-1';
     const oneway = reversed || ['yes', 'true', '1'].includes(tags.oneway) || ['roundabout', 'circular'].includes(tags.junction);
     for (const piece of clipLine(reversed ? [...pts].reverse() : pts)) {
-      const road = { p: piece, w: r1(number(tags.width) ?? WIDTHS[tags.highway] ?? 4), k: tags.highway };
+      const road = { p: piece, w: r1(number(tags.width) ?? WIDTHS[highway] ?? 4), k: highway };
       if (tags.name) road.n = tags.name;
       if (oneway) road.o = 1;
       if (yes(tags.bridge)) road.b = 1;
-      if (yes(tags.tunnel)) road.t = 1;
+      // Un paso bajo un edificio no es un túnel que haya que excavar.
+      // Sin aquel edificio encima, su "túnel" de la calle Gisbert es calle normal.
+      if (yes(tags.tunnel) && el.id !== 452547581) road.t = tags.tunnel === 'building_passage' ? 2 : 1;
+      if (el.id === 33837751) road.n = 'Túnel de Cala Cortina';
+      // El de la calle Gisbert, junto al puerto: pasa bajo la Muralla del Mar.
+      if (el.id === 367857656) road.deck = 1;
       roads.push(road);
     }
   }
-  if (yes(tags.building) && !relationOuters.has(el.id) && isClosed(pts)) addBuilding(tags, pts, []);
+  if (yes(tags.building) && !relationOuters.has(el.id) && isClosed(pts)) addBuilding(tags, pts, [], `w${el.id}`);
   if (tags.natural === 'coastline') {
     coastline.push(pts);
     for (const p of clipLine(pts)) lines.push({ k: 'coastline', p });
@@ -235,6 +257,37 @@ for (const el of osm.elements) {
   if (kind && isClosed(pts) && !(linear && tags.area === 'no')) addArea(kind, pts);
   else if (linear) for (const p of clipLine(pts)) lines.push({ k: kind, p });
 }
+
+// Cuatro piezas de OpenStreetMap que caen justo fuera de lo descargado, copiadas a mano.
+const degrees = (list) => list.map(([lat, lon]) => project(lat, lon));
+// El punto de una carretera ya cargada más cercano a otro, para que queden enlazadas.
+const joint = (target) => {
+  let best = null;
+  let gap = Infinity;
+  for (const road of roads) {
+    for (const p of road.p) {
+      const d = Math.hypot(p[0] - target[0], p[1] - target[1]);
+      if (d < gap) [best, gap] = [p, d];
+    }
+  }
+  return best;
+};
+{
+  // Puente de la carretera al Espalmador (w277617800).
+  const [west, middle, east] = degrees([[37.596990, -0.999046], [37.5968908, -0.9988712], [37.5967779, -0.9986508]]);
+  roads.push({ p: [joint(west), ...roundPoints(degrees([[37.5969459, -0.9989787]])), ...roundPoints([middle]), joint(east)], w: 8, k: 'tertiary', n: 'Carretera al Espalmador', b: 1 });
+  // Bajada a Cala Cortina (w56061860 y w56061859) y la playa (w36894302), en metros locales.
+  // En OSM pasa bajo la carretera; aquí es un cruce a nivel, con el punto metido en las dos.
+  const crossing = [913.5, 2001.7];
+  const over = roads.find((r) => r.k === 'tertiary' && r.p.some((p, i) => i && distToSegment(crossing, r.p[i - 1], p) < 0.5));
+  over.p.splice(over.p.findIndex((p, i) => i && distToSegment(crossing, over.p[i - 1], p) < 0.5), 0, crossing);
+  roads.push({ p: [joint([919, 1996]), crossing, [909, 2007]], w: 6, k: 'residential', n: 'Cala Cortina' });
+  roads.push({ p: [[909, 2007], [905, 2012], [905, 2016], [907, 2021], [921, 2035], [925, 2040], [937, 2062], [945, 2084], [940, 2089], [930, 2090]], w: 6, k: 'residential', n: 'Cala Cortina' });
+  addArea('beach', [[805, 2038], [810, 2046], [823, 2040], [860, 2043], [872, 2052], [895, 2074], [903, 2099], [922, 2102], [910, 2044], [892, 2030], [869, 2036], [848, 2029], [828, 2029]]);
+}
+
+// La ordenación es estable: los del recuadro original conservan su número.
+buildings.sort((a, b) => !inCore.has(a) - !inCore.has(b));
 
 // ---------- landmarks ----------
 const centreOf = (e) => project(e.center?.lat ?? e.lat, e.center?.lon ?? e.lon);
@@ -252,6 +305,13 @@ const landmarks = [
   palace,
   find('Muralla del Mar', (t) => t.name === 'Calle Muralla del Mar' && t.highway, [palace.x, palace.z]),
   castle,
+  find('Faro de Navidad', (t) => t.man_made === 'lighthouse' && /Navidad/.test(t.name)),
+  find('Faro de la Curra', (t) => t.man_made === 'lighthouse' && /Curra/.test(t.name)),
+  find('Escudo de Cartagena', (t) => t.historic === 'monument' && t.name === 'Escudo de Cartagena'),
+  // Rótulos de sitios que no salen en la consulta de hitos (metros locales).
+  { n: 'Estadio Cartagonova', x: -975, z: -1071 },
+  { n: 'Fuerte de Navidad', x: -68, z: 1590 },
+  { n: 'Cala Cortina', x: 870, z: 2036 },
   find('Monumento a los Héroes de Cavite', (t) => t.historic === 'monument' && /Cavite/.test(t.name)),
 ];
 
@@ -287,8 +347,9 @@ function elevation(lat, lon) {
   return (at(x0, y0) * (1 - tx) + at(x1, y0) * tx) * (1 - ty) + (at(x0, y1) * (1 - tx) + at(x1, y1) * tx) * ty;
 }
 
-const x0 = bounds.minX;
-const z0 = bounds.minZ;
+// Alineada con la rejilla del primer recuadro para que su relieve no cambie.
+const x0 = r1(core.minX - Math.ceil((core.minX - bounds.minX) / STEP) * STEP);
+const z0 = r1(core.minZ - Math.ceil((core.minZ - bounds.minZ) / STEP) * STEP);
 const nx = Math.ceil((bounds.maxX - x0) / STEP) + 1;
 const nz = Math.ceil((bounds.maxZ - z0) / STEP) + 1;
 const h = new Array(nx * nz);
@@ -328,12 +389,15 @@ for (const way of coastline) {
   }
 }
 
-const SEED = project(37.5935, -0.983); // open water of the harbour, south of the quays
+// Open water of the harbour, plus the south-west corner and Cala Cortina, which the map edge cuts off.
+const SEEDS = [project(37.5935, -0.983), project(37.5833, -0.9952), [840, 2080]];
 const sea = new Uint8Array(nx * nz);
-const seedCell = cellIndex(...SEED);
-if (barrier[seedCell]) throw new Error('flood seed lies on the coastline');
-sea[seedCell] = 1;
-const queue = [seedCell];
+const queue = SEEDS.map((p) => {
+  const cell = cellIndex(...p);
+  if (barrier[cell]) throw new Error('flood seed lies on the coastline');
+  sea[cell] = 1;
+  return cell;
+});
 while (queue.length) {
   const c = queue.pop();
   const ix = c % nx;
@@ -366,6 +430,380 @@ for (const { ring, line, reach } of solid) {
   }
 }
 for (let i = 0; i < h.length; i++) if (sea[i]) h[i] = SEA;
+
+// ---------- túneles ----------
+// Los de verdad son los que pasan bajo el terreno: llevan la altura de la calzada en sus dos bocas
+// (road.y) y se excava la trinchera de entrada. Los demás son pasos a ras de suelo: calles normales.
+const CARS = /^(primary|secondary|tertiary)(_link)?$|^(residential|unclassified|living_street|service|pedestrian)$/;
+const terrainAt = (x, z) => {
+  const gx = Math.max(0, Math.min(nx - 1.001, (x - x0) / STEP));
+  const gz = Math.max(0, Math.min(nz - 1.001, (z - z0) / STEP));
+  const i = Math.floor(gz) * nx + Math.floor(gx);
+  const fx = gx % 1;
+  const fz = gz % 1;
+  const v = fx + fz <= 1 ? h[i] + (h[i + 1] - h[i]) * fx + (h[i + nx] - h[i]) * fz : h[i + nx + 1] + (h[i + nx] - h[i + nx + 1]) * (1 - fx) + (h[i + 1] - h[i + nx + 1]) * (1 - fz);
+  return v / 10;
+};
+const along = (line, distance) => {
+  let left = distance;
+  for (let i = 1; i < line.length; i++) {
+    const len = Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]);
+    if (left <= len || i === line.length - 1) {
+      const t = len ? Math.min(1, left / len) : 0;
+      return [line[i - 1][0] + (line[i][0] - line[i - 1][0]) * t, line[i - 1][1] + (line[i][1] - line[i - 1][1]) * t];
+    }
+    left -= len;
+  }
+  return line[0];
+};
+// La calzada que sale de una boca, empezando en ella.
+function approach(tunnel, end, inner) {
+  for (const road of roads) {
+    if (road === tunnel || road.t || !CARS.test(road.k)) continue;
+    if (samePoint(road.p[0], end)) return road.p;
+    if (samePoint(road.p.at(-1), end)) return [...road.p].reverse();
+  }
+  const len = Math.hypot(end[0] - inner[0], end[1] - inner[1]);
+  return [end, [end[0] + ((end[0] - inner[0]) / len) * 15, end[1] + ((end[1] - inner[1]) / len) * 15]];
+}
+// El relieve del IGN es el suelo desnudo: bajo la Muralla del Mar solo ve la calle Gisbert, no el
+// tablero que pasa por encima. A ese túnel se le sube después el terreno hasta DECK sobre su calzada.
+const DECK = 6.2; // algo más que la losa de tunnels.js (TUNNEL_HEIGHT + 0.8)
+const SHELF = [4.5, 7.5]; // m desde cada boca (norte, sur) sin subir, para que la calzada no trepe
+const NORTH_EXTRA = 7; // la boca norte se adelanta para que la calle de arriba quede bien sobre el hueco
+// Antes de esa boca la calle baja encajada entre muros: forma parte del paso, sin techo (road.open).
+// Con celdas de 5 m el terreno solo daría una calzada ondulada.
+const TRENCH = 70;
+const cuts = [];
+for (const road of roads) {
+  if (road.t !== 1 || !CARS.test(road.k)) continue;
+  if (road.deck) {
+    const a = road.p[0];
+    const [px, pz] = approach(road, a, road.p[1])[1];
+    const len = Math.hypot(px - a[0], pz - a[1]);
+    const back = TRENCH + NORTH_EXTRA;
+    const mouth = [r1(a[0] + ((px - a[0]) / len) * back), r1(a[1] + ((pz - a[1]) / len) * back)];
+    road.open = TRENCH;
+    for (const other of roads) {
+      if (other === road || !CARS.test(other.k)) continue;
+      if (samePoint(other.p[0], a)) other.p = [mouth, ...other.p.slice(1)];
+      else if (samePoint(other.p.at(-1), a)) other.p = [...other.p.slice(0, -1), mouth];
+    }
+    road.p = [mouth, ...road.p.slice(1)];
+  }
+  const mouths = [[road.p[0], road.p[1]], [road.p.at(-1), road.p.at(-2)]].map(([end, inner]) => {
+    const out = approach(road, end, inner);
+    return { end, out, y: terrainAt(...along(out, 10)) };
+  });
+  const [a, b] = mouths;
+  // La calzada baja un poco antes de entrar, y así el tablero queda a la altura de la muralla.
+  if (road.deck) a.y = Math.min(a.y, 5.2);
+  const length = Math.hypot(b.end[0] - a.end[0], b.end[1] - a.end[1]);
+  let cover = 0;
+  for (let s = 0; s <= length; s += 2) {
+    const t = s / length;
+    cover = Math.max(cover, terrainAt(a.end[0] + (b.end[0] - a.end[0]) * t, a.end[1] + (b.end[1] - a.end[1]) * t) - (a.y + (b.y - a.y) * t));
+  }
+  if (cover < 3 && !road.deck) {
+    delete road.t;
+    continue;
+  }
+  if (road.p.some((p) => distToSegment(p, a.end, b.end.slice()) > 1)) throw new Error(`túnel curvo sin resolver: ${road.n}`);
+  road.y = [r1(a.y), r1(b.y)];
+  for (const { end, out, y } of mouths) {
+    // Hasta 14 m por fuera y unos pocos por dentro de la boca, para que el talud quede tras el frontal.
+    const other = end === a.end ? b.end : a.end;
+    const depth = Math.min(6, length / 4);
+    const line = [along([end, other], depth), end, ...Array.from({ length: 7 }, (_, k) => along(out, (k + 1) * 2))];
+    const into = [(other[0] - end[0]) / length, (other[1] - end[1]) / length];
+    cuts.push({ line, end, into, depth, reach: road.w / 2 + (road.deck ? 5 : 3), y: Math.round(y * 10) });
+  }
+}
+// ---------- carreteras sobre el monte ----------
+// Una carretera no copia la orografía: se le calcula un perfil suave y se allana el terreno a su
+// ancho. En el casco antiguo, ajustado a mano, solo las avenidas (como la calle Gisbert): las demás
+// calles, y el terreno que las sostiene, se quedan como estaban.
+const OLD_TOWN = { minX: -600, maxX: 600, minZ: -700, maxZ: 400 };
+const SPACING = 4;
+const nodes = new Map();
+const links = [];
+const nodeAt = ([x, z]) => {
+  const k = `${r1(x)},${r1(z)}`;
+  if (!nodes.has(k)) nodes.set(k, { x, z, y: Math.max(MIN_LAND / 10, elevation(...unproject(x, z))), near: [], pinned: false });
+  return nodes.get(k);
+};
+for (const road of roads) {
+  if (road.t || !CARS.test(road.k)) continue;
+  for (let i = 1; i < road.p.length; i++) {
+    const [ax, az] = road.p[i - 1];
+    const [bx, bz] = road.p[i];
+    const parts = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / SPACING));
+    let from = nodeAt(road.p[i - 1]);
+    for (let k = 1; k <= parts; k++) {
+      const to = nodeAt(k === parts ? road.p[i] : [ax + ((bx - ax) * k) / parts, az + ((bz - az) * k) / parts]);
+      if (to === from) continue;
+      const link = { a: from, b: to, len: Math.hypot(to.x - from.x, to.z - from.z), half: road.w / 2, minor: road.k === 'service' || road.k === 'pedestrian', main: /^(primary|secondary|tertiary)/.test(road.k), bridge: road.b && road.n !== 'Carretera al Espalmador' };
+      from.near.push(to);
+      to.near.push(from);
+      links.push(link);
+      from = to;
+    }
+  }
+}
+// Las bocas de los túneles y sus primeros metros quedan a la altura del túnel.
+for (const road of roads) {
+  if (!road.y) continue;
+  for (const [end, y] of [[road.p[0], road.y[0]], [road.p.at(-1), road.y[1]]]) {
+    const [a, b] = [road.p[0], road.p.at(-1)];
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    for (const node of nodes.values()) {
+      if (Math.hypot(node.x - end[0], node.z - end[1]) > 10) continue;
+      // En el de Gisbert, las calles de arriba no bajan a la boca.
+      const s = ((node.x - a[0]) * (b[0] - a[0]) + (node.z - a[1]) * (b[1] - a[1])) / len;
+      const side = ((node.z - a[1]) * (b[0] - a[0]) - (node.x - a[0]) * (b[1] - a[1])) / len;
+      if (road.deck && ((s > 0 && s < len) || Math.abs(side) > road.w / 2 + 2)) continue;
+      Object.assign(node, { y, pinned: true });
+    }
+  }
+}
+// Las calles que pasan por encima del túnel de Gisbert van a la altura de su tablero.
+for (const road of roads) {
+  if (!road.deck || !road.y) continue;
+  const a = road.p[0];
+  const b = road.p.at(-1);
+  const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  for (const node of nodes.values()) {
+    const s = ((node.x - a[0]) * (b[0] - a[0]) + (node.z - a[1]) * (b[1] - a[1])) / length;
+    const side = ((node.z - a[1]) * (b[0] - a[0]) - (node.x - a[0]) * (b[1] - a[1])) / length;
+    if (s < road.open + SHELF[0] || s > length - SHELF[1] || Math.abs(side) > road.w / 2 + 3) continue;
+    Object.assign(node, { y: road.y[0] + ((road.y[1] - road.y[0]) * s) / length + DECK, pinned: true });
+  }
+}
+const all = [...nodes.values()];
+// Los nudos de dentro de un puente van rectos de un apoyo a otro, sin mirar el cauce de debajo.
+const spanned = new Map(); // nudo -> sus tramos de puente
+for (const link of links) {
+  for (const node of [link.a, link.b]) {
+    if (!spanned.has(node)) spanned.set(node, []);
+    spanned.get(node).push(link);
+  }
+}
+const midspan = [...spanned].filter(([, own]) => own.length > 1 && own.every((link) => link.bridge));
+const straighten = () => {
+  for (let pass = 0; pass < 600; pass++) {
+    for (const [node, own] of midspan) {
+      let sum = 0;
+      let weight = 0;
+      for (const { a, b, len } of own) {
+        sum += (a === node ? b : a).y / len;
+        weight += 1 / len;
+      }
+      node.y = sum / weight;
+    }
+  }
+};
+straighten();
+for (let pass = 0; pass < 160; pass++) {
+  const next = all.map((n) => (n.pinned || !n.near.length ? n.y : (n.y + n.near.reduce((s, m) => s + m.y, 0) / n.near.length) / 2));
+  all.forEach((n, i) => (n.y = next[i]));
+}
+// Ninguna rampa de más del 14 %.
+for (let pass = 0; pass < 200; pass++) {
+  for (const { a, b, len } of links) {
+    const excess = (Math.abs(b.y - a.y) - len * 0.14) / 2;
+    if (excess <= 0) continue;
+    const push = Math.sign(b.y - a.y) * excess;
+    if (!a.pinned) a.y += push;
+    if (!b.pinned) b.y -= push;
+  }
+}
+straighten();
+// Cada calzada guarda su perfil (road.e, en metros, cada SPACING o menos): por ahí se circula y se
+// pinta, aunque la malla de 5 m del terreno no pueda seguirlo. Lo lee world.js.
+for (const road of roads) {
+  if (road.t || !CARS.test(road.k)) continue;
+  const e = [nodeAt(road.p[0]).y];
+  for (let i = 1; i < road.p.length; i++) {
+    const [ax, az] = road.p[i - 1];
+    const [bx, bz] = road.p[i];
+    const parts = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / SPACING));
+    for (let k = 1; k <= parts; k++) e.push(nodeAt(k === parts ? road.p[i] : [ax + ((bx - ax) * k) / parts, az + ((bz - az) * k) / parts]).y);
+  }
+  road.e = e.map((y) => Math.round(y * 100) / 100);
+}
+// El relieve del IGN es el suelo desnudo: bajo un puente solo ve el cauce. Se guarda la altura del
+// tablero en cada extremo (road.span) y world.js lo pone encima del terreno, que no se toca.
+const spans = roads.filter((r) => r.b && !r.t && CARS.test(r.k) && r.n !== 'Carretera al Espalmador');
+for (const road of spans) road.span = [road.p[0], road.p.at(-1)].map((p) => Math.round(nodeAt(p).y * 100) / 100);
+// Las aceras que van pegadas a un puente de coches cruzan a su misma altura.
+for (const road of roads) {
+  if (!road.b || road.span || road.k !== 'footway') continue;
+  const ends = [road.p[0], road.p.at(-1)].map((p) => {
+    for (const main of spans) {
+      const a = main.p[0];
+      const b = main.p.at(-1);
+      if (distToSegment(p, a, b) > 12) continue;
+      const t = ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / ((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2);
+      return Math.round((main.span[0] + (main.span[1] - main.span[0]) * Math.max(0, Math.min(1, t))) * 100) / 100;
+    }
+    return null;
+  });
+  if (!ends.includes(null)) road.span = ends;
+}
+console.log('puentes', roads.filter((r) => r.span).map((r) => `${r.n ?? r.k} ${r.span.join('→')}`).join(', '));
+const BLEND = 9;
+const relief = h.slice(); // sin nivelar, para devolver el monte de encima de los túneles
+const graded = new Map(); // vértice -> tramo más cercano
+for (const link of links) {
+  const { a, b, half } = link;
+  const reach = half + 6;
+  const far = reach + BLEND;
+  for (let iz = Math.ceil((Math.min(a.z, b.z) - far - z0) / STEP); iz <= Math.floor((Math.max(a.z, b.z) + far - z0) / STEP); iz++) {
+    for (let ix = Math.ceil((Math.min(a.x, b.x) - far - x0) / STEP); ix <= Math.floor((Math.max(a.x, b.x) + far - x0) / STEP); ix++) {
+      if (ix < 0 || iz < 0 || ix >= nx || iz >= nz) continue;
+      const x = x0 + ix * STEP;
+      const z = z0 + iz * STEP;
+      const dx = b.x - a.x;
+      const dz = b.z - a.z;
+      const t = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz)));
+      const d = Math.hypot(x - a.x - dx * t, z - a.z - dz * t);
+      const i = iz * nx + ix;
+      // Manda la carretera principal: un camino de servicio no la hunde ni la levanta.
+      const rank = d - half + (link.minor ? 5 : 0);
+      if (d <= far && (!graded.has(i) || rank < graded.get(i).rank)) graded.set(i, { d, rank, y: a.y + (b.y - a.y) * t, reach, link });
+    }
+  }
+}
+// Solo donde el terreno se aparta de verdad del perfil: en llano no se cambia nada.
+const rough = new Set();
+for (const link of links) {
+  const { a, b, len, half } = link;
+  const [ox, oz] = [((a.z - b.z) / len) * half, ((b.x - a.x) / len) * half];
+  for (const node of [a, b]) {
+    if ([-1, 0, 1].some((k) => Math.abs(terrainAt(node.x + ox * k, node.z + oz * k) - node.y) > 0.5)) rough.add(link);
+  }
+}
+const inOldTown = (x, z) => x > OLD_TOWN.minX && x < OLD_TOWN.maxX && z > OLD_TOWN.minZ && z < OLD_TOWN.maxZ;
+const keep = new Set(); // apoyo de las calles del casco antiguo
+for (const { a, b, half, main } of links) {
+  if (main || !inOldTown(a.x, a.z)) continue;
+  for (let iz = Math.ceil((Math.min(a.z, b.z) - half - 5 - z0) / STEP); iz <= Math.floor((Math.max(a.z, b.z) + half + 5 - z0) / STEP); iz++) {
+    for (let ix = Math.ceil((Math.min(a.x, b.x) - half - 5 - x0) / STEP); ix <= Math.floor((Math.max(a.x, b.x) + half + 5 - x0) / STEP); ix++) {
+      if (distToSegment([x0 + ix * STEP, z0 + iz * STEP], [a.x, a.z], [b.x, b.z]) <= half + 4) keep.add(iz * nx + ix);
+    }
+  }
+}
+let moved = 0;
+for (const [i, { d, y, reach, link }] of graded) {
+  if (!rough.has(link) || link.bridge) continue;
+  const x = x0 + (i % nx) * STEP;
+  const z = z0 + Math.floor(i / nx) * STEP;
+  if (!link.main && inOldTown(x, z)) continue;
+  if (keep.has(i) && d > link.half + 1) continue;
+  // En el mar solo se rellena el apoyo de la calzada.
+  if (h[i] === SEA && d > link.half + 3) continue;
+  const t = Math.max(0, (d - reach) / BLEND);
+  const value = Math.round((y + (h[i] / 10 - y) * t) * 10);
+  if (value !== h[i]) moved++;
+  h[i] = value;
+}
+console.log(`carreteras niveladas: ${moved} puntos del terreno`);
+for (const road of roads) {
+  if (!road.y) continue;
+  const a = road.p[0];
+  const b = road.p.at(-1);
+  const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  for (let i = 0; i < h.length; i++) {
+    const x = x0 + (i % nx) * STEP - a[0];
+    const z = z0 + Math.floor(i / nx) * STEP - a[1];
+    const s = (x * (b[0] - a[0]) + z * (b[1] - a[1])) / length;
+    const side = (z * (b[0] - a[0]) - x * (b[1] - a[1])) / length;
+    if (s >= 0 && s <= length && Math.abs(side) <= road.w / 2 + 8) h[i] = relief[i];
+  }
+}
+
+for (const { line, end, into, depth, reach, y } of cuts) {
+  for (let iz = 0; iz < nz; iz++) {
+    for (let ix = 0; ix < nx; ix++) {
+      const i = iz * nx + ix;
+      if (h[i] <= y) continue;
+      const p = [x0 + ix * STEP, z0 + iz * STEP];
+      // Nunca más adentro de la boca: el monte de encima del túnel se queda.
+      if ((p[0] - end[0]) * into[0] + (p[1] - end[1]) * into[1] > depth) continue;
+      if (line.some((q, k) => k && distToSegment(p, line[k - 1], q) <= reach)) h[i] = y;
+    }
+  }
+}
+
+// El tablero sobre el túnel de Gisbert: liso encima del hueco y fundido con los lados.
+for (const road of roads) {
+  if (!road.deck || !road.y) continue;
+  const a = road.p[0];
+  const b = road.p.at(-1);
+  const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  for (let i = 0; i < h.length; i++) {
+    const x = x0 + (i % nx) * STEP - a[0];
+    const z = z0 + Math.floor(i / nx) * STEP - a[1];
+    const s = (x * (b[0] - a[0]) + z * (b[1] - a[1])) / length;
+    if (s < road.open + SHELF[0] || s > length - SHELF[1]) continue;
+    const side = (z * (b[0] - a[0]) - x * (b[1] - a[1])) / length;
+    const t = Math.max(0, Math.min(1, (Math.abs(side) - road.w / 2 - 2) / 8));
+    const deck = (road.y[0] + ((road.y[1] - road.y[0]) * s) / length + DECK) * 10;
+    h[i] = Math.max(h[i], Math.round(deck + (h[i] - deck) * t));
+  }
+}
+
+// Lo que pisa un túnel o su trinchera no se toca.
+const tubes = roads.filter((r) => r.y).map((r) => ({ a: r.p[0], b: r.p.at(-1), half: r.w / 2 }));
+const inTube = (x, z, pad) => tubes.some(({ a, b, half }) => {
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const s = ((x - a[0]) * (b[0] - a[0]) + (z - a[1]) * (b[1] - a[1])) / len;
+  const side = ((z - a[1]) * (b[0] - a[0]) - (x - a[0]) * (b[1] - a[1])) / len;
+  return s > -10 && s < len + 10 && Math.abs(side) < half + pad;
+});
+const frozen = Uint8Array.from(h, (v, i) => (v === SEA || inTube(x0 + (i % nx) * STEP, z0 + Math.floor(i / nx) * STEP, 2) ? 1 : 0));
+// La malla es de 5 m: lo que aún asome sobre una calzada se rebaja, repartiendo según el peso de
+// cada vértice para no excavar más de la cuenta. Si deja otra calle en el aire (dos a distinta altura a pocos metros),
+// esa va sobre su perfil con un muro de contención.
+const covered = [];
+for (const { a, b, len, half } of links) {
+  const wide = half + 0.3;
+  const steps = Math.ceil(len);
+  const [ox, oz] = len ? [(a.z - b.z) / len, (b.x - a.x) / len] : [0, 0];
+  for (let k = 0; k <= steps; k++) {
+    const t = k / (steps || 1);
+    for (let o = -wide; o <= wide + 0.01; o += wide / Math.ceil(wide)) {
+      const gx = (a.x + (b.x - a.x) * t + ox * o - x0) / STEP;
+      const gz = (a.z + (b.z - a.z) * t + oz * o - z0) / STEP;
+      if (gx < 0 || gz < 0 || gx >= nx - 1 || gz >= nz - 1) continue;
+      const i = Math.floor(gz) * nx + Math.floor(gx);
+      const [fx, fz] = [gx % 1, gz % 1];
+      const at = fx + fz <= 1 ? [[i, 1 - fx - fz], [i + 1, fx], [i + nx, fz]] : [[i + nx + 1, fx + fz - 1], [i + nx, 1 - fx], [i + 1, 1 - fz]];
+      covered.push({ at, top: (a.y + (b.y - a.y) * t + 0.08) * 10 }); // la calzada se pinta algo más alta
+    }
+  }
+}
+const cut = Float64Array.from(h);
+for (let pass = 0; pass < 12; pass++) {
+  for (const { at, top } of covered) {
+    let excess = -top;
+    let norm = 0;
+    for (const [i, w] of at) {
+      excess += cut[i] * w;
+      if (cut[i] > top) norm += w * w;
+    }
+    if (excess <= 0 || !norm) continue;
+    // Solo bajan los vértices que sobresalen, y nunca por debajo de la calzada.
+    for (const [i, w] of at) if (!frozen[i] && cut[i] > top) cut[i] = Math.max(MIN_LAND, top, cut[i] - (excess * w) / norm);
+  }
+}
+let lowered = 0;
+for (let i = 0; i < h.length; i++) {
+  if (frozen[i] || Math.round(cut[i]) >= h[i]) continue;
+  h[i] = Math.round(cut[i]);
+  lowered++;
+}
+console.log(`terreno rebajado bajo las calzadas: ${lowered} puntos`);
 
 // ---------- start ----------
 const DRIVABLE = /^(primary|secondary|tertiary)(_link)?$|^(residential|unclassified|living_street)$/;
@@ -433,6 +871,7 @@ console.log(`roads ${roads.length}, buildings ${buildings.length} (${stats.tagge
 console.log(`areas ${areas.length}`, count(areas), `lines ${lines.length}`, count(lines));
 console.log(`landmarks ${landmarks.length}, broken relation rings ${stats.brokenRings}`);
 console.log(`terrain ${nx}x${nz}, sea ${((100 * sea.reduce((s, v) => s + v, 0)) / sea.length).toFixed(1)}%, max ${h.reduce((m, v) => Math.max(m, v), 0) / 10} m`);
+console.log('túneles', roads.filter((r) => r.y).map((r) => `${r.n ?? r.k} ${r.y.join('→')}`).join(', '));
 console.log(`start`, start, `on ${startRoad.n ?? '(unnamed)'} [${startRoad.k}], ${Math.hypot(start.x - anchor[0], start.z - anchor[1]).toFixed(0)} m from the monument`);
 console.log(`wrote ${(Buffer.byteLength(json) / 1024).toFixed(0)} KB`);
 
@@ -446,6 +885,9 @@ const checks = [
   [`mid-harbour is sea (${harbour / 10} m)`, harbour === SEA],
   [`castle hill is high (${castleTop / 10} m)`, castleTop >= 300],
   ['no landmark in the sea', landmarks.every((l) => !sea[cellIndex(l.x, l.z)])],
+  ['harbour mouth between the lighthouses is sea', h[cellIndex(...project(37.587, -0.9838))] === SEA],
+  ['Cala Cortina is sea', h[cellIndex(840, 2080)] === SEA],
+  ['south-west corner is sea', h[cellIndex(bounds.minX + 30, bounds.maxZ - 30)] === SEA],
   ['start is on land and outside buildings', !sea[cellIndex(start.x, start.z)] && !insideBuilding([start.x, start.z])],
   ['terrain array is complete and integer', h.length === nx * nz && h.every(Number.isInteger)],
 ];

@@ -15,6 +15,7 @@
     #street { color: #ffd966; min-height: 1.2em; margin-top: 6px; font-weight: 600; }
     #dash { right: 12px; bottom: 34px; text-align: right; }
     #speed { font-size: 40px; font-weight: 700; }
+    #mute { background: none; border: 1px solid #4a6072; border-radius: 7px; padding: 3px 8px; color: #b8c7d3; font: 12px system-ui, sans-serif; cursor: pointer; }
     #minimap { position: fixed; top: 12px; right: 12px; width: 200px; height: 200px; border-radius: 50%; border: 3px solid rgba(12, 22, 32, .85); }
     #credits { position: fixed; left: 0; right: 0; bottom: 0; padding: 4px 8px; font-size: 11px; text-align: center; background: rgba(12, 22, 32, .75); }
     #credits a { color: #9fd0ff; }
@@ -55,19 +56,20 @@
 <body>
   <div class="panel" id="title">
     <h1>CARTAGENA DRIVER</h1>
-    <p>WASD o flechas · Espacio freno de mano · C cámara · R recolocar · 1-4 vehículo</p>
+    <p>WASD o flechas · Espacio freno de mano · C cámara · R recolocar · 1-5 vehículo · M sonido</p>
     <div id="street"></div>
     <p id="place"></p>
     <p id="pad"></p>
   </div>
   <canvas id="minimap" width="200" height="200"></canvas>
-  <div class="panel" id="dash"><span id="speed">0</span> km/h</div>
+  <div class="panel" id="dash"><span id="speed">0</span> km/h<br><button type="button" id="mute">🔊 Sonido</button></div>
   <div class="panel" id="status">Cargando Cartagena…</div>
   <div class="panel" id="vehicles" role="group" aria-label="Vehículo">
     <button type="button" data-vehicle="coche">1 Coche</button>
     <button type="button" data-vehicle="tuktuk">2 Tuk-tuk</button>
     <button type="button" data-vehicle="vespa">3 Vespa</button>
     <button type="button" data-vehicle="tesla">4 Tesla</button>
+    <button type="button" data-vehicle="bici">5 Bici</button>
   </div>
   <div id="touch">
     <button data-key="ArrowLeft" style="left:16px;bottom:44px" aria-label="Izquierda">◀</button>

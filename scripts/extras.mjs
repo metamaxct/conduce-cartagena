@@ -1,7 +1,7 @@
 // Árboles, fuentes y contorno del Teatro Romano desde OpenStreetMap -> data/extras.json
 import { access, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { ROOT, RAW, BBOX } from './config.mjs';
+import { ROOT, RAW, BBOX, ORIGIN } from './config.mjs';
 
 const source = path.join(RAW, 'extras-osm.json');
 const { south, west, north, east } = BBOX;
@@ -29,8 +29,7 @@ if (!(await access(source).then(() => true, () => false))) {
   }
 }
 
-const lat0 = (south + north) / 2;
-const lon0 = (west + east) / 2;
+const { lat: lat0, lon: lon0 } = ORIGIN;
 const round = (v) => Math.round(v * 10) / 10;
 const point = ({ lat, lon }) => [round((lon - lon0) * Math.cos((lat0 * Math.PI) / 180) * 111320), round(-(lat - lat0) * 110574)];
 

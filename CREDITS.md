@@ -52,11 +52,11 @@ la misma licencia que su original (en las CC BY-SA es obligatorio).
 | 393.webp | Casa Serón (Calle del Carmen 54) | [Cartagena - Casa Serón (Calle del Carmen nº 54) 1.jpg](https://commons.wikimedia.org/wiki/File:Cartagena_-_Casa_Ser%C3%B3n_(Calle_del_Carmen_n%C2%BA_54)_1.jpg) | Zarateman | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) | `d9ae9374263bf7a871a337268facbcb29f730f41` |
 | 403.webp | Edificio Carmen Torres (Calle del Carmen) | [Edificio Carmen Torres (20260317 111605).jpg](https://commons.wikimedia.org/wiki/File:Edificio_Carmen_Torres_(20260317_111605).jpg) | P4K1T0 | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) | `37efbea951818695045e5be69d8cfdb284ff567c` |
 | 791.webp | Castillo de la Concepción | [Cartagena - Castillo de la Concepción 01 2017-05-27.jpg](https://commons.wikimedia.org/wiki/File:Cartagena_-_Castillo_de_la_Concepci%C3%B3n_01_2017-05-27.jpg) | Rafa Esteve | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | `24228e480125ddc5a770c5c74ba3dc73c63a8c3d` |
-| 932.webp | CIM (Cuartel de Instrucción de Marinería, UPCT) | [Cuartel de Instrucción de Marinería (20250224 142245).jpg](https://commons.wikimedia.org/wiki/File:Cuartel_de_Instrucci%C3%B3n_de_Mariner%C3%ADa_(20250224_142245).jpg) | P4K1T0 | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) | `91caacda2fb34884ac69864f2032613706efaa80` |
-| 37.webp | Auditorio El Batel | [Modernist construction in Cartagena 2016 a.jpg](https://commons.wikimedia.org/wiki/File:Modernist_construction_in_Cartagena_2016_a.jpg) | Øyvind Holmstad | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | `6a4bdc58c0bcf2c5dac50c4f79751a287e893d3b` |
+| 932.webp | CIM (Cuartel de Instrucción de Marinería, UPCT) (ya no se muestra: tiene modelo propio) | [Cuartel de Instrucción de Marinería (20250224 142245).jpg](https://commons.wikimedia.org/wiki/File:Cuartel_de_Instrucci%C3%B3n_de_Mariner%C3%ADa_(20250224_142245).jpg) | P4K1T0 | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) | `91caacda2fb34884ac69864f2032613706efaa80` |
+| 37.webp | Auditorio El Batel (ya no se muestra: tiene modelo propio) | [Modernist construction in Cartagena 2016 a.jpg](https://commons.wikimedia.org/wiki/File:Modernist_construction_in_Cartagena_2016_a.jpg) | Øyvind Holmstad | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | `6a4bdc58c0bcf2c5dac50c4f79751a287e893d3b` |
 | 2.webp | Basílica de la Caridad | [Basílica de la Caridad (20240907 130713).jpg](https://commons.wikimedia.org/wiki/File:Bas%C3%ADlica_de_la_Caridad_(20240907_130713).jpg) | P4K1T0 | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) | `8425e451d57235d599ffc60ceae0bbd8215dae25` |
 | 450.webp | Catedral de Santa María la Vieja (ruins) | [Catedral de Cartagena, España, 2022-07-16, DD 08.jpg](https://commons.wikimedia.org/wiki/File:Catedral_de_Cartagena,_Espa%C3%B1a,_2022-07-16,_DD_08.jpg) | Diego Delso | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | `e5e83c1bb8dcc13b624797dc856cf893cf6463df` |
-| 3.webp | Mercado de Santa Florentina | [Mercado de Santa Florentina (20200728 090444).jpg](https://commons.wikimedia.org/wiki/File:Mercado_de_Santa_Florentina_(20200728_090444).jpg) | P4K1T0 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | `c2fc29e4214ad4d33880812fd3c094871a4da499` |
+| 3.webp | Mercado de Santa Florentina (ya no se muestra: tiene modelo propio) | [Mercado de Santa Florentina (20200728 090444).jpg](https://commons.wikimedia.org/wiki/File:Mercado_de_Santa_Florentina_(20200728_090444).jpg) | P4K1T0 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | `c2fc29e4214ad4d33880812fd3c094871a4da499` |
 | 34.webp | Palacio de Aguirre | [Cartagena - Palacio Camilo Aguirre Alday 03.jpg](https://commons.wikimedia.org/wiki/File:Cartagena_-_Palacio_Camilo_Aguirre_Alday_03.jpg) | Zarateman | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) | `9139d4ad3225ac3fe3c218f593bb4d0abe8e7033` |
 | 305.webp | Casa Clares | [Casa Clares (20250307 114731).jpg](https://commons.wikimedia.org/wiki/File:Casa_Clares_(20250307_114731).jpg) | P4K1T0 | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) | `9b644d01956cdeb9acaedbd50ceda51844bf2541` |
 | 319.webp | Casa Spottorno | [Casa Spottorno (20250130 120400).jpg](https://commons.wikimedia.org/wiki/File:Casa_Spottorno_(20250130_120400).jpg) | P4K1T0 | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) | `3663908a6a5bfd05240792ef37ad8b31a325b983` |
@@ -163,3 +163,117 @@ De Wikimedia Commons. Solo se miraron para modelar; no van incluidas en el juego
 | Palacio Consistorial from the port side | [20211116.Cartagena, Spain.-015.jpg](https://commons.wikimedia.org/wiki/File:20211116.Cartagena,_Spain.-015.jpg) | Bybbisch94, Christian Gebhardt | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 | Escuelas Graduadas | [Escuelas Graduadas de Cartagena (20241026 115240).jpg](https://commons.wikimedia.org/wiki/File:Escuelas_Graduadas_de_Cartagena_(20241026_115240).jpg) | P4K1T0 | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) |
 | Container terminal and fishing port seen from the east fortification (no old-town landmarks) | [View of Cartagena from the fortification East of the city - 2016 e.jpg](https://commons.wikimedia.org/wiki/File:View_of_Cartagena_from_the_fortification_East_of_the_city_-_2016_e.jpg) | Øyvind Holmstad | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+
+## Fotografías consultadas para los faros y el escudo
+
+Solo se miraron en Wikimedia Commons para modelar; no van incluidas ni se han descargado.
+
+- [Escudo Cartagena.jpg](https://commons.wikimedia.org/wiki/File:Escudo_Cartagena.jpg)
+- [Faro de la Curra (21497116073).jpg](https://commons.wikimedia.org/wiki/File:Faro_de_la_Curra_(21497116073).jpg)
+- [Búsqueda «Faro de Navidad Cartagena»](https://commons.wikimedia.org/w/index.php?search=Faro+de+Navidad+Cartagena&title=Special:MediaSearch&type=image)
+
+## Fotografías consultadas para el estadio y el fuerte de Navidad
+
+Solo se miraron en miniatura en Wikimedia Commons para modelar; no van incluidas ni se han descargado.
+
+- [Estadio Cartagonova.JPG](https://commons.wikimedia.org/wiki/File:Estadio_Cartagonova.JPG), de 00matt00 (CC BY-SA 4.0)
+- [Cartagonova Stadium.jpg](https://commons.wikimedia.org/wiki/File:Cartagonova_Stadium.jpg), de Alvarocoras10 (CC0)
+- [Cartagena-Jumilla.jpg](https://commons.wikimedia.org/wiki/File:Cartagena-Jumilla.jpg), de P4K1T0 (CC BY-SA 4.0)
+- [Tribuna Estadio Cartagonova.JPG](https://commons.wikimedia.org/wiki/File:Tribuna_Estadio_Cartagonova.JPG), de Matías Soria (CC BY-SA 4.0)
+- [Estadio municipal Cartagonova (20230201 114045).jpg](https://commons.wikimedia.org/wiki/File:Estadio_municipal_Cartagonova_(20230201_114045).jpg), de P4K1T0 (CC BY-SA 4.0)
+- [Cartagena - Fuerte de Navidad 01 2017-05-27.jpg](https://commons.wikimedia.org/wiki/File:Cartagena_-_Fuerte_de_Navidad_01_2017-05-27.jpg), de Rafa Esteve (CC BY-SA 4.0)
+- [Cartagena - Fuerte de Navidad 02 2017-05-27.jpg](https://commons.wikimedia.org/wiki/File:Cartagena_-_Fuerte_de_Navidad_02_2017-05-27.jpg), de Rafa Esteve (CC BY-SA 4.0)
+- [Fuerte y torre de Navidad.JPG](https://commons.wikimedia.org/wiki/File:Fuerte_y_torre_de_Navidad.JPG), de Yaco Erisso (CC BY-SA 4.0)
+
+Para el túnel de la calle Gisbert solo se miraron como referencia:
+
+- [20211116.Cartagena, Spain.-039.jpg](https://commons.wikimedia.org/wiki/File:20211116.Cartagena,_Spain.-039.jpg) y [-035.jpg](https://commons.wikimedia.org/wiki/File:20211116.Cartagena,_Spain.-035.jpg), de Christian Gebhardt (CC BY-SA 4.0)
+- [Gisbert Street.jpg](https://commons.wikimedia.org/wiki/File:Gisbert_Street.jpg), de Øyvind Holmstad (CC BY-SA 2.0)
+- [Proyecto eSe (20200902 103648).jpg](https://commons.wikimedia.org/wiki/File:Proyecto_eSe_(20200902_103648).jpg), de P4K1T0 (CC BY-SA 4.0)
+
+Estatuas y monumentos: fotos solo miradas como referencia.
+
+- [Cartagena - El Icue 1.jpg](https://commons.wikimedia.org/wiki/File:Cartagena_-_El_Icue_1.jpg), de Zarateman (CC0)
+- [Cartagena - El Icue 3.jpg](https://commons.wikimedia.org/wiki/File:Cartagena_-_El_Icue_3.jpg), de Zarateman (CC0)
+- [El Icue (20210119 084059).jpg](https://commons.wikimedia.org/wiki/File:El_Icue_(20210119_084059).jpg), de P4K1T0 (CC BY-SA 4.0)
+- [Monumento a Colón, Cartagena.jpg](https://commons.wikimedia.org/wiki/File:Monumento_a_Colón,_Cartagena.jpg), de Carnaval.com Studios (CC BY 2.0)
+- [Monumento a Cristóbal Colón vandalizado (20240907 183821).jpg](https://commons.wikimedia.org/wiki/File:Monumento_a_Cristóbal_Colón_vandalizado_(20240907_183821).jpg), de P4K1T0 (CC0)
+- [Busto de Carlos III (20200902 105213).jpg](https://commons.wikimedia.org/wiki/File:Busto_de_Carlos_III_(20200902_105213).jpg), de P4K1T0 (CC BY-SA 4.0)
+- [20211116.Cartagena, Spain.-067.jpg](https://commons.wikimedia.org/wiki/File:20211116.Cartagena,_Spain.-067.jpg), de Christian Gebhardt (CC BY-SA 4.0)
+- [Maiquez San Francisco.jpg](https://commons.wikimedia.org/wiki/File:Maiquez_San_Francisco.jpg), de P4K1T0 (CC BY-SA 4.0)
+- [Hornacinas de los Cuatro Santos (20200624 095850).jpg](https://commons.wikimedia.org/wiki/File:Hornacinas_de_los_Cuatro_Santos_(20200624_095850).jpg), de P4K1T0 (CC BY-SA 4.0)
+- [Hornacinas de los Cuatro Santos (20200624 095829).jpg](https://commons.wikimedia.org/wiki/File:Hornacinas_de_los_Cuatro_Santos_(20200624_095829).jpg), de P4K1T0 (CC BY-SA 4.0)
+- [26. 12. 2021 in Cartagena 121.jpg](https://commons.wikimedia.org/wiki/File:26._12._2021_in_Cartagena_121.jpg), de Holger Uwe Schmitt (CC BY-SA 4.0)
+- [Monumentoprocesionista.JPG](https://commons.wikimedia.org/wiki/File:Monumentoprocesionista.JPG), de P4K1T02 (CC BY-SA 3.0)
+- [20231229 monumento al soldado de reemplazo 01.jpg](https://commons.wikimedia.org/wiki/File:20231229_monumento_al_soldado_de_reemplazo_01.jpg), de Ismael Olea (CC BY 4.0)
+- [20231229 monumento al soldado de reemplazo 03.jpg](https://commons.wikimedia.org/wiki/File:20231229_monumento_al_soldado_de_reemplazo_03.jpg), de Ismael Olea (CC BY 4.0)
+- [Monumento al capitán Alatriste (20260722 170633).jpg](https://commons.wikimedia.org/wiki/File:Monumento_al_capitán_Alatriste_(20260722_170633).jpg), de P4K1T0 (CC0)
+- [Monumento al capitán Alatriste (20260821 144939).jpg](https://commons.wikimedia.org/wiki/File:Monumento_al_capitán_Alatriste_(20260821_144939).jpg), de P4K1T0 (CC0)
+- [Calle Adarve de Artillería (20200206 165106).jpg](https://commons.wikimedia.org/wiki/File:Calle_Adarve_de_Artillería_(20200206_165106).jpg), de P4K1T0 (CC BY-SA 4.0)
+- [Busto de Antonio Ramos (20210215 184614).jpg](https://commons.wikimedia.org/wiki/File:Busto_de_Antonio_Ramos_(20210215_184614).jpg), de P4K1T0 (CC BY-SA 4.0)
+- [Monumento a Gavira (20201224 092753).jpg](https://commons.wikimedia.org/wiki/File:Monumento_a_Gavira_(20201224_092753).jpg), de P4K1T0 (CC BY-SA 4.0)
+- [Flautista de Hamelín (20200728 080542).jpg](https://commons.wikimedia.org/wiki/File:Flautista_de_Hamelín_(20200728_080542).jpg), de P4K1T0 (CC BY-SA 4.0)
+- [Flautista Cartagena.jpg](https://commons.wikimedia.org/wiki/File:Flautista_Cartagena.jpg), de Enrique Freire (CC BY 2.0)
+- [Cartagena - Cola de Ballena 2.jpg](https://commons.wikimedia.org/wiki/File:Cartagena_-_Cola_de_Ballena_2.jpg), de Zarateman (CC0)
+- [Escultura Cola de Ballena en el Puerto de Cartagena - Murcia.jpg](https://commons.wikimedia.org/wiki/File:Escultura_Cola_de_Ballena_en_el_Puerto_de_Cartagena_-_Murcia.jpg), de Manuel Ramallo (CC BY-SA 3.0)
+- [C-101 cedido a la Universidad Politécnica de Cartagena.jpg](https://commons.wikimedia.org/wiki/File:C-101_cedido_a_la_Universidad_Politécnica_de_Cartagena.jpg), de Aadrover (CC BY-SA 3.0)
+- [UPCT ingeneria 2.jpg](https://commons.wikimedia.org/wiki/File:UPCT_ingeneria_2.jpg), de Senezio1919 (CC BY-SA 4.0)
+- [Mapillary (818366205751548, 9sykjp4367mbac548tmptf) (jjteban) 2020-07-24 05H20M37S180.jpg](https://commons.wikimedia.org/wiki/File:Mapillary_(818366205751548,_9sykjp4367mbac548tmptf)_(jjteban)_2020-07-24_05H20M37S180.jpg), de jjteban (CC BY-SA 4.0)
+
+Plaza de toros, ascensor, ARQUA y El Batel: fotos solo miradas como referencia.
+
+- [Cartagena - Plaza de toros Ortega Cano - panoramio.jpg](https://commons.wikimedia.org/wiki/File:Cartagena_-_Plaza_de_toros_Ortega_Cano_-_panoramio.jpg), de V & A (CC BY 3.0)
+- [Circo Romano en Cartagena - panoramio.jpg](https://commons.wikimedia.org/wiki/File:Circo_Romano_en_Cartagena_-_panoramio.jpg), de V & A (CC BY 3.0)
+- [Plaza de toros Cartagena.jpg](https://commons.wikimedia.org/wiki/File:Plaza_de_toros_Cartagena.jpg), de Puntin1969 (CC BY 2.0)
+- [Bullring Cartagena.jpg](https://commons.wikimedia.org/wiki/File:Bullring_Cartagena.jpg), de Øyvind Holmstad (CC BY-SA 2.0)
+- [Amphitheatre in Cartagena in Spain c.jpg](https://commons.wikimedia.org/wiki/File:Amphitheatre_in_Cartagena_in_Spain_c.jpg), de Øyvind Holmstad (CC BY-SA 4.0)
+- [20211116.Cartagena, Spain.-036.jpg](https://commons.wikimedia.org/wiki/File:20211116.Cartagena,_Spain.-036.jpg), de Christian Gebhardt (CC BY-SA 4.0)
+- [20211116.Cartagena, Spain.-034.jpg](https://commons.wikimedia.org/wiki/File:20211116.Cartagena,_Spain.-034.jpg), de Christian Gebhardt (CC BY-SA 4.0)
+- [20211116.Cartagena, Spain.-041.jpg](https://commons.wikimedia.org/wiki/File:20211116.Cartagena,_Spain.-041.jpg), de Christian Gebhardt (CC BY-SA 4.0)
+- [20211116.Cartagena, Spain.-064.jpg](https://commons.wikimedia.org/wiki/File:20211116.Cartagena,_Spain.-064.jpg), de Christian Gebhardt (CC BY-SA 4.0)
+- [Ascensor panoramico.jpg](https://commons.wikimedia.org/wiki/File:Ascensor_panoramico.jpg), de Øyvind Holmstad (CC BY-SA 2.0)
+- [Ascensor panorámico in Cartagena, Murcia, Spain, 2022 January.jpg](https://commons.wikimedia.org/wiki/File:Ascensor_panorámico_in_Cartagena,_Murcia,_Spain,_2022_January.jpg), de Ximonic (Simo Räsänen) (CC BY-SA 4.0)
+- [080113-039-CT ARQUA-MUSEO ARQUEOLOGIA-800.jpg](https://commons.wikimedia.org/wiki/File:080113-039-CT_ARQUA-MUSEO_ARQUEOLOGIA-800.jpg), de Nanosanchez (dominio público)
+- [080113-054-CT ARQUA-MUSEO ARQUEOLOGIA-800.jpg](https://commons.wikimedia.org/wiki/File:080113-054-CT_ARQUA-MUSEO_ARQUEOLOGIA-800.jpg), de Nanosanchez (dominio público)
+- [ARQUA.jpg](https://commons.wikimedia.org/wiki/File:ARQUA.jpg), de Matías Soria (CC BY-SA 3.0)
+- [01-Museo Nacional de Arqueología Subacuática en Cartagena. Fotografo Duccio Malagamba.jpg](https://commons.wikimedia.org/wiki/File:01-Museo_Nacional_de_Arqueología_Subacuática_en_Cartagena._Fotografo_Duccio_Malagamba.jpg), de Vazquezconsuegra (CC BY-SA 4.0)
+- [Modernist construction in Cartagena 2016 e.jpg](https://commons.wikimedia.org/wiki/File:Modernist_construction_in_Cartagena_2016_e.jpg), de Øyvind Holmstad (CC BY-SA 4.0)
+- [Small people toward a modernist building in Cartagena in Spain - Holmstad 2016 AAA.jpg](https://commons.wikimedia.org/wiki/File:Small_people_toward_a_modernist_building_in_Cartagena_in_Spain_-_Holmstad_2016_AAA.jpg), de Øyvind Holmstad (CC BY-SA 4.0)
+- [Modernist construction in Cartagena 2016 c.jpg](https://commons.wikimedia.org/wiki/File:Modernist_construction_in_Cartagena_2016_c.jpg), de Øyvind Holmstad (CC BY-SA 4.0)
+- [Auditorio Cartagena.jpg](https://commons.wikimedia.org/wiki/File:Auditorio_Cartagena.jpg), de Nanosanchez (CC0)
+- [Auditorio y palacio de congresos El Batel (20240816 201251).jpg](https://commons.wikimedia.org/wiki/File:Auditorio_y_palacio_de_congresos_El_Batel_(20240816_201251).jpg), de P4K1T0 (CC0)
+
+Para la planta de la plaza de toros, ARQUA y El Batel se miró además la ortofoto PNOA del [Instituto Geográfico Nacional](https://www.ign.es/) (CC BY 4.0 scne.es).
+
+Fortificaciones y Torre Ciega: fotos solo miradas como referencia.
+
+- [Cartagena - Castillo de los Moros - Panorama 2017-05-28.jpg](https://commons.wikimedia.org/wiki/File:Cartagena_-_Castillo_de_los_Moros_-_Panorama_2017-05-28.jpg), de Rafa Esteve (CC BY-SA 4.0)
+- [Fortress construction East of Cartagena 2016 a.jpg](https://commons.wikimedia.org/wiki/File:Fortress_construction_East_of_Cartagena_2016_a.jpg), de Øyvind Holmstad (CC BY-SA 4.0)
+- [Fortress to the Eastern side of Cartagena in Spain c.jpg](https://commons.wikimedia.org/wiki/File:Fortress_to_the_Eastern_side_of_Cartagena_in_Spain_c.jpg), de Øyvind Holmstad (CC BY-SA 4.0)
+- [Torreciega.jpg](https://commons.wikimedia.org/wiki/File:Torreciega.jpg), de Nanosanchez (dominio público)
+- [Torre Ciega (20221223 105207).jpg](https://commons.wikimedia.org/wiki/File:Torre_Ciega_(20221223_105207).jpg), de P4K1T0 (CC0 / CC BY-SA 4.0)
+- [Acceso Principal al Castillo Galeras.jpg](https://commons.wikimedia.org/wiki/File:Acceso_Principal_al_Castillo_Galeras.jpg), de Daniel-Tordo12 (CC BY-SA 4.0)
+- [Foso y puerta levadiza de acceso al Castillo de Galeras.jpg](https://commons.wikimedia.org/wiki/File:Foso_y_puerta_levadiza_de_acceso_al_Castillo_de_Galeras.jpg), de Daniel-Tordo12 (CC BY-SA 4.0)
+- [Fuerte de Galeras (1799).jpg](https://commons.wikimedia.org/wiki/File:Fuerte_de_Galeras_(1799).jpg), de Juan José Ordovás (dominio público)
+- [Cartagena - Castillo de Despeñaperros 03 2017-05-28.jpg](https://commons.wikimedia.org/wiki/File:Cartagena_-_Castillo_de_Despe%C3%B1aperros_03_2017-05-28.jpg), de Rafa Esteve (CC BY-SA 4.0)
+- [Castillo de Despeñaperros Cartagena España.jpg](https://commons.wikimedia.org/wiki/File:Castillo_de_Despe%C3%B1aperros_Cartagena_Espa%C3%B1a.jpg), de Daniel (CC BY-SA 4.0)
+- [Despenaperros Cartagena.jpg](https://commons.wikimedia.org/wiki/File:Despenaperros_Cartagena.jpg), de P4K1T0 (CC0 / CC BY-SA 4.0)
+
+Se leyeron además los artículos de Wikipedia (CC BY-SA) del Castillo de los Moros, la Torre Ciega y el Castillo de Galeras.
+
+Iglesias de Santo Domingo y San Diego, mercados, casas Zapata y Llagostera y CIM: fotos solo miradas
+como referencia (las de Santa Florentina y el cuartel del CIM figuran arriba).
+
+- [Iglesia de Santo Domingo (20260601 132748).jpg](https://commons.wikimedia.org/wiki/File:Iglesia_de_Santo_Domingo_(20260601_132748).jpg), de P4K1T0 (CC0)
+- [Cartagena - Iglesia Castrense de Santo Domingo 1.jpg](https://commons.wikimedia.org/wiki/File:Cartagena_-_Iglesia_Castrense_de_Santo_Domingo_1.jpg), de Zarateman (CC0)
+- [Church of San Diego Cartagena.jpg](https://commons.wikimedia.org/wiki/File:Church_of_San_Diego_Cartagena.jpg), de Alexandre López (CC BY 2.0)
+- [Cartagena - Colegio Santa Joaquina de Vedruna , ex Casa Zapata 01.jpg](https://commons.wikimedia.org/wiki/File:Cartagena_-_Colegio_Santa_Joaquina_de_Vedruna_,_ex_Casa_Zapata_01.jpg), de Zarateman (CC0)
+- [Cartagena - Colegio Santa Joaquina de Vedruna , ex Casa Zapata 07.jpg](https://commons.wikimedia.org/wiki/File:Cartagena_-_Colegio_Santa_Joaquina_de_Vedruna_,_ex_Casa_Zapata_07.jpg), de Zarateman (CC0)
+- [Zapeta House in Cartagena in Spain - Holmstad 2016.jpg](https://commons.wikimedia.org/wiki/File:Zapeta_House_in_Cartagena_in_Spain_-_Holmstad_2016.jpg), de Øyvind Holmstad (CC BY-SA 4.0)
+- [Casa Llagostera.jpg](https://commons.wikimedia.org/wiki/File:Casa_Llagostera.jpg), de Puntin1969 (CC BY 2.0)
+- [Casa Llagostera (20260211 182104).jpg](https://commons.wikimedia.org/wiki/File:Casa_Llagostera_(20260211_182104).jpg), de P4K1T0 (CC0)
+- [Gisbert Street.jpg](https://commons.wikimedia.org/wiki/File:Gisbert_Street.jpg), de Øyvind Holmstad (CC BY-SA 2.0)
+- [CIM UPCT 2019 (2).jpg](https://commons.wikimedia.org/wiki/File:CIM_UPCT_2019_(2).jpg), de Comunicación UPCT (CC BY-SA 4.0)
+
+Los contornos de Santo Domingo y San Diego salen del Catastro (INSPIRE). Se leyeron además los
+artículos de Wikipedia (CC BY-SA) de Santo Domingo y la Casa Zapata.
