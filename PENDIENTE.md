@@ -18,7 +18,7 @@ Lista apuntada el 2026-12-08. Marcado lo que ya está hecho.
 - [x] Puente sobre la rambla de Benipila antes del Cartagonova.
 - [x] Quitado el edificio que cortaba la calle Gisbert y el bloque falso junto al ascensor.
 - [ ] Los muros y puentes son genéricos; revisar a la vista las calles en alto del casco antiguo.
-- [ ] La autovía sigue a ras de suelo en sus puentes.
+- [x] El viaducto de la autovía pasa en alto.
 - [ ] La zona nueva no tiene fotos de fachada ni balcones.
 - [ ] Oír los sonidos y ajustarlos: solo se han medido sin reproducirlos.
 
@@ -28,7 +28,7 @@ Lista apuntada el 2026-12-08. Marcado lo que ya está hecho.
   reloj, con una frase sobre cada sitio.
 - [x] El coche se mete unos 2,5 m en las paredes cerca del Consistorial y la catedral.
 - [ ] La esquina acristalada de la Casa de Fabián Méndez y el ático de Aduanas no se parecen a sus fotos.
-- [ ] Tráfico y peatones.
+- [x] Tráfico y peatones (sin semáforos ni adelantamientos).
 - [ ] Sonido ambiente (puerto, calle).
 - [ ] Explanadas lisas junto al puerto, edificios sin foto muy repetidos y coche muy cuadrado.
 - [ ] Revisar lo inventado o sin comprobar del Arsenal y las iglesias (ver README).
@@ -59,9 +59,9 @@ buenas de todos. Posiciones según OpenStreetMap.
 ### Edificios y sitios sin modelo propio
 
 - [x] Anfiteatro Romano y antigua plaza de toros
-- [ ] Barrio y Museo del Foro Romano, Parque del Molinete
-- [ ] Muralla Púnica
-- [ ] Castillo de la Concepción completo (hoy foto y remates)
+- [x] Barrio del Foro Romano y Parque del Molinete (el edificio del museo sigue genérico)
+- [x] Muralla Púnica (el exterior del centro, sin foto: inventado)
+- [x] Castillo de la Concepción completo (alturas a ojo)
 - [x] Castillo de Despeñaperros y Fortaleza de San José (la fortaleza, sin ninguna foto: inventada)
 - [x] Castillo de los Moros
 - [x] Torre Ciega

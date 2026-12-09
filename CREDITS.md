@@ -51,7 +51,7 @@ la misma licencia que su original (en las CC BY-SA es obligatorio).
 | 401.webp | Casa de Fabián Méndez (Calle del Carmen) | [Casa de Fabián Méndez (20250426 123507).jpg](https://commons.wikimedia.org/wiki/File:Casa_de_Fabi%C3%A1n_M%C3%A9ndez_(20250426_123507).jpg) | P4K1T0 | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) | `777bb3e84f05d81ba2e5e95cc5eb563b9d1aa9c2` |
 | 393.webp | Casa Serón (Calle del Carmen 54) | [Cartagena - Casa Serón (Calle del Carmen nº 54) 1.jpg](https://commons.wikimedia.org/wiki/File:Cartagena_-_Casa_Ser%C3%B3n_(Calle_del_Carmen_n%C2%BA_54)_1.jpg) | Zarateman | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) | `d9ae9374263bf7a871a337268facbcb29f730f41` |
 | 403.webp | Edificio Carmen Torres (Calle del Carmen) | [Edificio Carmen Torres (20260317 111605).jpg](https://commons.wikimedia.org/wiki/File:Edificio_Carmen_Torres_(20260317_111605).jpg) | P4K1T0 | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) | `37efbea951818695045e5be69d8cfdb284ff567c` |
-| 791.webp | Castillo de la Concepción | [Cartagena - Castillo de la Concepción 01 2017-05-27.jpg](https://commons.wikimedia.org/wiki/File:Cartagena_-_Castillo_de_la_Concepci%C3%B3n_01_2017-05-27.jpg) | Rafa Esteve | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | `24228e480125ddc5a770c5c74ba3dc73c63a8c3d` |
+| 791.webp | Castillo de la Concepción (ya no se muestra: tiene modelo propio) | [Cartagena - Castillo de la Concepción 01 2017-05-27.jpg](https://commons.wikimedia.org/wiki/File:Cartagena_-_Castillo_de_la_Concepci%C3%B3n_01_2017-05-27.jpg) | Rafa Esteve | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | `24228e480125ddc5a770c5c74ba3dc73c63a8c3d` |
 | 932.webp | CIM (Cuartel de Instrucción de Marinería, UPCT) (ya no se muestra: tiene modelo propio) | [Cuartel de Instrucción de Marinería (20250224 142245).jpg](https://commons.wikimedia.org/wiki/File:Cuartel_de_Instrucci%C3%B3n_de_Mariner%C3%ADa_(20250224_142245).jpg) | P4K1T0 | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) | `91caacda2fb34884ac69864f2032613706efaa80` |
 | 37.webp | Auditorio El Batel (ya no se muestra: tiene modelo propio) | [Modernist construction in Cartagena 2016 a.jpg](https://commons.wikimedia.org/wiki/File:Modernist_construction_in_Cartagena_2016_a.jpg) | Øyvind Holmstad | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | `6a4bdc58c0bcf2c5dac50c4f79751a287e893d3b` |
 | 2.webp | Basílica de la Caridad | [Basílica de la Caridad (20240907 130713).jpg](https://commons.wikimedia.org/wiki/File:Bas%C3%ADlica_de_la_Caridad_(20240907_130713).jpg) | P4K1T0 | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) | `8425e451d57235d599ffc60ceae0bbd8215dae25` |
@@ -277,3 +277,18 @@ como referencia (las de Santa Florentina y el cuartel del CIM figuran arriba).
 
 Los contornos de Santo Domingo y San Diego salen del Catastro (INSPIRE). Se leyeron además los
 artículos de Wikipedia (CC BY-SA) de Santo Domingo y la Casa Zapata.
+
+Foro Romano, Molinete, Muralla Púnica y Castillo de la Concepción: fotos solo miradas como referencia.
+
+- [Foro Romano de Cartagena 1.jpg](https://commons.wikimedia.org/wiki/File:Foro_Romano_de_Cartagena_1.jpg), de María José Rodriguez Marrero (CC BY-SA 4.0)
+- [Parque Arqueológico Cerro del Molinete-3.jpg](https://commons.wikimedia.org/wiki/File:Parque_Arqueol%C3%B3gico_Cerro_del_Molinete-3.jpg), de Pedro J Pacheco (CC BY-SA 4.0)
+- [Parque Arqueológico Cerro del Molinete-4.jpg](https://commons.wikimedia.org/wiki/File:Parque_Arqueol%C3%B3gico_Cerro_del_Molinete-4.jpg), de Pedro J Pacheco (CC BY-SA 4.0)
+- [+26.112.2021 in Cartagena. 05.jpg](https://commons.wikimedia.org/wiki/File:%2B26.112.2021_in_Cartagena._05.jpg), de Holger Uwe Schmitt (CC BY-SA 4.0)
+- [+26.112.2021 in Cartagena. 06.jpg](https://commons.wikimedia.org/wiki/File:%2B26.112.2021_in_Cartagena._06.jpg), de Holger Uwe Schmitt (CC BY-SA 4.0)
+- [Molinete from Concepción Castle.jpg](https://commons.wikimedia.org/wiki/File:Molinete_from_Concepci%C3%B3n_Castle.jpg), de John Hughes (CC BY 2.0)
+- [Molino de San José (20241106 161313).jpg](https://commons.wikimedia.org/wiki/File:Molino_de_San_Jos%C3%A9_(20241106_161313).jpg), de P4K1T0 (CC0)
+- [Carthaginian wall of Cartagena.jpg](https://commons.wikimedia.org/wiki/File:Carthaginian_wall_of_Cartagena.jpg), de VIATOR IMPERI (CC BY-SA 2.0)
+- [Muralla Púnica de Cartagena.jpg](https://commons.wikimedia.org/wiki/File:Muralla_P%C3%BAnica_de_Cartagena.jpg), de María Rodriguez (la página cita también a Jerónimo Roure Pérez) (CC BY-SA 2.0)
+- [Cartagena - Castillo de la Concepción 02 2017-05-27.jpg](https://commons.wikimedia.org/wiki/File:Cartagena_-_Castillo_de_la_Concepci%C3%B3n_02_2017-05-27.jpg), de Rafa Esteve (CC BY-SA 4.0)
+- [+ Am 26. Dezember 2021 in Cartagena. 09.jpg](https://commons.wikimedia.org/wiki/File:%2B_Am_26._Dezember_2021_in_Cartagena._09.jpg), de Holger Uwe Schmitt (CC BY-SA 4.0)
+- [Concepción Castle model.jpg](https://commons.wikimedia.org/wiki/File:Concepci%C3%B3n_Castle_model.jpg), de John Hughes (CC BY 2.0)
