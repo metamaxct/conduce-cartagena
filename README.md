@@ -41,6 +41,13 @@ Cada vehículo tiene su sonido, generado por el navegador. M o el botón junto a
 quitan; H (RB en el mando) toca el timbre de la bici. El navegador no deja sonar nada hasta que se
 pulsa una tecla o la pantalla: el mando solo no basta.
 
+## Plaza de San Francisco
+
+La plaza conserva los cuatro ficus monumentales, el pino de la esquina de Campos y las
+palmeras. Las losas de caliza y las bandas de travertino señalan la huella del Foro y
+del Augusteum. Los modelos de Casa Maestre, Casa Gorguera y Almacenes Latorre recogen
+sus miradores, balcones y cornisas. El perímetro sigue las huellas y alturas del mapa.
+
 ## Datos y pruebas
 
 - `npm run data`: descarga lo que falte de OpenStreetMap, IGN y Catastro y genera `data/`.

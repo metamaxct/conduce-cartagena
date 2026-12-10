@@ -9,6 +9,7 @@
 | Relieve lejano de 10 m, calles, edificios y alturas de la ampliación (Ronda, Cabezo Beaza, Parque Mediterráneo, Tentegorra) | OpenStreetMap, MDT05 del IGN y Catastro INSPIRE | Las mismas de arriba |
 | Color y forma de los tejados (`data/roofs.json`, derivado de la ortofoto; las imágenes no se publican) | Ortofotografías PNOA máxima actualidad, © [Instituto Geográfico Nacional](https://www.ign.es/wms-inspire/pnoa-ma) (capa OI.OrthoimageCoverage) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Murallas, recinto militar y monumentos (data/detail.json) | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), vía Overpass | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) |
+| Plaza de San Francisco, ficus y fachadas | Ortofotografía PNOA del IGN, [memoria de remodelación](https://www.cartagena.es/gestion/documentos/13271.pdf), [catálogo de árboles monumentales](https://www.cartagena.es/gestion/documentos/19356.pdf#page=34), [Casa Maestre](https://commons.wikimedia.org/wiki/Category:Casa_Maestre), [Almacenes Latorre](https://commons.wikimedia.org/wiki/File:Edificio_de_Almacenes_Latorre_(20210719_115505).jpg) y [Casa Gorguera](https://repositorio.upct.es/bitstreams/063db51b-6f71-4079-b066-51dd42f7024e/download#page=154) | Trazado y modelado propios |
 | Motor gráfico (`vendor/three.module.js`, r170) | [Three.js](https://threejs.org) | MIT (`vendor/three-LICENSE.txt`) |
 
 El código del juego, el coche, las fachadas dibujadas y los modelos dibujados por código (Teatro

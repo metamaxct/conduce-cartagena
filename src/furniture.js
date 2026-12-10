@@ -1,6 +1,7 @@
 // Reparte árboles, palmeras y farolas. Solo calcula posiciones, sin gráficos.
 import { pointInRing, isDrivable, SEA_LIMIT, tunnelFrame } from './world.js';
 import { PERAL } from './peral.js';
+import { inSanFrancisco } from './san-francisco-plan.js';
 
 // Secuencia pseudoaleatoria fija: la ciudad es igual en cada carga.
 function sequence(seed) {
@@ -100,7 +101,7 @@ export function placeFurniture(world) {
   });
   const onStatue = ({ x, z }) => (world.statueSpots ?? []).some((s) => Math.hypot(s.x - x, s.z - z) < 2.5);
   const outside = (item) => !inTheatre(world, item.x, item.z) && !inCut(item) && !onStatue(item);
-  const trees = [...mapped, ...added].filter(outside);
+  const trees = [...mapped, ...added].filter((item) => outside(item) && !inSanFrancisco(item.x, item.z));
   const lamps = streetLamps(world).filter(outside);
   for (const t of trees) world.addObstacle(t.x, t.z, 0.45);
   for (const l of lamps) world.addObstacle(l.x, l.z, 0.25);

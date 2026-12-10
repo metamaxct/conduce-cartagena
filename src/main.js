@@ -25,6 +25,8 @@ import { civicBuildings, solidCivic, buildCivic } from './civic.js';
 import { ancientBuildings, solidAncient, buildAncient } from './ancient.js';
 import { outerBuildings, solidOuter, buildOuter } from './outer.js';
 import { historicBuildings, solidHistoric, buildHistoric } from './historic.js';
+import { sanFranciscoBuildings } from './san-francisco-facades.js';
+import { buildSanFrancisco } from './san-francisco.js';
 import { createTours } from './tours.js';
 import { createNavigation } from './navigation.js';
 import { createPlan } from './plan.js';
@@ -120,6 +122,11 @@ async function start() {
   const facadePlan = planFacades(world, facades, measured?.heights);
   // Donde hay una fachada modelada, la foto sobra.
   const unused = photoFree(world);
+  const sanFrancisco = sanFranciscoBuildings(world);
+  for (const i of sanFrancisco) {
+    world.data.buildings[i].solid = true;
+    unused.add(i);
+  }
   for (const i of [...placeBuildings(world), ...fortBuildings(world), ...civicBuildings(world), ...ancientBuildings(world), ...outerBuildings(world), ...historicBuildings(world), ...sportsBuildings(world, sports)]) unused.add(i);
   for (const key of world.photoEdges) if (unused.has(Number(key.split(':')[0]))) world.photoEdges.delete(key);
   fillCredits(facades.filter((f) => !unused.has(f.building)));
@@ -129,6 +136,8 @@ async function start() {
   world.industrial = detail ? arsenalBuildings(world) : new Set();
   if (detail) scene.add(buildArsenal(world, detail));
   world.industrial = new Set([...world.industrial, ...landmarkBuildings(world), ...siteBuildings(world), ...placeBuildings(world), ...fortBuildings(world), ...civicBuildings(world), ...ancientBuildings(world), ...outerBuildings(world), ...historicBuildings(world), ...sportsBuildings(world, sports)]);
+  for (const i of sanFrancisco) world.industrial.add(i);
+  scene.add(buildSanFrancisco(world, sanFrancisco));
   scene.add(
     buildCity(world), buildPhotos(world, facadePlan.filter((p) => !unused.has(p.facade.building))),
     buildLandmarks(world), buildRooftops(world, rooftops ?? []), monuments, buildSeamarks(world), buildTunnels(world), buildBridges(world), buildGisbert(world), buildLiftArea(world), buildSites(world), buildPlaces(world), buildForts(world), buildCivic(world), buildAncient(world), buildOuter(world), buildHistoric(world), buildDetails(world, detail), buildStatues(world, detail), buildMemorials(world, detail), buildProps(world), buildSports(world, sports),
