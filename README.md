@@ -48,6 +48,23 @@ palmeras. Las losas de caliza y las bandas de travertino señalan la huella del 
 del Augusteum. Los modelos de Casa Maestre, Casa Gorguera y Almacenes Latorre recogen
 sus miradores, balcones y cornisas. El perímetro sigue las huellas y alturas del mapa.
 
+## Calles Honda, Campos y Jara
+
+Las tres calles y el callejón de Bretau tienen pavimento de piedra continuo. Las
+fachadas incluyen la Delegación de Hacienda, la Casa de las Flores, la Casa Doggio,
+el Palacio de Molina, la Casa Alessón y la sede de los Marrajos. El Gran Hotel conserva
+el torreón y tiene modeladas la fachada de Jara, la de la calle del Aire y la marquesina.
+
+Palas enlaza Cuatro Santos con la Casa Tárraga y su reloj en la esquina de Campos.
+San Francisco llega hasta San Ginés y recoge el acceso a la Casa Museo Isaac Peral
+en Zorrilla. En la explanada de Campos, el toldo verde, las terrazas y las jardineras
+se sitúan junto al paso entre Hacienda y los bajos comerciales.
+
+La calle del Duque mantiene la plataforma única desde San Ginés hasta La Merced.
+La plaza incluye la Casa de José Lizana, la hornacina de la Casa del Duque de Nájera
+y la fuente seca de azulejos al pie de Faquineto. En Duque destacan los miradores
+del Edificio Bonet y del Edificio Castelló Gironés.
+
 ## Datos y pruebas
 
 - `npm run data`: descarga lo que falte de OpenStreetMap, IGN y Catastro y genera `data/`.
@@ -58,15 +75,32 @@ sus miradores, balcones y cornisas. El perímetro sigue las huellas y alturas de
 - Fotos: `node scripts/photos.mjs` las baja a `raw/photos/`; después, con el servidor en marcha,
   abrir `tools/rectify.html` las endereza según `data/facades.json` y guarda `assets/facades/`.
 
+## Editar el mapa
+
+En Windows, abre `editar-mapa.cmd`. Si ya tienes el servidor del juego en marcha, también puedes
+abrir `/tools/map-editor.html` en ese servidor. Usa la búsqueda para centrar una calle, un edificio
+o un monumento, y la rueda o los botones para acercarte.
+
+- Para modelar varios edificios, pulsa **Área**, arrastra un recuadro y añade un **Encargo** con tus
+  indicaciones. Con **Seleccionar**, Mayús + clic permite añadir o quitar un elemento de la selección.
+- Para indicar dónde colocar algo nuevo, pulsa **Celdas** y haz clic en las cuadrículas que quieras
+  marcar. Puedes añadir un solo encargo para todas ellas, también si están vacías.
+- Para girar un monumento compatible, selecciónalo y ajusta el rumbo, o pulsa **Apuntar en el mapa**
+  y haz clic en la dirección deseada. Guarda y recarga el juego para ver el giro. Para piezas fijas
+  como la rotonda del Peral o los santos en hornacinas, puedes dejar un encargo.
+- **Guardar cambios** escribe `data/map-edits.json`. Ahí quedan los giros y los encargos agrupados
+  con sus identificadores y coordenadas. En Codex, pide que procese los encargos del editor.
+  **Copiar para Codex** también permite pegarlos directamente en el chat.
+
 ## Modelos 3D de terceros
 
 Los `.glb` van en `assets/models/` y se declaran en `assets/models/manifest.json`:
 `[{"id":"cavite|zulo|marinero|conde|alonso","file":"x.glb","title":"…","author":"…","licence":"CC BY 4.0","url":"https://…","turn":0}]`.
 El juego los escala, los apoya en el suelo y oculta la versión dibujada. `turn` los gira, en grados.
 
-Hoy hay cinco, de Sketchfab y CC BY 4.0: Héroes de Cavite, El Zulo, el Marinero de reemplazo, Carmen
-Conde y el busto de Álvarez Alonso. El submarino Peral de la rotonda ya no es un modelo de terceros: se
-dibuja en `src/peral.js`.
+Los cinco GLB son adaptaciones de baja poligonización y con color por vértice: Héroes de Cavite,
+El Zulo, el Marinero de reemplazo, Carmen Conde y el busto de Álvarez Alonso. Conservan la atribución
+a los modelos de Sketchfab (CC BY 4.0). La rotonda del submarino Peral se dibuja en `src/peral.js`.
 
 ## Arsenal, murallas y monumentos
 
@@ -75,6 +109,43 @@ dibuja en `src/peral.js`.
 la Muralla de Carlos III fuera de él y los monumentos pequeños. Del Arsenal son inventados o
 aproximados los barcos y sus numerales, la posición de grúas, contenedores y garitas, y la altura y el
 tejado de cada nave: es zona militar y apenas hay fotos del interior.
+
+`src/harbour.js` coloca veleros, lanchas y yates amarrados a los pantalanes del puerto deportivo y
+un transatlántico en el muelle de cruceros Juan Sebastián Elcano. En la cara interior del muelle de
+La Curra están amarrados el **Ysabel (A-06)** y **El Camino Español (A-07)**.
+
+`src/port-plaza.js` reconstruye la explanada de El Zulo con su pavimento de piedra, la
+Escalinata Real, los obeliscos de Cartago y Roma, las palmeras y el mástil con la bandera
+animada frente a la Cervecería de Levante.
+La Columna Rostral se apoya en el nuevo pavimento del lado del Arsenal.
+
+`src/waterfront-plan.js` sitúa los pavimentos y el arbolado del frente marítimo con referencias
+de PNOA y OpenStreetMap. La piedra enlaza el Ayuntamiento, Héroes de Cavite, El Zulo y el
+paseo del muelle. El tramo del ARQUA usa un acabado gris y el de El Batel, tarima.
+
+Las pérgolas de lamas de Cartagenas del Mundo y las velas del Paseo de Alfonso XII están modeladas
+en `src/street-objects.js`. El mobiliario cartografiado, incluidos los bancos del ARQUA y de El Batel,
+se carga desde `data/street-objects.json`. Las jardineras y los bancos que completan el paseo se han
+situado con referencias visuales.
+
+`src/street-plan.js` define los tramos tratados por Mayor, Puertas de Murcia y Carmen hasta
+la Alameda de San Antón, por la Cuesta del Batel, Puertas de San José, Capitanes Ripoll y Alfonso XIII
+hasta Plaza de España, y por Calle Real y sus enlaces a la misma plaza. El pavimento y el arbolado se
+apoyan en la ortofoto y en los datos públicos del mapa.
+
+## Mar y ciclo de luz
+
+El oleaje, la espuma junto a la costa y los reflejos del sol y de la luna se dibujan en una única
+malla. Un día de juego dura 16 minutos. Pulsa el reloj del marcador para pasar al amanecer, al
+mediodía, al atardecer o a la noche.
+Las farolas y las luces de los vehículos se encienden al anochecer. Los faros de la bocana siguen
+sus ritmos de destellos, con dos rojos en Navidad y tres verdes en La Curra.
+
+## Capitanes Ripoll
+
+`src/nostromo.js` reconstruye la manzana de Nostromo y cuatro bloques hacia la plaza de Bastarreche.
+Las huellas, los patios y las alturas proceden de Catastro INSPIRE. Los balcones, bajos, persianas y
+toldos están dibujados a partir de las fachadas de la calle.
 
 ## Iglesias y Palacio Consistorial
 
@@ -187,6 +258,9 @@ inventadas) y `src/lift-area.js`: el pabellón, la escalera y el muro del ascens
 
 El mapa jugable llega ahora por el oeste al parque de los Canales y el monte Roldán, y por el este a Cabezo
 Beaza y al Parque Mediterráneo (`data.limits`), con relieve lejano de 10 m (`data.far`). Se puede circular
+desde el Paseo de Alfonso XIII por la plaza de Alicante y la A-30 hasta la salida a Cabezo Beaza y
+la avenida de Luxemburgo. Busca **Acceso A-30 a Cabezo Beaza** en el mapa del juego o en el editor 2D.
+También se puede circular
 por la Ronda de La Unión y Jorge Juan hasta el escudo y dar la vuelta a Cartagena. `src/sports.js`: el
 polideportivo y el parque de Tentegorra (pabellón, pistas y piscinas de OpenStreetMap; líneas, redes y
 gradas inventadas). Desde su portillo, la bici (tecla 5) sube por la Senda del Roldán (4,9 km, pendiente

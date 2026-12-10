@@ -3,7 +3,7 @@
 // de la ortofoto PNOA del IGN; ninguna imagen va en el juego.
 import * as THREE from '../vendor/three.module.js';
 import { SEA_LIMIT } from './world.js';
-import { mesher, quad, frame, centroid, edgesOf, wall, box, slab, opening, cap, lathe, noise, textures } from './landmarks-kit.js';
+import { mesher, quad, frame, centroid, edgesOf, wall, box, slab, opening, cap, lathe, noise, textures, beam } from './landmarks-kit.js';
 
 export const PLACE_IDS = {
   bullring: 'w1258302849', // cuerpo de la portada de la plaza de toros
@@ -110,21 +110,6 @@ export function solidPlaces(world) {
     const p = portal.f.at(s, 0, 0.5);
     world.addObstacle(p[0], p[2], 0.8);
   }
-}
-
-// Barra de sección cuadrada entre dos puntos [x, y, z].
-function beam(m, p, q, half, col) {
-  const d = new THREE.Vector3(q[0] - p[0], q[1] - p[1], q[2] - p[2]).normalize();
-  const u = new THREE.Vector3(0, 1, 0).cross(d);
-  if (u.lengthSq() < 1e-6) u.set(1, 0, 0);
-  u.normalize().multiplyScalar(half);
-  const v = d.clone().cross(u).normalize().multiplyScalar(half);
-  const corner = (o, a, b) => [o[0] + u.x * a + v.x * b, o[1] + u.y * a + v.y * b, o[2] + u.z * a + v.z * b];
-  const around = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
-  around.forEach(([a, b], i) => {
-    const [c, e] = around[(i + 1) % 4];
-    quad(m, corner(p, a, b), corner(p, c, e), corner(q, c, e), corner(q, a, b), col);
-  });
 }
 
 // Franjas horizontales y verticales de un paño.

@@ -7,7 +7,7 @@ import { createWorld, createCar, carBlocked, applyHeights, SEA_LIMIT } from '../
 import { solidLandmarks } from '../src/landmarks.js';
 import { buildTunnels } from '../src/tunnels.js';
 import { buildingSpan } from '../src/city.js';
-import { VEHICLES } from '../src/vehicles.js';
+import { VEHICLES, TURBO_DRONE } from '../src/vehicles.js';
 import { takeOff, land, stepDrone, airBlocked, surface, roofTop, droneCamera, createRoofScan, CLEARANCE } from '../src/drone.js';
 
 const read = (path) => JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'));
@@ -179,6 +179,37 @@ test('la velocidad horizontal no pasa de 18 m/s, sube y baja con sus límites y 
   assert.ok(spin.heading > before + 1 && Math.hypot(spin.x + 65.7, spin.z - 241.1) < 1);
   // Se inclina hacia delante al avanzar.
   assert.ok(car.air.pitch !== undefined);
+});
+
+const flatAirspace = {
+  heightAt: () => 0,
+  buildingAt: () => undefined,
+  blockedAt: () => null,
+  decks: { at: () => null },
+};
+
+test('el dron turbo alcanza 300 km/h y recupera el límite normal al cambiar de modo', () => {
+  const car = createCar({ x: 0, z: 0, heading: 0 }, TURBO_DRONE);
+  takeOff(flatAirspace, car);
+  for (let i = 0; i < 160; i++) stepDrone(flatAirspace, car, { throttle: 1 }, 0.05);
+  assert.equal(Math.round(car.speed * 3.6), 300);
+  assert.ok(Math.hypot(car.vx, car.vz) <= TURBO_DRONE.top + 1e-6);
+  const height = car.air.y;
+  car.spec = spec;
+  stepDrone(flatAirspace, car, { throttle: 1 }, 0.05);
+  assert.ok(Math.hypot(car.vx, car.vz) <= spec.top + 1e-6);
+  assert.equal(car.air.y, height);
+});
+
+test('el turbo encuentra un obstáculo estrecho entre dos posiciones de un fotograma', () => {
+  const wall = { p: [[-5, 1.75], [5, 1.75], [5, 1.95], [-5, 1.95]], h: 5 };
+  const airspace = { ...flatAirspace, buildingAt: (x, z) => Math.abs(x) < 5 && z > 1.75 && z < 1.95 ? wall : undefined };
+  const car = createCar({ x: 0, z: 0, heading: 0 }, TURBO_DRONE);
+  takeOff(airspace, car);
+  car.vz = TURBO_DRONE.top;
+  stepDrone(airspace, car, { throttle: 1 }, 0.05);
+  assert.equal(car.hit, 'edificio');
+  assert.ok(car.z < 1.75);
 });
 
 test('de frente contra el viaducto, ni lo cruza ni pasa por debajo de él hacia arriba', () => {

@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { loadJson } from '../src/resources.js';
+
+test('un recurso opcional tolera un error HTTP, de conexión o de JSON', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    if (url === 'missing') return new Response(null, { status: 404 });
+    if (url === 'offline') throw new TypeError('Sin conexión');
+    if (url === 'broken') return new Response('{');
+    return Response.json({ ok: true });
+  });
+
+  for (const url of ['missing', 'offline', 'broken']) {
+    assert.equal(await loadJson(url, { optional: true }), undefined);
+  }
+  await assert.rejects(loadJson('missing'), /404/);
+  await assert.rejects(loadJson('offline'), /Sin conexión/);
+  await assert.rejects(loadJson('broken'), SyntaxError);
+  assert.deepEqual(await loadJson('valid', { optional: true }), { ok: true });
+});
+
+test('si WebGL no está disponible, el arranque muestra el error en pantalla', async (t) => {
+  const status = { textContent: 'Cargando Cartagena…' };
+  globalThis.document = {
+    getElementById: () => status,
+    createElementNS: () => ({ style: {}, addEventListener() {}, getContext: () => null }),
+  };
+  t.after(() => { delete globalThis.document; });
+  t.mock.method(console, 'error', () => {});
+
+  await import('../src/main.js');
+  assert.match(status.textContent, /No se pudo iniciar WebGL/);
+});

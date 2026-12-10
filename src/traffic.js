@@ -187,15 +187,23 @@ export function instances(geometry, count) {
 function carGeometry() {
   const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
   const axle = (z) => new THREE.CylinderGeometry(0.34, 0.34, 1.76, 8).rotateZ(Math.PI / 2).translate(0, 0.34, z);
-  return mergeParts([
+  const body = [
     [box(1.7, 0.55, 3.8, 0, 0.65, 0), '#ffffff'],
     [box(1.56, 0.48, 1.9, 0, 1.16, -0.2), '#26333f'],
     [box(1.6, 0.09, 1.6, 0, 1.43, -0.25), '#ffffff'],
-    [box(1.3, 0.14, 0.04, 0, 0.74, 1.91), '#fff4c2'],
-    [box(1.3, 0.14, 0.04, 0, 0.74, -1.91), '#ff2a20'],
     [axle(1.25), '#151618'],
     [axle(-1.25), '#151618'],
-  ]);
+  ];
+  const lights = [
+    [box(1.3, 0.14, 0.04, 0, 0.74, 1.91), '#fff4c2'],
+    [box(1.3, 0.14, 0.04, 0, 0.74, -1.91), '#ff2a20'],
+  ];
+  const geometry = mergeParts([...body, ...lights]);
+  const lightStart = body.reduce((n, [part]) => n + (part.index?.count ?? part.attributes.position.count), 0);
+  const emissive = new Float32Array(geometry.attributes.color.array.length);
+  emissive.set(geometry.attributes.color.array.subarray(lightStart * 3), lightStart * 3);
+  geometry.setAttribute('lampEmission', new THREE.BufferAttribute(emissive, 3));
+  return geometry;
 }
 
 // ---------- tráfico ----------
@@ -220,6 +228,14 @@ export function createTraffic(world, options = {}) {
   const group = new THREE.Group();
   group.name = 'trafico';
   const mesh = instances(carGeometry(), max);
+  const lamps = { value: 0 };
+  mesh.material.onBeforeCompile = (shader) => {
+    shader.uniforms.nightLamps = lamps;
+    shader.vertexShader = 'attribute vec3 lampEmission; varying vec3 vLampEmission;\n' +
+      shader.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\nvLampEmission = lampEmission;');
+    shader.fragmentShader = 'uniform float nightLamps; varying vec3 vLampEmission;\n' +
+      shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += nightLamps * vLampEmission;');
+  };
   group.add(mesh);
   const dummy = new THREE.Object3D();
   dummy.rotation.order = 'YXZ';
@@ -699,5 +715,8 @@ export function createTraffic(world, options = {}) {
     mesh.instanceMatrix.needsUpdate = true;
   }
 
-  return { group, update, collide, cars, graph, usable, place, remove };
+  return {
+    group, update, collide, cars, graph, usable, place, remove,
+    setNight(level) { lamps.value = level * 1.25; },
+  };
 }

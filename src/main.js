@@ -4,18 +4,28 @@ import { buildTunnels } from './tunnels.js';
 import { buildBridges } from './bridges.js';
 import { buildGisbert } from './gisbert.js';
 import { buildLiftArea, solidLiftArea } from './lift-area.js';
-import { VEHICLES, vehicleModel, pickVehicle, spinRotors, airShadow } from './vehicles.js';
+import { VEHICLES, TURBO_DRONE, createVehicleShortcuts, vehicleModel, pickVehicle, spinRotors, airShadow, lightVehicle } from './vehicles.js';
 import { buildCity } from './city.js';
+import { createDaylight, clockLabel } from './daylight.js';
+import { createSea } from './sea.js';
 import { buildProps } from './props.js';
 import { buildMonuments } from './monuments.js';
 import { buildDetails } from './details.js';
 import { arsenalBuildings, buildArsenal } from './arsenal.js';
 import { landmarkBuildings, solidLandmarks, photoFree, buildLandmarks } from './landmarks.js';
 import { buildRooftops } from './rooftops.js';
+import { buildNostromo, buildRipoll, nostromoBuildings, ripollBuildings } from './nostromo.js';
 import { planFacades } from './frontage.js';
 import { buildPhotos } from './photos.js';
-import { loadModels } from './models.js';
+import { createModelStreaming } from './models.js';
+import { loadJson } from './resources.js';
 import { buildSeamarks } from './seamarks.js';
+import { buildHarbour } from './harbour.js';
+import { buildPortPlaza, portPlazaGround, preparePortPlaza } from './port-plaza.js';
+import { buildWaterfront, prepareWaterfront, waterfrontGround, waterfrontTrees } from './waterfront.js';
+import { planStreets } from './street-plan.js';
+import { buildStreetPaving } from './street-paving.js';
+import { buildStreetObjects, streetVegetation } from './street-objects.js';
 import { siteBuildings, solidSites, buildSites } from './sites.js';
 import { buildStatues } from './statues.js';
 import { buildMemorials } from './memorials.js';
@@ -25,6 +35,7 @@ import { civicBuildings, solidCivic, buildCivic } from './civic.js';
 import { ancientBuildings, solidAncient, buildAncient } from './ancient.js';
 import { outerBuildings, solidOuter, buildOuter } from './outer.js';
 import { historicBuildings, solidHistoric, buildHistoric } from './historic.js';
+import { buildCascoBuildings, planCascoBuildings, prepareCascoBuildings } from './casco-streets.js';
 import { sanFranciscoBuildings } from './san-francisco-facades.js';
 import { buildSanFrancisco } from './san-francisco.js';
 import { createTours } from './tours.js';
@@ -45,21 +56,15 @@ const speedEl = document.getElementById('speed');
 const altEl = document.getElementById('alt');
 const streetEl = document.getElementById('street');
 const placeEl = document.getElementById('place');
+const clockEl = document.getElementById('day-clock');
 
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
-renderer.setSize(innerWidth, innerHeight);
-document.body.prepend(renderer.domElement);
-
-const scene = new THREE.Scene();
-scene.background = new THREE.Color('#a9d3ee');
-scene.fog = new THREE.Fog('#a9d3ee', 350, 1500);
-// La niebla tapa todo a 1500 m: no hace falta dibujar más lejos.
-const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.5, 1600);
-scene.add(new THREE.HemisphereLight('#eaf6ff', '#8a7a5c', 1.7));
-const sun = new THREE.DirectionalLight('#fff2d6', 1.7);
-sun.position.set(200, 400, 260);
-scene.add(sun);
+function createRenderer() {
+  try {
+    return new THREE.WebGLRenderer({ antialias: true });
+  } catch (cause) {
+    throw new Error('No se pudo iniciar WebGL. Prueba otro navegador o activa la aceleración gráfica.', { cause });
+  }
+}
 
 function fillCredits(facades) {
   const list = document.getElementById('credits-list');
@@ -84,29 +89,54 @@ function fillCredits(facades) {
   });
 }
 
-function creditModels(models) {
+function creditModel(model) {
   const list = document.getElementById('credits-list');
-  for (const m of models) {
-    const item = document.createElement('li');
-    const link = Object.assign(document.createElement('a'), { textContent: m.title, target: '_blank', rel: 'noopener' });
-    if (/^https:\/\//.test(m.url ?? '')) link.href = m.url;
-    item.append('Modelo 3D: ', link, `, de ${m.author}, ${m.licence} (reescalado)`);
-    list.append(item);
-  }
+  const item = document.createElement('li');
+  const link = Object.assign(document.createElement('a'), { textContent: model.title, target: '_blank', rel: 'noopener' });
+  if (/^https:\/\//.test(model.url ?? '')) link.href = model.url;
+  item.append('Modelo 3D: ', link, `, de ${model.author}, ${model.licence} (malla simplificada y reescalada)`);
+  list.append(item);
 }
 
 async function start() {
-  const response = await fetch('data/cartagena.json');
-  if (!response.ok) throw new Error(`No se pudo cargar el mapa (${response.status})`);
-  const optional = (url) => fetch(url).then((r) => (r.ok ? r.json() : undefined));
-  const [map, extras, measured, listed, detail, rooftops, sports] = await Promise.all([
-    response.json(), optional('data/extras.json'), optional('data/heights.json'), optional('data/facades.json'), optional('data/detail.json'),
-    optional('data/rooftops.json'), optional('data/sports.json'),
+  const renderer = createRenderer();
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  renderer.setSize(innerWidth, innerHeight);
+  document.body.prepend(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  const daylight = createDaylight(scene);
+  scene.userData.daylight = daylight.state;
+  // La niebla tapa todo a 1500 m: no hace falta dibujar más lejos.
+  const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.5, 1600);
+
+  const optional = (url) => loadJson(url, { optional: true });
+  const [map, extras, measured, listed, detail, rooftops, sports, roofs, marks, manifest, edits, urbanObjects] = await Promise.all([
+    loadJson('data/cartagena.json').catch((cause) => {
+      throw new Error('No se pudo cargar el mapa de Cartagena. Recarga la página para volver a intentarlo.', { cause });
+    }),
+    optional('data/extras.json'), optional('data/heights.json'), optional('data/facades.json'), optional('data/detail.json'),
+    optional('data/rooftops.json'), optional('data/sports.json'), optional('data/roofs.json'), optional('data/marks.json'),
+    optional('assets/models/manifest.json'), optional('data/map-edits.json'), optional('data/street-objects.json'),
   ]);
   applyHeights(map.buildings, measured?.heights);
-  const world = createWorld({ ...map, extras });
+  preparePortPlaza(map);
+  prepareWaterfront(map);
+  const world = createWorld({ ...map, extras }, {
+    groundOverlay: (x, z, y) => waterfrontGround(x, z, portPlazaGround(x, z, y)),
+  });
+  const sea = createSea(world, daylight.state);
+  scene.add(sea.mesh);
+  clockEl.addEventListener('click', () => {
+    daylight.next();
+    sea.update(0);
+    updateNight(0);
+    drawClock();
+  });
+  drawClock();
+  world.monumentHeadings = edits?.headings;
   // Tejados reales (color y forma) sacados de la ortofoto del IGN; sin el fichero, city.js usa azoteas de colores al azar.
-  world.roofs = await optional('data/roofs.json');
+  world.roofs = roofs;
   solidLandmarks(world);
   solidSites(world);
   solidPlaces(world);
@@ -117,6 +147,8 @@ async function start() {
   solidOuter(world);
   solidHistoric(world);
   solidSports(world, sports);
+  const cascoBuildings = planCascoBuildings(world);
+  prepareCascoBuildings(cascoBuildings);
   // El fichero anota también los edificios descartados, sin recorte.
   const facades = (listed ?? []).filter((f) => f.quad);
   const facadePlan = planFacades(world, facades, measured?.heights);
@@ -127,7 +159,10 @@ async function start() {
     world.data.buildings[i].solid = true;
     unused.add(i);
   }
-  for (const i of [...placeBuildings(world), ...fortBuildings(world), ...civicBuildings(world), ...ancientBuildings(world), ...outerBuildings(world), ...historicBuildings(world), ...sportsBuildings(world, sports)]) unused.add(i);
+  for (const i of cascoBuildings.keys()) unused.add(i);
+  const ripoll = ripollBuildings(world);
+  const nostromo = [...nostromoBuildings(world), ...ripoll];
+  for (const i of [...placeBuildings(world), ...fortBuildings(world), ...civicBuildings(world), ...ancientBuildings(world), ...outerBuildings(world), ...historicBuildings(world), ...sportsBuildings(world, sports), ...nostromo]) unused.add(i);
   for (const key of world.photoEdges) if (unused.has(Number(key.split(':')[0]))) world.photoEdges.delete(key);
   fillCredits(facades.filter((f) => !unused.has(f.building)));
   const monuments = buildMonuments(world);
@@ -135,15 +170,32 @@ async function start() {
   // antes de que se sumen las iglesias y el Consistorial.
   world.industrial = detail ? arsenalBuildings(world) : new Set();
   if (detail) scene.add(buildArsenal(world, detail));
-  world.industrial = new Set([...world.industrial, ...landmarkBuildings(world), ...siteBuildings(world), ...placeBuildings(world), ...fortBuildings(world), ...civicBuildings(world), ...ancientBuildings(world), ...outerBuildings(world), ...historicBuildings(world), ...sportsBuildings(world, sports)]);
+  world.industrial = new Set([...world.industrial, ...landmarkBuildings(world), ...siteBuildings(world), ...placeBuildings(world), ...fortBuildings(world), ...civicBuildings(world), ...ancientBuildings(world), ...outerBuildings(world), ...historicBuildings(world), ...sportsBuildings(world, sports), ...nostromo]);
   for (const i of sanFrancisco) world.industrial.add(i);
-  scene.add(buildSanFrancisco(world, sanFrancisco));
+  // El torreón del Gran Hotel sigue apoyado en la altura de su fachada modelada.
+  const rooftopModels = buildRooftops(world, rooftops ?? []);
+  for (const i of cascoBuildings.keys()) world.industrial.add(i);
+  scene.add(buildSanFrancisco(world, sanFrancisco), buildCascoBuildings(world, cascoBuildings));
+  const seamarks = buildSeamarks(world);
+  const portPlaza = buildPortPlaza(world);
+  const waterfront = buildWaterfront(world);
+  const streets = planStreets(world.data);
+  const portRoad = waterfront.userData.replacesRoad;
+  const replacesRoad = (road, x, z) => portRoad(road, x, z) || streets.replacesRoad(road, x, z);
   scene.add(
-    buildCity(world), buildPhotos(world, facadePlan.filter((p) => !unused.has(p.facade.building))),
-    buildLandmarks(world), buildRooftops(world, rooftops ?? []), monuments, buildSeamarks(world), buildTunnels(world), buildBridges(world), buildGisbert(world), buildLiftArea(world), buildSites(world), buildPlaces(world), buildForts(world), buildCivic(world), buildAncient(world), buildOuter(world), buildHistoric(world), buildDetails(world, detail), buildStatues(world, detail), buildMemorials(world, detail), buildProps(world), buildSports(world, sports),
+    buildCity(world, replacesRoad, streets.halfLane), buildPhotos(world, facadePlan.filter((p) => !unused.has(p.facade.building))),
+    buildLandmarks(world), rooftopModels, monuments, seamarks, buildTunnels(world), buildBridges(world), buildGisbert(world), buildLiftArea(world), buildSites(world), buildPlaces(world), buildForts(world), buildCivic(world), buildAncient(world), buildOuter(world), buildHistoric(world), buildDetails(world, detail), buildStatues(world, detail), buildMemorials(world, detail),
   );
-  scene.add(buildMarkings(world, await optional('data/marks.json')));
-  loadModels(world, monuments).then(creditModels).catch((error) => console.warn(error.message));
+  const portTrees = waterfrontTrees(world);
+  const furniture = buildProps(world, {
+    trees: [...portTrees.trees, ...streetVegetation(world, streets).filter(({ x, z }) => !portTrees.manages(x, z))],
+    manages: (x, z) => portTrees.manages(x, z) || streets.managesTrees(x, z),
+    halfLane: streets.halfLane,
+  });
+  scene.add(furniture, buildSports(world, sports));
+  scene.add(buildMarkings(world, marks), buildHarbour(world), buildNostromo(world), buildRipoll(world, ripoll), portPlaza, waterfront);
+  scene.add(buildStreetPaving(world, streets), buildStreetObjects(world, streets, urbanObjects ?? []));
+  const modelStreaming = createModelStreaming(world, monuments, manifest, { onLoaded: creditModel });
 
   const car = createCar(world.data.start);
   resetCar(world, car);
@@ -157,30 +209,43 @@ async function start() {
   scene.add(nav.group);
   let vehicle;
   let model;
+  const headlights = new THREE.SpotLight('#fff0cb', 0, 49, 0.48, 0.66, 1.65);
+  headlights.name = 'Faros del jugador';
+  scene.add(headlights, headlights.target);
+  let beaconTime = 0;
+  const vehicleModels = new Map();
   // Mancha en el suelo bajo el dron (la escena no usa mapas de sombras) y lo que ven el tráfico
   // y los peatones mientras vuela: un coche muy por encima de la calle.
   const shadow = airShadow();
   scene.add(shadow);
   const ghost = {};
   let roofScan;
+  const vehicleShortcuts = createVehicleShortcuts((id) => { if (!nav.open) choose(id); });
   function choose(id) {
-    if (!Object.hasOwn(VEHICLES, id) || id === vehicle) return;
+    vehicleShortcuts.cancel();
+    const turbo = id === TURBO_DRONE.id;
+    if ((!turbo && !Object.hasOwn(VEHICLES, id)) || id === vehicle) return;
     vehicle = id;
     if (model) scene.remove(model);
-    model = vehicleModel(id);
+    const modelId = turbo ? 'dron' : id;
+    if (!vehicleModels.has(modelId)) vehicleModels.set(modelId, vehicleModel(modelId));
+    model = vehicleModels.get(modelId);
     scene.add(model);
-    car.spec = VEHICLES[id];
+    car.spec = turbo ? TURBO_DRONE : VEHICLES[id];
     // El dron despega de donde esté el coche; al dejarlo, el coche se posa donde quepa.
     if (car.spec.fly) {
       if (!car.air) takeOff(world, car);
       // Los modelos propios (torres, cúpulas) suben la azotea que debe respetar el dron: se miden por trozos.
       roofScan ??= createRoofScan(world, scene.children.filter((c) => c.isGroup && c.children.length <= 100 && ![traffic.group, people.group, tours.group, nav.group, model].includes(c)));
     } else if (car.air) land(world, car);
-    document.body.dataset.mode = id;
+    document.body.dataset.mode = modelId;
+    document.getElementById('turbo-mode').hidden = !turbo;
     // Uno más grande puede no caber donde estaba el anterior.
-    if (carBlocked(world, car.x, car.z, car.heading, car.spec.half, car.tunnel, car.level, car.spec.bike)) resetCar(world, car);
+    if (!car.air && carBlocked(world, car.x, car.z, car.heading, car.spec.half, car.tunnel, car.level, car.spec.bike)) resetCar(world, car);
     for (const button of document.querySelectorAll('[data-vehicle]')) button.setAttribute('aria-pressed', button.dataset.vehicle === id);
-    try { localStorage.setItem('vehiculo', id); } catch { /* sin almacenamiento */ }
+    if (!turbo) {
+      try { localStorage.setItem('vehiculo', id); } catch { /* sin almacenamiento */ }
+    }
   }
   const reset = () => {
     resetCar(world, car);
@@ -237,18 +302,19 @@ async function start() {
   try { if (localStorage.getItem('interfaz') === 'oculta') document.body.classList.add('clean'); } catch { /* sin almacenamiento */ }
   document.getElementById('ui-toggle').addEventListener('click', (e) => { toggleClean(); e.currentTarget.blur(); });
   addEventListener('keydown', (event) => {
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.target?.closest?.('input, textarea, select, [contenteditable], dialog')) return;
+    if (event.code === 'Space' && event.target?.closest?.('button')) return;
     if (event.code.startsWith('Arrow') || event.code === 'Space') event.preventDefault();
     keys.add(event.code);
     if (event.code === 'KeyR') reset();
     if (event.code === 'KeyC') farCamera = !farCamera;
     if (event.code === 'KeyM' && !event.repeat) toggleSound();
     if (event.code === 'KeyH' && !event.repeat) ring();
-    if (event.code === 'KeyO' && !event.repeat && !/^(INPUT|TEXTAREA)$/.test(event.target?.tagName)) toggleClean();
-    const number = /^(?:Digit|Numpad)([1-9])$/.exec(event.code)?.[1];
-    if (number) choose(Object.keys(VEHICLES)[number - 1]);
+    if (event.code === 'KeyO' && !event.repeat) toggleClean();
+    vehicleShortcuts.keydown(event);
   });
   addEventListener('keyup', (event) => keys.delete(event.code));
-  addEventListener('blur', () => keys.clear());
+  addEventListener('blur', () => { keys.clear(); vehicleShortcuts.cancel(); });
   for (const button of document.querySelectorAll('[data-key]')) {
     const code = button.dataset.key;
     button.addEventListener('pointerdown', (e) => { e.preventDefault(); keys.add(code); });
@@ -339,6 +405,7 @@ async function start() {
   }
 
   function drawMinimap() {
+    if (document.body.classList.contains('clean')) return;
     mg.save();
     mg.fillStyle = '#1f6f8b';
     mg.fillRect(0, 0, mini.width, mini.height);
@@ -370,11 +437,32 @@ async function start() {
       .map((m) => ({ m, d: Math.hypot(m.x - car.x, m.z - car.z) }))
       .sort((a, b) => a.d - b.d)[0];
     placeEl.textContent = mark ? `${mark.m.n} · ${Math.round(mark.d)} m` : '';
+    drawClock();
+  }
+
+  function drawClock() {
+    const time = clockLabel(daylight.hour);
+    if (clockEl.textContent !== time) {
+      clockEl.textContent = time;
+      clockEl.setAttribute('aria-label', `Hora del juego ${time}. Pasar al siguiente momento del día`);
+    }
+  }
+
+  function updateNight(dt) {
+    beaconTime += dt;
+    const level = THREE.MathUtils.smoothstep(1 - daylight.state.day, 0.24, 0.68);
+    furniture.userData.setNight(level);
+    seamarks.userData.setNight(level, beaconTime);
+    traffic.setNight(level);
+    lightVehicle(model, headlights, level);
   }
 
   let last = performance.now();
   let frames = 0;
-  function update(dt) {
+  function update(dt, visualDt = dt) {
+    daylight.update(visualDt);
+    sea.update(visualDt);
+    portPlaza.userData.update(visualDt);
     const drive = input();
     if (car.air) stepDrone(world, car, drive, dt);
     else stepCar(world, car, drive, dt);
@@ -382,7 +470,7 @@ async function start() {
     const seen = car.air ? Object.assign(ghost, car, { level: 1e4 }) : car;
     traffic.update(dt, seen, people.walkers);
     people.update(dt, seen, traffic.cars);
-    sound.update(vehicle, car.speed, drive.throttle, car.spec.top, car.air ? Math.min(1, car.air.agl / car.spec.ceiling) : 0);
+    sound.update(car.air ? 'dron' : vehicle, car.speed, drive.throttle, car.spec.top, car.air ? Math.min(1, car.air.agl / car.spec.ceiling) : 0);
     tours.update(dt, car, vehicle);
     nav.update(dt, car, car.spec.top);
     ambient.update(dt, car);
@@ -414,20 +502,23 @@ async function start() {
     placeCamera(dt, y);
   }
   function frame(now) {
-    const dt = Math.min(0.05, (now - last) / 1000);
+    const elapsed = Math.max(0, (now - last) / 1000);
     last = now;
-    if (nav.open) { pad.read(); sound.update(vehicle, 0, 0, car.spec.top); requestAnimationFrame(frame); return; }
-    update(dt);
+    if (nav.open) { pad.read(); sound.update(car.air ? 'dron' : vehicle, 0, 0, car.spec.top); requestAnimationFrame(frame); return; }
+    const visualDt = Math.min(1, elapsed);
+    update(Math.min(0.05, elapsed), visualDt);
+    updateNight(visualDt);
     if (frames++ % 6 === 0) drawHud();
     drawMinimap();
     renderer.render(scene, camera);
+    modelStreaming.update(camera);
     requestAnimationFrame(frame);
   }
   status.remove();
   requestAnimationFrame(frame);
 
   // Para pruebas desde la consola.
-  window.__debug = { world, car, traffic, people, tours, nav, ambient, keys, sound, renderer, scene, camera, update, render: () => { drawHud(); drawMinimap(); renderer.render(scene, camera); }, frames: () => frames };
+  window.__debug = { world, car, traffic, people, tours, nav, ambient, keys, sound, daylight, sea, renderer, scene, camera, update, updateNight, render: () => { drawHud(); drawMinimap(); renderer.render(scene, camera); }, frames: () => frames };
 }
 
 start().catch((error) => {

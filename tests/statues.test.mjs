@@ -70,3 +70,26 @@ test('presupuesto: una malla y menos de 40.000 triángulos', () => {
 test('sin datos de detalle no falla', () => {
   assert.equal(buildStatues(spied, undefined).children.length, 0);
 });
+
+test('el rumbo guardado gira el Icue alrededor de su centro sin mover su colisión', () => {
+  const id = 'n625685029';
+  const original = parts.find((part) => part.id === id);
+  const rotatedObstacles = [];
+  const overrides = { ...world, monumentHeadings: { [id]: 90 }, addObstacle: (...args) => rotatedObstacles.push(args) };
+  const rotated = buildStatues(overrides, detail);
+  const selected = rotated.userData.parts.find((part) => part.id === id);
+  assert.equal(selected.turn, Math.PI / 2);
+  assert.equal(selected.x, original.x);
+  assert.equal(selected.z, original.z);
+  const geometry = rotated.children[0].geometry.attributes.position;
+  const turn = selected.turn - original.turn;
+  for (const [i, [x, y, z]] of vertices(original).entries()) {
+    const dx = x - original.x;
+    const dz = z - original.z;
+    const index = selected.start + i;
+    assert.ok(Math.abs(geometry.getX(index) - selected.x - dx * Math.cos(turn) - dz * Math.sin(turn)) < 0.0001);
+    assert.ok(Math.abs(geometry.getZ(index) - selected.z + dx * Math.sin(turn) - dz * Math.cos(turn)) < 0.0001);
+    assert.equal(geometry.getY(index), y);
+  }
+  assert.deepEqual(rotatedObstacles, obstacles.map(({ x, z, r }) => [x, z, r]));
+});

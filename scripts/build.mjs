@@ -27,9 +27,12 @@ const core = boundsOf(CORE);
 // La ampliación: el mapa jugable es la unión de `bounds` (el centro, relieve de 5 m) y los recuadros de OUTER
 // (relieve de 10 m, ver más abajo). Ninguno se solapa con otro, así que cada trozo de calle sale una sola vez.
 const wide = boundsOf(WIDE);
-const rects = [bounds, ...Object.values(OUTER).map(({ minX, maxX, minZ, maxZ }) => ({ minX: r1(minX), maxX: r1(maxX), minZ: r1(minZ), maxZ: r1(maxZ) }))];
+const previousRects = [bounds, ...Object.entries(OUTER).filter(([name]) => name !== 'enlace').map(([, box]) => boundsOf(box))];
+const rects = [...previousRects, boundsOf(OUTER.enlace)];
 const park = boundsOf(PARK);
-const inRects = ([x, z]) => rects.some((b) => x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ);
+const inside = ([x, z], box) => x >= box.minX && x <= box.maxX && z >= box.minZ && z <= box.maxZ;
+const inPreviousRects = (point) => previousRects.some((box) => inside(point, box));
+const inRects = (point) => rects.some((box) => inside(point, box));
 const inOld = ([x, z]) => x >= bounds.minX && x <= bounds.maxX && z >= bounds.minZ && z <= bounds.maxZ;
 
 // ---------- geometry ----------
@@ -129,14 +132,32 @@ const oldOsm = await readJson('osm.json');
 const osm = { elements: [...oldOsm.elements] };
 const oldIds = new Set(oldOsm.elements.map((e) => e.type[0] + e.id));
 const seenIds = new Set(oldIds);
+const enlaceOnly = new Set();
+
+// La API de OpenStreetMap devuelve nodos y referencias; Overpass ya adjunta la geometría.
+function withGeometry(tile) {
+  if (tile.osm3s) return tile.elements;
+  const nodes = new Map(tile.elements.filter((e) => e.type === 'node').map(({ id, lat, lon }) => [id, { lat, lon }]));
+  const ways = new Map(tile.elements.filter((e) => e.type === 'way').map((e) => {
+    const points = e.nodes.map((id) => nodes.get(id));
+    return [e.id, { ...e, geometry: points.every(Boolean) ? points : [] }];
+  }));
+  const relations = tile.elements.filter((e) => e.type === 'relation' && e.tags?.type === 'multipolygon').map((e) => ({
+    ...e,
+    members: e.members.map((member) => ({ ...member, geometry: ways.get(member.ref)?.geometry })),
+  }));
+  return [...ways.values(), ...relations];
+}
+
 for (const name of Object.keys(OUTER)) {
   const file = `osm-${name}.json`;
   if (!existsSync(path.join(RAW, file))) continue;
-  for (const e of (await readJson(file)).elements) {
+  for (const e of withGeometry(await readJson(file))) {
     const key = e.type[0] + e.id;
     if (seenIds.has(key)) continue;
     seenIds.add(key);
     osm.elements.push(e);
+    if (name === 'enlace') enlaceOnly.add(e);
   }
 }
 const lookup = await readJson('landmarks.json');
@@ -179,8 +200,10 @@ const WIDTHS = {
 };
 const NOT_A_ROAD = new Set(['proposed', 'construction', 'platform', 'elevator', 'corridor', 'razed', 'abandoned', 'ladder']);
 const LOW_BUILDINGS = new Set(['garage', 'garages', 'shed', 'roof', 'carport', 'hut']);
+const CITY_VIADUCT = new Set([361560602, 361560603, 361560604, 361574784]);
 
 const roads = [];
+const cityViaduct = new Set();
 const buildings = [];
 const areas = [];
 const lines = [];
@@ -189,6 +212,7 @@ const stats = { taggedHeight: 0, brokenRings: 0 };
 const inCore = new Set();
 const addedBuildings = new Set(); // id|primer vértice, para no repetir un edificio que llega por dos descargas
 const laterBuildings = []; // los de fuera del centro: se añaden al final para no mover el número de los de dentro
+const enlaceBuildings = [];
 
 function addBuilding(tags, outer, holes, id, accept = inBounds) {
   const ring = cleanRing(outer);
@@ -222,6 +246,16 @@ function addBuilding(tags, outer, holes, id, accept = inBounds) {
   const [x, z] = centre;
   if (x >= core.minX && x <= core.maxX && z >= core.minZ && z <= core.maxZ) inCore.add(building);
   buildings.push(building);
+}
+
+function collectBuilding(el, outer, holes) {
+  const id = el.type[0] + el.id;
+  const append = (accept) => addBuilding(el.tags, outer, holes, id, accept);
+  if (enlaceOnly.has(el)) enlaceBuildings.push(append);
+  else {
+    append(inBounds);
+    laterBuildings.push(append);
+  }
 }
 
 const areaKind = (t) =>
@@ -270,8 +304,7 @@ for (const el of osm.elements) {
     if (yes(tags.building)) {
       for (const ring of outer.rings) {
         const holes = inner.rings.filter((h) => pointInRing(h[0], ring));
-        addBuilding(tags, ring, holes, `r${el.id}`);
-        laterBuildings.push(() => addBuilding(tags, ring, holes, `r${el.id}`, inRects));
+        collectBuilding(el, ring, holes);
       }
     }
     const kind = areaKind(tags);
@@ -301,11 +334,11 @@ for (const el of osm.elements) {
       // El de la calle Gisbert, junto al puerto: pasa bajo la Muralla del Mar.
       if (el.id === 367857656) road.deck = 1;
       roads.push(road);
+      if (CITY_VIADUCT.has(el.id)) cityViaduct.add(road);
     }
   }
   if (yes(tags.building) && !relationOuters.has(el.id) && isClosed(pts)) {
-    addBuilding(tags, pts, [], `w${el.id}`);
-    laterBuildings.push(() => addBuilding(tags, pts, [], `w${el.id}`, inRects));
+    collectBuilding(el, pts, []);
   }
   if (tags.natural === 'coastline') {
     coastline.push(pts);
@@ -351,7 +384,10 @@ const joint = (target) => {
 buildings.sort((a, b) => !inCore.has(a) - !inCore.has(b));
 // Los edificios nuevos (fuera del mapa original) van detrás de todos los antiguos, que conservan su número.
 const oldCount = buildings.length;
-for (const later of laterBuildings) later();
+for (const later of laterBuildings) later(inPreviousRects);
+// Los tejados, fachadas y alturas citan el índice de los edificios ya publicados.
+for (const later of laterBuildings) later((point) => !inPreviousRects(point) && inRects(point));
+for (const later of enlaceBuildings) later(inRects);
 
 // ---------- landmarks ----------
 const centreOf = (e) => project(e.center?.lat ?? e.lat, e.center?.lon ?? e.lon);
@@ -381,6 +417,7 @@ const landmarks = [
   // complejo deportivo y la cima del Roldán.
   { n: 'Parque Mediterráneo', x: 3072, z: -2686 },
   { n: 'Polígono Cabezo Beaza', x: 2361, z: -2734 },
+  { n: 'Acceso A-30 a Cabezo Beaza', x: 2700, z: -1925 },
   { n: 'Parque de los Canales', x: -4105, z: -319 },
   { n: 'Polideportivo de Tentegorra', x: -4130, z: -420 },
   { n: 'Monte Roldán', x: -4934, z: 1356 },
@@ -702,7 +739,7 @@ for (const road of roads) {
     for (let k = 1; k <= parts; k++) {
       const to = nodeAt(k === parts ? road.p[i] : [ax + ((bx - ax) * k) / parts, az + ((bz - az) * k) / parts]);
       if (to === from) continue;
-      const link = { a: from, b: to, len: Math.hypot(to.x - from.x, to.z - from.z), half: road.w / 2, minor: road.k === 'service' || road.k === 'pedestrian' || Boolean(road.bike), bike: Boolean(road.bike), main: /^(trunk|primary|secondary|tertiary)/.test(road.k), motorway: road.k === 'motorway', bridge: road.b && road.n !== 'Carretera al Espalmador' };
+      const link = { a: from, b: to, len: Math.hypot(to.x - from.x, to.z - from.z), half: road.w / 2, minor: road.k === 'service' || road.k === 'pedestrian' || Boolean(road.bike), bike: Boolean(road.bike), main: /^(trunk|primary|secondary|tertiary)/.test(road.k), viaduct: cityViaduct.has(road), bridge: road.b && road.n !== 'Carretera al Espalmador' };
       from.near.push(to);
       to.near.push(from);
       links.push(link);
@@ -754,6 +791,7 @@ const midspan = [...spanned].filter(([, own]) => own.length > 1 && own.every((li
 const straighten = () => {
   for (let pass = 0; pass < 600; pass++) {
     for (const [node, own] of midspan) {
+      if (node.pinned) continue;
       let sum = 0;
       let weight = 0;
       for (const { a, b, len } of own) {
@@ -781,7 +819,7 @@ const straighten = () => {
   const under = roads.filter((r) => !r.t && !r.b && CARS.test(r.k) && r.k !== 'pedestrian');
   let lifted = 0;
   for (const road of roads) {
-    if (!road.b || road.t || !CARS.test(road.k) || road.n === 'Carretera al Espalmador' || road.p.every(inOld)) continue;
+    if (!road.b || road.t || !CARS.test(road.k) || cityViaduct.has(road) || road.n === 'Carretera al Espalmador' || road.p.every(inOld)) continue;
     let needed = -Infinity;
     for (let i = 1; i < road.p.length; i++) {
       for (const other of under) {
@@ -807,6 +845,29 @@ const straighten = () => {
   }
   console.log(`pasos elevados con gálibo: ${lifted} extremos subidos`);
 }
+
+// La rasante fija deja paso a Juan Muñoz Delgado y solo llega a los apoyos del viaducto.
+// El suavizado posterior empalma ese tablero con el perfil del resto de la A-30.
+const viaduct = links.filter((link) => link.viaduct);
+if (viaduct.length) {
+  const west = Math.min(...viaduct.flatMap(({ a, b }) => [a.x, b.x]));
+  const reach = new Map();
+  for (const { a, b } of viaduct) for (const node of [a, b]) if (node.x < west + 8) reach.set(node, { d: 0, y: node.y });
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (const { a, b, len } of viaduct) {
+      for (const [from, to] of [[a, b], [b, a]]) {
+        const known = reach.get(from);
+        if (known && !(reach.get(to)?.d <= known.d + len)) {
+          reach.set(to, { d: known.d + len, y: known.y });
+          changed = true;
+        }
+      }
+    }
+  }
+  for (const [node, { d, y }] of reach) Object.assign(node, { y: y + Math.min(6.5, 0.07 * d), pinned: true });
+}
+
 straighten();
 for (let pass = 0; pass < 160; pass++) {
   const next = all.map((n) => (n.pinned || !n.near.length ? n.y : (n.y + n.near.reduce((s, m) => s + m.y, 0) / n.near.length) / 2));
@@ -866,29 +927,6 @@ for (const road of roads) {
   if (process.env.DEBUG_SENDA) console.log(chain.map((n, i) => [i, Math.round(t[i]), Math.round(n.y)]).filter((_, i) => i % 40 === 0 || i === chain.length - 1).map((v) => v.join(':')).join(' '));
 }
 straighten();
-// El viaducto de la autovía no puede ir a ras de suelo: por debajo pasa la calle Juan Muñoz Delgado.
-// Sube desde el enlace de poniente y se mantiene en alto hasta el borde del mapa.
-const RAMP = 0.07;
-const RISE = 6.5;
-const viaduct = links.filter((link) => link.motorway);
-if (viaduct.length) {
-  const west = Math.min(...viaduct.flatMap(({ a, b }) => [a.x, b.x]));
-  const reach = new Map();
-  for (const { a, b } of viaduct) for (const node of [a, b]) if (node.x < west + 8) reach.set(node, { d: 0, y: node.y });
-  for (let changed = true; changed; ) {
-    changed = false;
-    for (const { a, b, len } of viaduct) {
-      for (const [from, to] of [[a, b], [b, a]]) {
-        const known = reach.get(from);
-        if (known && !(reach.get(to)?.d <= known.d + len)) {
-          reach.set(to, { d: known.d + len, y: known.y });
-          changed = true;
-        }
-      }
-    }
-  }
-  for (const [node, { d, y }] of reach) if (d > 0) node.y = y + Math.min(RISE, RAMP * d);
-}
 // Cada calzada guarda su perfil (road.e, en metros, cada SPACING o menos): por ahí se circula y se
 // pinta, aunque la malla de 5 m del terreno no pueda seguirlo. Lo lee world.js.
 for (const road of roads) {

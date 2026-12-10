@@ -15,7 +15,7 @@ import { buildDetails } from '../src/details.js';
 import { buildStatues } from '../src/statues.js';
 import { buildProps } from '../src/props.js';
 import { createNavigation, createNavGraph, findRoute, locate, pointAt, timeLeft, buildChevrons, chevronRange, surfaceY, buildPois, buildStreets, fmtDistance, fmtTime, normalize, CATS, MIN_WEIGHT } from '../src/navigation.js';
-import { toScreen, toWorld, zoomAt, fitView, filterPois, pickPoi, visibleAt } from '../src/navmap.js';
+import { createNavMap, toScreen, toWorld, zoomAt, fitView, filterPois, pickPoi, visibleAt } from '../src/navmap.js';
 
 const read = (path) => JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'));
 
@@ -533,6 +533,55 @@ test('index.html lleva todos los elementos que usa el mapa y main.js lo conecta'
   const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
   for (const line of ['createNavigation(world', 'nav.update(', 'nav.drawMinimap(', 'nav.toggleMap', 'nav.open']) assert.ok(main.includes(line), `main.js sin ${line}`);
   assert.ok(readFileSync(new URL('../src/gamepad.js', import.meta.url), 'utf8').includes('onMap'));
+});
+
+test('el teclado del mapa deja a los botones su activación nativa', (t) => {
+  const elements = new Map();
+  const element = () => ({
+    handlers: {},
+    children: [],
+    addEventListener(type, handler) { this.handlers[type] = handler; },
+    getContext() { return {}; },
+    setAttribute() {},
+    append(child) { this.children.push(child); },
+  });
+  const doc = {
+    createElement: element,
+    getElementById(id) {
+      if (!elements.has(id)) elements.set(id, element());
+      return elements.get(id);
+    },
+  };
+  globalThis.addEventListener = () => {};
+  t.after(() => { delete globalThis.addEventListener; });
+  let routes = 0;
+  const map = createNavMap(doc, {
+    graph: { world }, pois: [], streets: [], cats: {}, car: world.data.start,
+    preview: () => ({ distance: 100, seconds: 20, goal: { d: 0 } }),
+    fmtDistance, fmtTime,
+    go: () => { routes++; return true; },
+  });
+  map.choose({ name: 'Faro de Navidad', x: 0, z: 0 }, false);
+
+  const keydown = elements.get('map-screen').handlers.keydown;
+  const key = (target, code) => {
+    const event = {
+      target, code, stopped: false, defaultPrevented: false,
+      stopPropagation() { this.stopped = true; },
+      preventDefault() { this.defaultPrevented = true; },
+    };
+    keydown(event);
+    return event;
+  };
+  const button = elements.get('map-close');
+  for (const code of ['Space', 'Enter']) {
+    const event = key(button, code);
+    assert.ok(event.stopped);
+    assert.equal(event.defaultPrevented, false);
+  }
+  assert.equal(routes, 0);
+  assert.ok(key(elements.get('map-canvas'), 'Enter').defaultPrevented);
+  assert.equal(routes, 1);
 });
 
 test('el mapa ampliado tiene sus destinos: Parque Mediterráneo, Cabezo Beaza, el polideportivo, el parque de los Canales y el Roldán, con ruta de ida y vuelta', () => {

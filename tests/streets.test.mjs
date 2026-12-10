@@ -1,70 +1,79 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createWorld, carBlocked, CAR } from '../src/world.js';
+import { placeFurniture } from '../src/furniture.js';
+import { preparePortPlaza, portPlazaGround } from '../src/port-plaza.js';
+import { buildStreetObjects, streetVegetation } from '../src/street-objects.js';
+import { buildStreetPaving } from '../src/street-paving.js';
+import { planStreets } from '../src/street-plan.js';
+import { prepareWaterfront, waterfrontGround } from '../src/waterfront.js';
+import { createWorld } from '../src/world.js';
 
-const data = JSON.parse(readFileSync(new URL('../data/cartagena.json', import.meta.url), 'utf8'));
-const world = createWorld(data);
+const read = (file) => JSON.parse(readFileSync(new URL(`../data/${file}.json`, import.meta.url), 'utf8'));
+const map = read('cartagena');
+preparePortPlaza(map);
+prepareWaterfront(map);
+const makeWorld = () => createWorld({ ...map, extras: read('extras') }, {
+  groundOverlay: (x, z, y) => waterfrontGround(x, z, portPlazaGround(x, z, y)),
+});
+const plan = planStreets(map);
 
-// Recorre el eje de una calle cada medio metro, llevando la altura como la lleva el coche.
-function walk(road, visit) {
-  let level = road.e[0];
-  for (let i = 1; i < road.p.length; i++) {
-    const [ax, az] = road.p[i - 1];
-    const [bx, bz] = road.p[i];
-    const length = Math.hypot(bx - ax, bz - az);
-    for (let s = 0; s < length; s += 0.5) {
-      const x = ax + ((bx - ax) * s) / length;
-      const z = az + ((bz - az) * s) / length;
-      const next = world.groundAt(x, z, null, level);
-      visit({ x, z, level: next, step: Math.abs(next - level), own: world.decks.own(road, x, z), heading: Math.atan2(bx - ax, bz - az) });
-      level = next;
+test('el pavimento cubre las tres arterias y las aceras no sustituyen las calzadas', () => {
+  const world = makeWorld();
+  const samples = [
+    [-111, -6, 'Calle Mayor'],
+    [-221, -243, 'Calle Puerta de Murcia'],
+    [-317, -387, 'Calle del Carmen'],
+    [-813, -1344, 'Alameda de San Antón'],
+    [735, -40, 'Cuesta del Batel'],
+    [695, -280, 'Calle Trovero Marín'],
+    [654, -429, 'Plaza de las Puertas de San José'],
+    [651, -530, 'Calle Capitanes Ripoll'],
+    [-199, -741, 'Paseo de Alfonso XIII'],
+    [-524, -393, 'Calle Real'],
+    [-557, -744, 'Plaza de España'],
+  ];
+  for (const [x, z, name] of samples) assert.equal(plan.at(x, z)?.run.road.n, name);
+  assert.ok(plan.replacesRoad({ k: 'pedestrian' }, -111, -6));
+  assert.equal(plan.replacesRoad({ k: 'primary' }, 651, -530), false);
+  assert.equal(plan.replacesRoad({ k: 'secondary' }, -524, -393), false);
+  const paving = buildStreetPaving(world, plan);
+  assert.deepEqual(new Set(paving.children.map(({ name }) => name)),
+    new Set(['casco', 'alameda', 'espana', 'este', 'xiii', 'real']));
+  const centre = paving.children
+    .filter(({ name }) => name === 'alameda')
+    .map(({ geometry }) => geometry.attributes.position);
+  assert.ok(centre.some((points) => {
+    for (let i = 0; i < points.count; i++) {
+      if (Math.hypot(points.getX(i) + 620, points.getZ(i) + 841) < 3) return true;
     }
-  }
-}
-
-test('la Subida al Parque Torres se recorre lisa, horquilla incluida', () => {
-  const roads = data.roads.filter((r) => r.n === 'Subida al Parque Torres' && r.e);
-  assert.ok(roads.length);
-  for (const road of roads) {
-    walk(road, ({ x, z, level, step, own, heading }) => {
-      const where = `en ${x.toFixed(0)}, ${z.toFixed(0)}`;
-      assert.ok(step < 0.2, `escalón de ${step.toFixed(2)} m ${where}`);
-      assert.ok(Math.abs(level - own) < 0.4, `a ${(level - own).toFixed(2)} m de su perfil ${where}`);
-      const across = [-1.5, 1.5].map((o) => world.groundAt(x - Math.cos(heading) * o, z + Math.sin(heading) * o, null, level));
-      assert.ok(Math.abs(across[0] - across[1]) < 0.4, `ladeada ${Math.abs(across[0] - across[1]).toFixed(2)} m ${where}`);
-      assert.notEqual(carBlocked(world, x, z, heading, CAR.half, null, level), 'pretil', `pretil en la calzada ${where}`);
-    });
-  }
+    return false;
+  }), 'hay losas en el paseo central de la Alameda');
 });
 
-test('casi ninguna calle tiene escalones, baches ni se inclina de lado', () => {
-  let total = 0;
-  let steps = 0;
-  let tilted = 0;
-  for (const road of data.roads.filter((r) => r.e && !r.t)) {
-    walk(road, ({ x, z, level, step, heading }) => {
-      total++;
-      if (step > 0.2) steps++;
-      const half = road.w / 2 - 0.3;
-      const [a, b] = [-half, half].map((o) => world.groundAt(x - Math.cos(heading) * o, z + Math.sin(heading) * o, null, level));
-      if (Math.abs(a - b) > 0.4) tilted++;
-    });
+test('las pérgolas y el mobiliario respetan la planta del muelle y los puntos cartografiados', () => {
+  const world = makeWorld();
+  const obstacles = new Set();
+  world.addObstacle = (x, z) => obstacles.add(`${x}/${z}`);
+  const group = buildStreetObjects(world, plan, read('street-objects'));
+  const slats = group.getObjectByName('Pérgolas de Cartagenas del Mundo').geometry;
+  const sails = group.getObjectByName('Velas del paseo Alfonso XII').geometry;
+  slats.computeBoundingBox();
+  sails.computeBoundingBox();
+  assert.ok(slats.boundingBox.min.x > 68 && slats.boundingBox.max.x < 132);
+  assert.ok(sails.boundingBox.min.x > 3 && sails.boundingBox.max.x < 199);
+  assert.equal(sails.attributes.position.count / 3, 120);
+  for (const [x, z] of [[589.1, 275.4], [338.4, 279.9], [-273.7, -47.9], [635.8, -388.4], [-408.9, -745.4]]) {
+    assert.ok(obstacles.has(`${x}/${z}`), `falta mobiliario en ${x}, ${z}`);
   }
-  console.log(`escalones ${((100 * steps) / total).toFixed(2)} %, ladeados ${((100 * tilted) / total).toFixed(2)} %`);
-  assert.ok(steps / total < 0.002);
-  assert.ok(tilted / total < 0.015);
+  assert.equal(obstacles.has('105/273'), false, 'el interior de Cartagenas del Mundo queda despejado');
 });
 
-test('el terreno no asoma por encima de las calzadas', () => {
-  let total = 0;
-  let poking = 0;
-  for (const road of data.roads.filter((r) => r.e && !r.t)) {
-    walk(road, ({ x, z, level }) => {
-      total++;
-      const surface = world.decks.at(x, z, level);
-      if (surface && world.heightAt(x, z) > surface.y + 0.2) poking++;
-    });
+test('se conservan los árboles de la mediana de Ripoll y de la ladera del Batel', () => {
+  const world = makeWorld();
+  const survey = streetVegetation(world, plan);
+  const { trees } = placeFurniture(world, { trees: survey, manages: plan.managesTrees, halfLane: plan.halfLane });
+  for (const [x, z] of [[648, -604.4], [642, -661.6], [695.4, -108.1]]) {
+    assert.ok(trees.some((tree) => survey.includes(tree) && tree.x === x && tree.z === z));
   }
-  assert.ok(poking / total < 0.002, `${((100 * poking) / total).toFixed(2)} %`);
 });

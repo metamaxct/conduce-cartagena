@@ -60,6 +60,15 @@ const outerQuery = ({ south, west, north, east }) => `[out:json][timeout:180][bb
 );
 out geom;`;
 
+const osmMap = ({ south, west, north, east }) => ({
+  url: `https://api.openstreetmap.org/api/0.6/map.json?bbox=${west},${south},${east},${north}`,
+  check(text) {
+    if (!JSON.parse(text).elements?.some((element) => element.type === 'way' && element.tags?.highway === 'motorway')) {
+      throw new Error('El recuadro de OpenStreetMap no contiene la autovía');
+    }
+  },
+});
+
 // Instalaciones deportivas, parque, caminos y arbolado de Tentegorra (Parque de los Canales) -> data/sports.json.
 const sportsQuery = `[out:json][timeout:120][bbox:${PARK.south},${PARK.west},${PARK.north},${PARK.east}];
 (
@@ -111,7 +120,7 @@ const jobs = [
       if (!/\bncols\s+\d+/.test(text)) throw new Error('response is not an ASCII grid: ' + text.slice(0, 200));
     },
   },
-  ...Object.entries(OUTER).map(([name, rect]) => ({ file: `osm-${name}.json`, ...overpass(outerQuery(rect)) })),
+  ...Object.entries(OUTER).map(([name, rect]) => ({ file: `osm-${name}.json`, ...(name === 'enlace' ? osmMap(rect) : overpass(outerQuery(rect))) })),
   { file: 'sports-osm.json', ...overpass(sportsQuery) },
   { file: 'hill-osm.json', ...overpass(hillQuery) },
   {

@@ -1,6 +1,6 @@
 // Vuelo del dron, sin dependencias gráficas: no usa calzadas ni carBlocked. Vuela entre 1,5 m sobre
-// lo que tenga debajo (terreno, mar, azotea o calzada en alto) y un techo de 150 m sobre el suelo,
-// no atraviesa edificios (la altura es la de buildingSpan más lo que midan los modelos propios,
+// lo que tenga debajo (terreno, mar, azotea, barco o calzada en alto) y un techo sobre el suelo,
+// no atraviesa barcos ni edificios (la altura de estos es la de buildingSpan más lo que midan los modelos propios,
 // ver createRoofScan) ni pasa bajo una calzada en alto, y sobrevuela el mar.
 // El estado del vuelo vive en car.air: { y, vy, agl, yaw, pitch, roll }. car.x, car.z, car.heading,
 // car.vx, car.vz y car.speed siguen siendo los de siempre para que el tráfico, el minimapa y la
@@ -19,7 +19,8 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 // Altura de la azotea de cada edificio: la de buildingSpan y, si se ha medido, la del modelo.
 const roofs = new WeakMap();
 
-export function roofTop(world, building) {
+export function roofTop(world, building, x, z) {
+  if (building.roofAt && x !== undefined) return building.roofAt(x, z);
   let roof = roofs.get(building);
   if (!roof) {
     roof = { span: buildingSpan(world, building).top + (building.roofRise ?? 0), measured: 0 };
@@ -65,7 +66,7 @@ export function createRoofScan(world, roots) {
             z = e[2] * px + e[6] * py + e[10] * pz + e[14];
           }
           const building = world.buildingAt(x, z);
-          if (!building) continue;
+          if (!building || building.roofAt) continue;
           roofTop(world, building);
           const roof = roofs.get(building);
           if (y > roof.measured) roof.measured = y;
@@ -78,15 +79,16 @@ export function createRoofScan(world, roots) {
   };
 }
 
-// La superficie más alta bajo (x, z) para quien vuela a la altura y: terreno (o mar), calzada que no
-// esté por encima, o azotea.
-export function surface(world, x, z, y) {
-  let top = Math.max(world.heightAt(x, z), SEA_LIMIT);
-  const deck = world.decks.at(x, z, y - 1.5);
-  if (deck && deck.y > top) top = deck.y;
+function solidTop(world, x, z) {
   const building = world.buildingAt(x, z);
-  if (building) top = Math.max(top, roofTop(world, building));
-  return top;
+  return Math.max(world.heightAt(x, z), SEA_LIMIT,
+    building ? roofTop(world, building, x, z) : -Infinity, world.mooredTopAt?.(x, z) ?? -Infinity);
+}
+
+// Superficie más alta bajo el dron, incluyendo las calzadas por debajo de su altura.
+export function surface(world, x, z, y) {
+  const deck = world.decks.at(x, z, y - CLEARANCE);
+  return Math.max(solidTop(world, x, z), deck?.y ?? -Infinity);
 }
 
 // Qué impide estar en (x, z) a la altura y, o null. El mar se sobrevuela; un edificio solo estorba
@@ -97,9 +99,11 @@ export function airBlocked(world, x, z, y) {
     const pz = z + dz;
     const building = world.buildingAt(px, pz);
     if (building) {
-      if (y < roofTop(world, building) + CLEARANCE - 0.3) return 'edificio';
+      if (y < roofTop(world, building, px, pz) + CLEARANCE - 0.3) return 'edificio';
       continue;
     }
+    const mooredTop = world.mooredTopAt?.(px, pz);
+    if (mooredTop !== undefined && y < mooredTop + CLEARANCE - 0.3) return 'objeto';
     const reason = world.blockedAt(px, pz);
     if (reason === 'limite') return reason;
     if (reason === 'objeto' && y - Math.max(world.heightAt(px, pz), SEA_LIMIT) < OBJECT_HEIGHT) return reason;
@@ -163,49 +167,61 @@ export function stepDrone(world, car, input, dt) {
   const k = 1 - Math.exp(-(throttle ? 1.6 : 2.4) * dt);
   car.vx += (fx * want - car.vx) * k;
   car.vz += (fz * want - car.vz) * k;
+  let speed = Math.hypot(car.vx, car.vz);
+  if (speed > spec.top) {
+    car.vx *= spec.top / speed;
+    car.vz *= spec.top / speed;
+    speed = spec.top;
+  }
 
   air.vy += (rise * spec.climb - fall * spec.sink - air.vy) * (1 - Math.exp(-4 * dt));
-  let y = air.y + air.vy * dt;
+  // El turbo puede recorrer varios metros por fotograma. Comprueba los obstáculos en pasos cortos.
+  const steps = Math.max(1, Math.ceil(speed * dt / (RADIUS / 2)));
+  const step = dt / steps;
+  car.hit = null;
+  for (let i = 0; i < steps; i++) {
+    let y = air.y + air.vy * step;
+    const nx = car.x + car.vx * step;
+    const nz = car.z + car.vz * step;
+    const hit = airBlocked(world, nx, nz, y);
+    car.hit ??= hit;
+    // Se desliza a lo largo de lo que estorbe, como el coche.
+    if (!hit) {
+      car.x = nx;
+      car.z = nz;
+    } else if (!airBlocked(world, nx, car.z, y)) {
+      car.x = nx;
+      car.vz = 0;
+      car.vx *= 0.9;
+    } else if (!airBlocked(world, car.x, nz, y)) {
+      car.z = nz;
+      car.vx = 0;
+      car.vz *= 0.9;
+    } else {
+      car.vx *= -0.2;
+      car.vz *= -0.2;
+    }
 
-  // Se desliza a lo largo de lo que estorbe, como el coche.
-  const nx = car.x + car.vx * dt;
-  const nz = car.z + car.vz * dt;
-  car.hit = airBlocked(world, nx, nz, y);
-  if (!car.hit) {
-    car.x = nx;
-    car.z = nz;
-  } else if (!airBlocked(world, nx, car.z, y)) {
-    car.x = nx;
-    car.vz = 0;
-    car.vx *= 0.9;
-  } else if (!airBlocked(world, car.x, nz, y)) {
-    car.z = nz;
-    car.vx = 0;
-    car.vz *= 0.9;
-  } else {
-    car.vx *= -0.2;
-    car.vz *= -0.2;
+    // Debajo de una calzada en alto no se sube a través de ella.
+    const over = world.decks.at(car.x, car.z, y + 1.5);
+    if (over && over.y > y && over.y - y < 3) {
+      y = Math.min(y, over.y - 1.4);
+      if (air.vy > 0) air.vy = 0;
+    }
+    const under = surface(world, car.x, car.z, y);
+    const floor = under + (spec.floor ?? CLEARANCE);
+    if (y < floor) {
+      y = floor;
+      if (air.vy < 0) air.vy = 0;
+    }
+    const ceiling = Math.max(world.heightAt(car.x, car.z), SEA_LIMIT) + spec.ceiling;
+    if (y > ceiling) {
+      y = Math.max(ceiling, y - 15 * step);
+      if (air.vy > 0) air.vy = 0;
+    }
+    air.y = y;
+    air.agl = y - under;
   }
-
-  // Debajo de una calzada en alto no se sube a través de ella.
-  const over = world.decks.at(car.x, car.z, y + 1.5);
-  if (over && over.y > y && over.y - y < 3) {
-    y = Math.min(y, over.y - 1.4);
-    if (air.vy > 0) air.vy = 0;
-  }
-  const under = surface(world, car.x, car.z, y);
-  const floor = under + (spec.floor ?? CLEARANCE);
-  if (y < floor) {
-    y = floor;
-    if (air.vy < 0) air.vy = 0;
-  }
-  const ceiling = Math.max(world.heightAt(car.x, car.z), SEA_LIMIT) + spec.ceiling;
-  if (y > ceiling) {
-    y = Math.max(ceiling, y - 15 * dt);
-    if (air.vy > 0) air.vy = 0;
-  }
-  air.y = y;
-  air.agl = y - under;
 
   // Para el aspecto: se inclina hacia donde avanza y se ladea al girar.
   car.speed = car.vx * fx + car.vz * fz;
@@ -216,10 +232,9 @@ export function stepDrone(world, car, input, dt) {
   return car;
 }
 
-// ¿Está (x, y, z) dentro de un edificio o del terreno?
+// ¿Está (x, y, z) dentro de un edificio, de un barco o del terreno?
 export function inside(world, x, y, z) {
-  const building = world.buildingAt(x, z);
-  return y < Math.max(building ? roofTop(world, building) : -Infinity, Math.max(world.heightAt(x, z), SEA_LIMIT)) + 0.3;
+  return y < solidTop(world, x, z) + 0.3;
 }
 
 // Dónde poner la cámara de persecución: detrás y encima del dron, sin meterse en un edificio ni
@@ -237,9 +252,7 @@ export function droneCamera(world, car, back, up, out = { x: 0, y: 0, z: 0 }) {
     const x = car.x + (tx - car.x) * t;
     const z = car.z + (tz - car.z) * t;
     const height = y + (ty - y) * t;
-    const building = world.buildingAt(x, z);
-    const block = Math.max(building ? roofTop(world, building) : -Infinity, Math.max(world.heightAt(x, z), SEA_LIMIT));
-    if (height < block + 0.5) {
+    if (height < solidTop(world, x, z) + 0.5) {
       reach = (i - 1) / steps;
       break;
     }

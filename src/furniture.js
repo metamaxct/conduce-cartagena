@@ -86,13 +86,21 @@ export function streetPalms(world) {
 }
 
 export function streetLamps(world, radius = 550) {
-  const inCenter = (r) => r.p.some(([x, z]) => Math.hypot(x, z) < radius);
+  const inCenter = (r) => r.n === 'Calle Capitanes Ripoll' || r.p.some(([x, z]) => Math.hypot(x, z) < radius);
   return alongRoads(world, inCenter, 22, 0.7, 0.4);
 }
 
-export function placeFurniture(world) {
-  const mapped = mappedTrees(world);
-  const added = [...parkTrees(world, mapped), ...streetPalms(world).filter((p) => !near(mapped, p.x, p.z, 6))];
+export function placeFurniture(world, { trees: surveyed = [], manages = () => false, halfLane = (road) => road.w / 2 } = {}) {
+  const mapped = mappedTrees(world).filter(({ x, z }) => !manages(x, z));
+  // Los alcorques pueden estar sobre un paseo peatonal cartografiado, pero no en una calzada.
+  const planted = surveyed.filter(({ x, z }) => {
+    if (!isFree(world, x, z)) return false;
+    const hit = world.nearestRoad(x, z, 0);
+    return !hit || hit.road.k === 'pedestrian' || hit.d > halfLane(hit.road) + 0.35;
+  });
+  mapped.push(...planted);
+  const added = [...parkTrees(world, mapped), ...streetPalms(world).filter((p) => !near(mapped, p.x, p.z, 6))]
+    .filter(({ x, z }) => !manages(x, z));
   // En un paso encajado no hay sitio: quedarían clavados en el muro o encima del hueco.
   const inCut = ({ x, z }) => world.tunnels.some((tunnel) => {
     if (!tunnel.open) return false;

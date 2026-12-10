@@ -6,7 +6,7 @@ import { createWorld, isDrivable, createCar, stepCar, resetCar, carBlocked, appl
 import { buildTunnels } from '../src/tunnels.js';
 import { buildGisbert } from '../src/gisbert.js';
 import { solidLandmarks } from '../src/landmarks.js';
-import { VEHICLES, vehicleModel, pickVehicle } from '../src/vehicles.js';
+import { VEHICLES, TURBO_DRONE, createVehicleShortcuts, vehicleModel, pickVehicle } from '../src/vehicles.js';
 
 const read = (path) => JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'));
 const world = createWorld(read('data/cartagena.json'));
@@ -32,6 +32,28 @@ test('lo guardado de una versión anterior cae en un vehículo válido', () => {
   assert.equal(pickVehicle('vespa'), 'moto');
   for (const id of Object.keys(VEHICLES)) assert.equal(pickVehicle(id), id);
   for (const bad of [null, undefined, '', 'tractor', 'toString', '__proto__', 7]) assert.equal(pickVehicle(bad), 'coche');
+});
+
+test('dos pulsaciones de 2 activan el turbo sin seleccionar el tuk-tuk entre medias', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const choices = [];
+  const shortcuts = createVehicleShortcuts((id) => choices.push(id));
+  shortcuts.keydown({ code: 'Digit2' });
+  t.mock.timers.tick(100);
+  shortcuts.keydown({ code: 'Digit2', repeat: true });
+  assert.deepEqual(choices, []);
+  shortcuts.keydown({ code: 'Numpad2' });
+  t.mock.timers.tick(500);
+  assert.deepEqual(choices, [TURBO_DRONE.id]);
+  assert.equal(pickVehicle(TURBO_DRONE.id), 'coche');
+
+  shortcuts.keydown({ code: 'Digit2' });
+  t.mock.timers.tick(500);
+  assert.equal(choices.at(-1), 'tuktuk');
+  shortcuts.keydown({ code: 'Digit2' });
+  shortcuts.keydown({ code: 'Digit7' });
+  t.mock.timers.tick(500);
+  assert.deepEqual(choices, [TURBO_DRONE.id, 'tuktuk', 'dron']);
 });
 
 test('cada modelo cabe en su huella y apoya las ruedas en el suelo', () => {

@@ -2,6 +2,7 @@
 import * as THREE from '../vendor/three.module.js';
 import { THEATRE, theatrePoint, theatreLevels, blockTheatre } from './theatre.js';
 import { buildPeral } from './peral.js';
+import { monumentTurn } from './map-edits.js';
 
 function builder() {
   const position = [];
@@ -200,7 +201,12 @@ function zulo(world) {
 export function buildMonuments(world) {
   blockTheatre(world);
   const group = new THREE.Group();
-  const named = Object.entries({ cavite, zulo }).map(([name, make]) => Object.assign(make(world), { name }));
+  const named = Object.entries({ cavite, zulo }).map(([name, make]) => {
+    const object = make(world);
+    object.name = name;
+    object.rotation.y = monumentTurn(world, name, object.rotation.y);
+    return object;
+  });
   group.add(theatre(world), fountains(world), buildPeral(world), ...named);
   return group;
 }

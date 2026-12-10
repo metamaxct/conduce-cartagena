@@ -13,18 +13,18 @@ export const toScreen = (view, w, h, x, z) => [w / 2 + (x - view.x) * view.k, h 
 export const toWorld = (view, w, h, sx, sy) => [view.x + (sx - w / 2) / view.k, view.z + (sy - h / 2) / view.k];
 
 // Cambia el zoom dejando fijo el punto del mundo que hay bajo (sx, sy).
-export function zoomAt(view, factor, w, h, sx, sy) {
-  const k = Math.max(ZOOM.min, Math.min(ZOOM.max, view.k * factor));
+export function zoomAt(view, factor, w, h, sx, sy, zoom = ZOOM) {
+  const k = Math.max(zoom.min, Math.min(zoom.max, view.k * factor));
   const [x, z] = toWorld(view, w, h, sx, sy);
   return { k, x: x - (sx - w / 2) / k, z: z - (sy - h / 2) / k };
 }
 
 // El zoom con que caben todos los puntos en la ventana, con margen.
-export function fitView(points, w, h, margin = 70) {
+export function fitView(points, w, h, margin = 70, zoom = ZOOM) {
   const xs = points.map((p) => p[0]);
   const zs = points.map((p) => p[1]);
   const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
-  const k = Math.max(ZOOM.min, Math.min(ZOOM.max, Math.min((w - margin * 2) / Math.max(1, x1 - x0), (h - margin * 2) / Math.max(1, z1 - z0))));
+  const k = Math.max(zoom.min, Math.min(zoom.max, Math.min((w - margin * 2) / Math.max(1, x1 - x0), (h - margin * 2) / Math.max(1, z1 - z0))));
   return { x: (x0 + x1) / 2, z: (z0 + z1) / 2, k };
 }
 
@@ -65,7 +65,7 @@ const ROAD_LAYERS = [
   { id: 'foot', kinds: ['pedestrian', 'footway', 'path', 'steps', 'cycleway', 'track'], width: 2.2, px: 1.1, colour: '#e8e0d0', casing: null },
   { id: 'minor', kinds: ['residential', 'unclassified', 'living_street', 'service'], width: 6, px: 2, colour: '#ffffff', casing: '#9c9486' },
   { id: 'mid', kinds: ['tertiary', 'secondary', 'tertiary_link', 'secondary_link'], width: 8, px: 3, colour: '#fff3c4', casing: '#b69a4a' },
-  { id: 'major', kinds: ['primary', 'primary_link', 'trunk', 'motorway'], width: 11, px: 4, colour: '#ffc977', casing: '#b4742a' },
+  { id: 'major', kinds: ['primary', 'primary_link', 'trunk', 'trunk_link', 'motorway', 'motorway_link'], width: 11, px: 4, colour: '#ffc977', casing: '#b4742a' },
 ];
 
 function paths(world) {
@@ -105,6 +105,48 @@ function landMask(doc, terrain) {
   return canvas;
 }
 
+export function createBasemap(doc, world) {
+  const shapes = paths(world);
+  const grids = [world.data.far, world.data.terrain].filter(Boolean).map((grid) => [grid, landMask(doc, grid)]);
+  return function drawBasemap(ctx, view, w, h) {
+    ctx.fillStyle = '#1f6f8b';
+    ctx.fillRect(0, 0, w, h);
+    ctx.save();
+    ctx.translate(w / 2, h / 2);
+    ctx.scale(view.k, view.k);
+    ctx.translate(-view.x, -view.z);
+    ctx.imageSmoothingEnabled = true;
+    // La rejilla lejana debajo de la fina del centro.
+    for (const [{ x0, z0, step, nx, nz }, mask] of grids) {
+      ctx.drawImage(mask, x0 - step / 2, z0 - step / 2, nx * step, nz * step);
+    }
+    ctx.fillStyle = '#9ec58a';
+    ctx.fill(shapes.parks);
+    ctx.fillStyle = '#5aa6c4';
+    ctx.fill(shapes.water);
+    ctx.fillStyle = '#b5a48c';
+    ctx.fill(shapes.buildings);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (const layer of shapes.layers) {
+      const line = Math.max(layer.width, layer.px / view.k);
+      if (layer.casing) {
+        ctx.strokeStyle = layer.casing;
+        ctx.lineWidth = line + 1.2 / view.k;
+        ctx.stroke(layer.path);
+      }
+      ctx.strokeStyle = layer.colour;
+      ctx.lineWidth = line;
+      ctx.stroke(layer.path);
+    }
+    ctx.setLineDash([6 / view.k, 5 / view.k]);
+    ctx.strokeStyle = '#8a7e6c';
+    ctx.lineWidth = Math.max(6, 2.4 / view.k);
+    ctx.stroke(shapes.tunnels);
+    ctx.restore();
+  };
+}
+
 // ---------- pantalla ----------
 
 export function createNavMap(doc, nav) {
@@ -131,8 +173,6 @@ export function createNavMap(doc, nav) {
   let hover = null;
   let cat = 'todos';
   let drawing = null;
-  let mask = null;
-  let farMask = null;
   let pending = false;
   let results = [];
 
@@ -142,45 +182,16 @@ export function createNavMap(doc, nav) {
   // ---- dibujo ----
   function draw() {
     if (!isOpen) return;
-    drawing ??= { shapes: paths(world), mask: (mask ??= landMask(doc, world.data.terrain)), far: world.data.far ? (farMask ??= landMask(doc, world.data.far)) : null };
-    const { shapes } = drawing;
+    drawing ??= createBasemap(doc, world);
     const { w, h, dpr } = size;
-    const t = world.data.terrain;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = '#1f6f8b';
-    ctx.fillRect(0, 0, w, h);
+    drawing(ctx, view, w, h);
     ctx.save();
     ctx.translate(w / 2, h / 2);
     ctx.scale(view.k, view.k);
     ctx.translate(-view.x, -view.z);
-    ctx.imageSmoothingEnabled = true;
-    // La rejilla lejana (el mapa ampliado) debajo; la fina del centro encima.
-    if (drawing.far) ctx.drawImage(drawing.far, world.data.far.x0 - world.data.far.step / 2, world.data.far.z0 - world.data.far.step / 2, world.data.far.nx * world.data.far.step, world.data.far.nz * world.data.far.step);
-    ctx.drawImage(drawing.mask, t.x0 - t.step / 2, t.z0 - t.step / 2, t.nx * t.step, t.nz * t.step);
-    ctx.fillStyle = '#9ec58a';
-    ctx.fill(shapes.parks);
-    ctx.fillStyle = '#5aa6c4';
-    ctx.fill(shapes.water);
-    ctx.fillStyle = '#b5a48c';
-    ctx.fill(shapes.buildings);
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    for (const layer of shapes.layers) {
-      const line = Math.max(layer.width, layer.px / view.k);
-      if (layer.casing) {
-        ctx.strokeStyle = layer.casing;
-        ctx.lineWidth = line + 1.2 / view.k;
-        ctx.stroke(layer.path);
-      }
-      ctx.strokeStyle = layer.colour;
-      ctx.lineWidth = line;
-      ctx.stroke(layer.path);
-    }
-    ctx.setLineDash([6 / view.k, 5 / view.k]);
-    ctx.strokeStyle = '#8a7e6c';
-    ctx.lineWidth = Math.max(6, 2.4 / view.k);
-    ctx.stroke(shapes.tunnels);
-    ctx.setLineDash([]);
     // La ruta en curso y, si se está eligiendo, la vista previa de la elegida.
     const line = (r, colour, dash) => {
       if (!r) return;
@@ -380,7 +391,7 @@ export function createNavMap(doc, nav) {
   function open() {
     if (isOpen) return;
     isOpen = true;
-    root.hidden = false;
+    root.showModal();
     measure();
     const car = origin();
     view = nav.route ? fitView([[car.x, car.z], [nav.route.goal.x, nav.route.goal.z]], size.w, size.h) : { x: car.x, z: car.z, k: 0.5 };
@@ -394,8 +405,7 @@ export function createNavMap(doc, nav) {
   function close() {
     if (!isOpen) return;
     isOpen = false;
-    root.hidden = true;
-    search.blur();
+    root.close();
   }
 
   const toggle = () => { if (isOpen) close(); else open(); return isOpen; };
@@ -488,16 +498,16 @@ export function createNavMap(doc, nav) {
     draw();
   });
   $('map-close')?.addEventListener('click', close);
+  root.addEventListener('cancel', (event) => { event.preventDefault(); close(); });
   goEl.addEventListener('click', go);
   cancelEl.addEventListener('click', () => { nav.cancel('Ruta cancelada.'); renderDetail(); draw(); });
   search.addEventListener('input', renderList);
   // Escribir en el buscador no debe disparar el juego (T recorridos, R recolocar, M sonido, cifras de vehículo...).
   search.addEventListener('keydown', (event) => {
     event.stopPropagation();
-    if (event.key === 'Escape') { event.preventDefault(); if (search.value) { search.value = ''; renderList(); } else search.blur(); }
+    if (event.key === 'Escape') { event.preventDefault(); if (search.value) { search.value = ''; renderList(); } else canvas.focus(); }
     if (event.key === 'Enter' && results[0]) { event.preventDefault(); choose(results[0], true); }
   });
-  search.addEventListener('keyup', (event) => event.stopPropagation());
   for (const [id, info] of [['todos', { name: 'Todos' }], ...Object.entries(nav.cats).filter(([key]) => key !== 'calle')]) {
     const chip = doc.createElement('button');
     chip.type = 'button';
@@ -507,21 +517,27 @@ export function createNavMap(doc, nav) {
       cat = id;
       for (const other of catsEl.children) other.setAttribute('aria-pressed', other === chip);
       renderList();
-      chip.blur();
     });
     catsEl.append(chip);
   }
   // Con el mapa abierto el juego no recibe teclas (salvo el buscador, que las para él); N y Escape lo cierran.
-  globalThis.addEventListener('keydown', (event) => {
-    if (!isOpen || event.target === search) return;
+  root.addEventListener('keydown', (event) => {
     event.stopPropagation();
     if (event.ctrlKey || event.metaKey || event.altKey) return;
-    if (event.code === 'Escape' || (event.code === 'KeyN' && !event.repeat)) close();
-    else if (event.code === 'Enter' && selected && !goEl.disabled) go();
-    else if (event.key === '+' || event.key === '=') zoomBy(1.4);
-    else if (event.key === '-') zoomBy(1 / 1.4);
-    if (event.code.startsWith('Arrow') || event.code === 'Space') event.preventDefault();
-  }, true);
+    if (event.code === 'Escape' || (event.code === 'KeyN' && !event.repeat)) {
+      event.preventDefault();
+      close();
+    } else if (event.target === canvas && event.code === 'Enter' && selected && !goEl.disabled) {
+      event.preventDefault();
+      go();
+    } else if (event.target === canvas && (event.key === '+' || event.key === '=')) {
+      event.preventDefault();
+      zoomBy(1.4);
+    } else if (event.target === canvas && event.key === '-') {
+      event.preventDefault();
+      zoomBy(1 / 1.4);
+    }
+  });
   globalThis.addEventListener('resize', () => { if (isOpen) { measure(); draw(); } });
 
   return {

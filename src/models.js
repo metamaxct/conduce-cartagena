@@ -1,18 +1,17 @@
-// Modelos 3D de terceros (assets/models). Sustituyen a la versión dibujada por código
-// cuando están en assets/models/manifest.json; si algo falla, se queda la dibujada.
+// Los modelos de terceros se descargan al verlos de cerca. Los modelos propios
+// siguen visibles mientras se descargan y vuelven a verse desde lejos.
 import * as THREE from '../vendor/three.module.js';
-import { GLTFLoader } from '../vendor/loaders/GLTFLoader.js';
+import { monumentTurn } from './map-edits.js';
 
 // Dónde va cada uno y qué medida real (en metros) fija su escala.
-const SLOTS = {
-  cavite: { x: -71.2, z: 198.6, height: 11.8 },
-  zulo: { x: -106.2, z: 271.7, height: 3.5 },
-  marinero: { x: -32.4, z: 165.4, height: 2.4, radius: 0.8 },
-  conde: { x: -315.1, z: -377.2, height: 1.5, radius: 1 },
-  alonso: { x: -280.4, z: -41.4, height: 2.3, radius: 0.7 },
+export const MONUMENT_MODEL_SLOTS = {
+  cavite: { x: -71.2, z: 198.6, height: 11.8, name: 'Héroes de Cavite' },
+  zulo: { x: -106.2, z: 271.7, height: 3.5, name: 'El Zulo' },
+  marinero: { x: -32.4, z: 165.4, height: 2.4, radius: 0.8, name: 'Marinero de Reemplazo' },
+  conde: { x: -315.1, z: -377.2, height: 1.5, radius: 1, name: 'Carmen Conde' },
+  alonso: { x: -280.4, z: -41.4, height: 2.3, radius: 0.7, name: 'Antonio Álvarez Alonso' },
 };
-// Los escaneados pesan mucho: a partir de esta distancia (en metros) no se dibujan.
-const FAR = 160;
+const LOAD_DISTANCE = 160;
 
 // Escala y apoya el modelo: centrado en su punto y con la base en el suelo.
 export function fit(object, slot) {
@@ -27,31 +26,70 @@ export function fit(object, slot) {
   return holder;
 }
 
-export async function loadModels(world, monuments) {
-  const response = await fetch('assets/models/manifest.json');
-  if (!response.ok) return [];
-  const loader = new GLTFLoader();
+async function downloadModel(url) {
+  const { GLTFLoader } = await import('../vendor/loaders/GLTFLoader.js');
+  return new GLTFLoader().loadAsync(url);
+}
+
+export function createModelStreaming(world, monuments, manifest, { load = downloadModel, onLoaded = () => {} } = {}) {
+  const waiting = new Map();
   const loaded = [];
-  for (const entry of await response.json()) {
-    const slot = SLOTS[entry.id];
-    if (!slot) continue;
+  for (const entry of Array.isArray(manifest) ? manifest : []) {
+    if (!Object.hasOwn(MONUMENT_MODEL_SLOTS, entry?.id) || typeof entry.file !== 'string' || waiting.has(entry.id)) continue;
+    const slot = MONUMENT_MODEL_SLOTS[entry.id];
+    const base = new THREE.Vector3(slot.x, world.heightAt(slot.x, slot.z), slot.z);
+    const centre = base.clone().add(new THREE.Vector3(0, slot.height / 2, 0));
+    const bounds = new THREE.Sphere(centre, slot.height);
+    const drawn = monuments.getObjectByName(entry.id);
+    const far = slot.height > 8 ? 700 : LOAD_DISTANCE;
+    waiting.set(entry.id, { entry, slot, base, bounds, drawn, far });
+    // La colisión no depende de la velocidad de descarga ni de dónde mira la cámara.
+    if (slot.radius) world.addObstacle(slot.x, slot.z, slot.radius);
+  }
+
+  const frustum = new THREE.Frustum();
+  const projection = new THREE.Matrix4();
+  let busy = false;
+
+  async function add(model) {
+    busy = true;
+    waiting.delete(model.entry.id);
     try {
-      const gltf = await loader.loadAsync(`assets/models/${entry.file}`);
-      const holder = fit(gltf.scene, slot);
-      const drawn = monuments.getObjectByName(entry.id);
-      const turn = drawn ? drawn.rotation.y : 0;
-      const placed = new THREE.LOD();
-      placed.addLevel(holder, 0);
-      placed.addLevel(new THREE.Group(), slot.far ?? (slot.height > 8 ? 700 : FAR));
-      placed.position.set(slot.x, world.heightAt(slot.x, slot.z) + (slot.lift ?? 0), slot.z);
-      placed.rotation.y = turn + THREE.MathUtils.degToRad(entry.turn ?? 0);
-      if (drawn) drawn.visible = false;
-      if (slot.radius) world.addObstacle(slot.x, slot.z, slot.radius);
-      monuments.add(placed);
-      loaded.push(entry);
+      const { scene } = await load(`assets/models/${model.entry.file}`);
+      const holder = fit(scene, model.slot);
+      holder.position.copy(model.base);
+      holder.rotation.y = monumentTurn(world, model.entry.id, model.drawn?.rotation.y ?? 0) + THREE.MathUtils.degToRad(model.entry.turn ?? 0);
+      holder.visible = false;
+      monuments.add(holder);
+      loaded.push({ ...model, holder });
+      onLoaded(model.entry);
     } catch (error) {
-      console.warn(`No se pudo cargar el modelo ${entry.file}: ${error.message}`);
+      console.warn(`No se pudo cargar el modelo ${model.entry.file}.`, error);
+    } finally {
+      busy = false;
     }
   }
-  return loaded;
+
+  return {
+    // Se llama después del render, con las matrices de la cámara ya actualizadas.
+    update(camera) {
+      for (const { base, drawn, far, holder } of loaded) {
+        holder.visible = camera.position.distanceToSquared(base) < far * far;
+        if (drawn) drawn.visible = !holder.visible;
+      }
+      if (busy || waiting.size === 0) return;
+      projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      frustum.setFromProjectionMatrix(projection);
+      let nearest;
+      let nearestDistance = LOAD_DISTANCE * LOAD_DISTANCE;
+      for (const model of waiting.values()) {
+        const distance = camera.position.distanceToSquared(model.bounds.center);
+        if (distance < nearestDistance && frustum.intersectsSphere(model.bounds)) {
+          nearest = model;
+          nearestDistance = distance;
+        }
+      }
+      if (nearest) void add(nearest);
+    },
+  };
 }

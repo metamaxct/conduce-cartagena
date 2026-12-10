@@ -520,7 +520,7 @@ export function buildPois(world, detail) {
     if (at) add({ id: `sight:${sight.id}`, name: sight.name, cat: SIGHT_CATS[sight.id] ?? 'lugar', x: at[0], z: at[1], fact: sight.fact, source: sight.source });
   }
   for (const m of world.data.landmarks) {
-    const cat = /Faro/i.test(m.n) ? 'faro' : /Estadio|Polideportivo/i.test(m.n) ? 'deporte' : /^Parque de|Roldán/i.test(m.n) ? 'parque' : /Fuerte|Castillo/i.test(m.n) ? 'castillo' : /Escudo|Héroes/i.test(m.n) ? 'estatua' : /Teatro/i.test(m.n) ? 'ruinas' : /Cala/i.test(m.n) ? 'lugar' : 'edificio';
+    const cat = /Faro/i.test(m.n) ? 'faro' : /Estadio|Polideportivo/i.test(m.n) ? 'deporte' : /^Parque de|Roldán/i.test(m.n) ? 'parque' : /Fuerte|Castillo/i.test(m.n) ? 'castillo' : /Escudo|Héroes/i.test(m.n) ? 'estatua' : /Teatro/i.test(m.n) ? 'ruinas' : /Cala|^Acceso /i.test(m.n) ? 'lugar' : 'edificio';
     add({ id: `mark:${m.n}`, name: m.n, cat, x: m.x, z: m.z });
   }
   // El portillo de la senda de bici al Roldán: a él se llega en coche; de ahí se sube en bici (tecla 5).
@@ -891,11 +891,11 @@ export function createNavigation(world, { detail, doc = globalThis.document } = 
       hud.cancel.addEventListener('click', () => { cancel(); hud.cancel.blur(); });
     } else hud = null;
     screen = createNavMap(doc, api);
-    doc.getElementById('map-open')?.addEventListener('click', (event) => { event.currentTarget.blur(); screen.toggle(); });
+    doc.getElementById('map-open')?.addEventListener('click', () => screen.toggle());
     doc.addEventListener('keydown', (event) => {
-      if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
-      if (event.code === 'KeyN' && !(event.target instanceof HTMLInputElement)) screen.toggle();
-      else if (event.code === 'KeyX' && !(event.target instanceof HTMLInputElement) && dest) cancel('Ruta cancelada.');
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.repeat || event.target?.closest?.('input, textarea, select, [contenteditable], dialog')) return;
+      if (event.code === 'KeyN') screen.toggle();
+      else if (event.code === 'KeyX' && dest) cancel('Ruta cancelada.');
     });
   }
   return api;

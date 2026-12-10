@@ -461,7 +461,7 @@ function leandro(world, { rubble, plain }, ring) {
 // sombreador acerca cada vértice a lo largo de su visual cuando queda más allá del plano lejano de la
 // cámara: en pantalla no se mueve nada y no hace falta ampliar camera.far.
 
-const SKY = '#a9d3ee'; // el cielo y la niebla de main.js
+const SKY = '#a9d3ee'; // Color de reserva para vistas sin ciclo de luz.
 
 const VERTEX = `
 uniform float cerca;
@@ -480,10 +480,12 @@ void main() {
 
 const FRAGMENT = `
 uniform vec3 sky;
+uniform float day;
 varying vec3 vTone;
 varying float vHaze;
 void main() {
-  gl_FragColor = vec4(mix(vTone, sky, vHaze), 1.0);
+  vec3 light = mix(vec3(0.23, 0.32, 0.50), vec3(1.0), day);
+  gl_FragColor = vec4(mix(vTone * light, sky, vHaze), 1.0);
   #include <colorspace_fragment>
 }`;
 
@@ -617,7 +619,7 @@ function silhouettes(world) {
   const geometry = m.geometry();
   bakeLight(geometry, world.data.bounds.maxX + 0.3);
   const material = new THREE.ShaderMaterial({
-    uniforms: { sky: { value: new THREE.Color(SKY) }, cerca: { value: 1400 }, lejos: { value: 1595 } },
+    uniforms: { sky: { value: new THREE.Color(SKY) }, day: { value: 1 }, cerca: { value: 1400 }, lejos: { value: 1595 } },
     vertexShader: VERTEX,
     fragmentShader: FRAGMENT,
     vertexColors: true,
@@ -626,6 +628,8 @@ function silhouettes(world) {
   });
   const mesh = Object.assign(new THREE.Mesh(geometry, material), { name: 'siluetas', frustumCulled: false });
   mesh.onBeforeRender = (renderer, scene, camera) => {
+    material.uniforms.sky.value.set(scene?.fog?.color ?? SKY);
+    material.uniforms.day.value = scene?.userData?.daylight?.day ?? 1;
     material.uniforms.lejos.value = camera.far * 0.997;
     material.uniforms.cerca.value = Math.min(1400, camera.far * 0.875);
   };

@@ -2,13 +2,23 @@
 
 | Qué | Fuente | Licencia |
 | --- | --- | --- |
-| Calles, edificios, costa, parques y lugares (`data/cartagena.json`) | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), vía Overpass | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) |
+| Calles, edificios, costa, parques y lugares (`data/cartagena.json`) | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), vía Overpass y la API de OpenStreetMap | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) |
 | Árboles, fuentes y contorno del Teatro Romano (`data/extras.json`) | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), vía Overpass | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) |
 | Relieve (`data/cartagena.json`, `terrain`) | MDT05 © [Instituto Geográfico Nacional](https://www.ign.es) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Alturas por plantas (`data/heights.json`) | Dirección General del Catastro, [INSPIRE Buildings](https://www.catastro.hacienda.gob.es) | Datos abiertos con reconocimiento de la fuente |
+| Huellas, patios y plantas de Nostromo y Capitanes Ripoll (`src/nostromo-plan.js`, `src/ripoll-plan.js`) | Dirección General del Catastro, [INSPIRE Buildings](https://www.catastro.hacienda.gob.es). Fachadas modeladas a partir de [Street View](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=37.60573,-0.97758&heading=82&pitch=19&fov=90), junio y julio de 2026 | Datos abiertos del Catastro y modelado propio |
 | Relieve lejano de 10 m, calles, edificios y alturas de la ampliación (Ronda, Cabezo Beaza, Parque Mediterráneo, Tentegorra) | OpenStreetMap, MDT05 del IGN y Catastro INSPIRE | Las mismas de arriba |
 | Color y forma de los tejados (`data/roofs.json`, derivado de la ortofoto; las imágenes no se publican) | Ortofotografías PNOA máxima actualidad, © [Instituto Geográfico Nacional](https://www.ign.es/wms-inspire/pnoa-ma) (capa OI.OrthoimageCoverage) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Murallas, recinto militar y monumentos (data/detail.json) | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), vía Overpass | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) |
+| Fachadas y pavimentos de Honda, Campos, Jara y Bretau | Ortofotografía PNOA del IGN, [Delegación de Hacienda](https://commons.wikimedia.org/wiki/File:Delegaci%C3%B3n_de_Hacienda,_Cartagena.jpg), [Casa de las Flores](https://murciaplaza.com/murciaplaza/el-centro-de-cartagena-estrena-la-casa-de-las-flores-un-nuevo-edificio-de-apartamentos-turisticos), [itinerario modernista](https://turismo.cartagena.es/itinerario_modernista.asp) y [catálogo municipal de la calle Jara](https://urbanismo.cartagena.es/ExtDoc/PLDOC/2004-0004/Fichas-101-150.pdf#page=44) | Trazado y modelado propios |
+| Calle del Duque y plaza de San Ginés | Ortofotografía PNOA del IGN, Catastro INSPIRE, [inventario de inmuebles de la Región de Murcia](https://urbanismo.cartagena.es/ExtDoc/bibliodoc/Listado_Inmuebles_Cultura_2021.pdf), [ficha de Casa de José Lizana](https://www.borm.es/services/anuncio/841770/pdf#page=3) y [foto de la fuente de P4K1T0](https://commons.wikimedia.org/wiki/File:Fuente_de_la_plaza_de_San_Gin%C3%A9s_(20200728_092204).jpg) | Trazado, geometría y azulejos propios |
+| San Francisco, Palas y terrazas de Campos | Ortofotografía PNOA del IGN, Catastro INSPIRE, [Casa Dorda Bofarull](https://repositorio.upct.es/server/api/core/bitstreams/286f199d-3c45-4c12-81c4-a13b87976c8d/content#page=62), [El Viejo Almacén](https://www.turismoregiondemurcia.es/es/restaurante/el-viejo-almacen-10534/) y [Casa Museo Isaac Peral](https://puertodeculturas.cartagena.es/ficha_isaac_peral.asp) | Trazado, geometría y rótulos propios |
+| Explanada de El Zulo y Escalinata Real | Ortofotografía PNOA del IGN, [proyecto de Plaza Mayor](https://aivp-rufenacht-prize.org/en/projets/cartagena-maritime-facade-remodeling-phase-1-of-the-plaza-mayor-project/), [Columna Rostral](https://www.turismoregiondemurcia.es/es/monumento/la-columna-rostral-7985/) y [medidas de la bandera](https://www.murcia.com/cartagena/noticias/2009/03-25-cartagena-homenajeara-a-victimas-terrorismo.asp) | Modelado propio basado en referencias visuales |
+| Pavimentos y arbolado del frente marítimo | Ortofotografía PNOA del IGN y datos de OpenStreetMap, [entorno de Héroes de Cavite](https://aivp-rufenacht-prize.org/en/projets/cartagena-maritime-facade-remodeling-phase-1-of-the-plaza-mayor-project/) y [paseo de madera de El Batel](https://arquitecturaviva.com/obras/el-batel) | Trazado y modelado propios |
+| Mobiliario cartografiado (`data/street-objects.json`) | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), vía la API de OpenStreetMap | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) |
+| Pérgolas, aceras, medianas y jardineras de las arterias | Ortofotografía PNOA del IGN, [proyecto de Plaza Mayor](https://aivp-rufenacht-prize.org/en/projets/cartagena-maritime-facade-remodeling-phase-1-of-the-plaza-mayor-project/), [pérgolas de Cartagenas del Mundo](https://www.cartagena.es/detalle_noticias.asp?id=89080) y [jardineras de Alfonso XIII](https://www.cartagena.es/detalle_noticias.asp?id=83213) | Trazado y modelado propios |
+| Buques amarrados en La Curra | Referencias de la Armada para el [Ysabel A-06](https://armada.defensa.gob.es/ArmadaPortal/page/Portal/ArmadaEspannola/buquessuperficie/prefLang-en/11buques-auxiliares--07buque-transporte-logistico-ysabel-a-06) y [El Camino Español A-07](https://armada.defensa.gob.es/ArmadaPortal/page/Portal/ArmadaEspannola/buquessuperficie/prefLang-es/11buques-auxiliares--085CaminoEspanol) | Modelado propio |
+| Ritmos de los faros de la bocana | Instituto Hidrográfico de la Marina, [Libro de Faros y Señales de Niebla](https://publicaciones.defensa.gob.es/media/downloadable/files/links/P/D/PDF432.pdf#page=67), señales 23450 y 23470 | Características empleadas en la simulación |
 | Plaza de San Francisco, ficus y fachadas | Ortofotografía PNOA del IGN, [memoria de remodelación](https://www.cartagena.es/gestion/documentos/13271.pdf), [catálogo de árboles monumentales](https://www.cartagena.es/gestion/documentos/19356.pdf#page=34), [Casa Maestre](https://commons.wikimedia.org/wiki/Category:Casa_Maestre), [Almacenes Latorre](https://commons.wikimedia.org/wiki/File:Edificio_de_Almacenes_Latorre_(20210719_115505).jpg) y [Casa Gorguera](https://repositorio.upct.es/bitstreams/063db51b-6f71-4079-b066-51dd42f7024e/download#page=154) | Trazado y modelado propios |
 | Motor gráfico (`vendor/three.module.js`, r170) | [Three.js](https://threejs.org) | MIT (`vendor/three-LICENSE.txt`) |
 
@@ -18,7 +28,8 @@ aproximados. No hay audio. No se ha usado nada de Murcia Driver.
 
 ## Modelos 3D de terceros (`assets/models/`)
 
-Descargados de Sketchfab en GLB con texturas de 1k. El juego solo los escala y los coloca.
+Adaptaciones de los modelos de Sketchfab abajo acreditados. Se simplificó la geometría y se trasladó
+el color de las texturas a los vértices. El juego reescala y coloca esas versiones en GLB.
 
 | Modelo | Autor | Licencia |
 | --- | --- | --- |
@@ -28,8 +39,8 @@ Descargados de Sketchfab en GLB con texturas de 1k. El juego solo los escala y l
 | [Carmen Conde (Estatua)](https://sketchfab.com/3d-models/carmen-conde-estatua-67e288f264c444b393e2105ef4494a0a) | [JonyCasMan](https://sketchfab.com/JonyCasMan) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [Escultura de Antonio Álvarez Alonso](https://sketchfab.com/3d-models/escultura-de-antonio-alvarez-alonso-7becc04bbf3743619495138534e4070b) | [ashleymnrq](https://sketchfab.com/ashleymnrq) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 
-La atribución se ve siempre en pantalla. `data/cartagena.json`, `data/extras.json` y
-`data/detail.json` son bases de datos derivadas de OpenStreetMap y se ofrecen bajo
+La atribución se ve siempre en pantalla. `data/cartagena.json`, `data/extras.json`,
+`data/detail.json` y `data/street-objects.json` son bases de datos derivadas de OpenStreetMap y se ofrecen bajo
 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
 
 ## Fotografías de las fachadas (`assets/facades/`)

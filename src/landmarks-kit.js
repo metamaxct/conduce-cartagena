@@ -67,6 +67,21 @@ export function quad(m, a, b, c, d, col) {
   m.tri(a, c, d, col);
 }
 
+// Barra de sección cuadrada entre dos puntos [x, y, z].
+export function beam(m, p, q, half, col) {
+  const d = new THREE.Vector3(q[0] - p[0], q[1] - p[1], q[2] - p[2]).normalize();
+  const u = new THREE.Vector3(0, 1, 0).cross(d);
+  if (u.lengthSq() < 1e-6) u.set(1, 0, 0);
+  u.normalize().multiplyScalar(half);
+  const v = d.clone().cross(u).normalize().multiplyScalar(half);
+  const corner = (o, a, b) => [o[0] + u.x * a + v.x * b, o[1] + u.y * a + v.y * b, o[2] + u.z * a + v.z * b];
+  const around = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+  around.forEach(([a, b], i) => {
+    const [c, e] = around[(i + 1) % 4];
+    quad(m, corner(p, a, b), corner(p, c, e), corner(q, c, e), corner(q, a, b), col);
+  });
+}
+
 // Polígono convexo en abanico.
 export function fan(m, points, col) {
   for (let i = 1; i < points.length - 1; i++) m.tri(points[0], points[i], points[i + 1], col);

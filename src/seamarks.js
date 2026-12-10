@@ -5,26 +5,71 @@ import { SEA_LIMIT } from './world.js';
 
 // Alturas de OpenStreetMap; colores de las fotos y de la luz de cada faro.
 export const LIGHTHOUSES = [
-  { mark: 'Faro de Navidad', colour: '#b8302a', height: 15 },
-  { mark: 'Faro de la Curra', colour: '#1f7a55', height: 14 },
+  { mark: 'Faro de Navidad', colour: '#b8302a', light: '#ff3734', height: 15, period: 10, starts: [0, 3], duration: 1 },
+  { mark: 'Faro de la Curra', colour: '#1f7a55', light: '#56ffaa', height: 14, period: 14, starts: [0, 3, 6], duration: 0.5 },
 ];
 export const SHIELD = { mark: 'Escudo de Cartagena', towards: [-860, -1490] }; // mira Alameda abajo
 
 const lambert = (color, extra) => new THREE.MeshLambertMaterial({ color, ...extra });
 
-function lighthouse({ colour, height }) {
+// Características de los números 23450 y 23470 del Libro de Faros.
+export function flashStrength({ period, starts, duration }, seconds) {
+  const phase = ((seconds % period) + period) % period;
+  for (const start of starts) {
+    const elapsed = phase - start;
+    if (elapsed < 0 || elapsed >= duration) continue;
+    return Math.min(1, elapsed / 0.07, (duration - elapsed) / 0.11);
+  }
+  return 0;
+}
+
+function glowTexture() {
+  const size = 48;
+  const pixels = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const r = Math.hypot((x + 0.5) * 2 / size - 1, (y + 0.5) * 2 / size - 1);
+      pixels.set([255, 255, 255, Math.round(242 * Math.max(0, 1 - r) ** 2.5)], (y * size + x) * 4);
+    }
+  }
+  const texture = new THREE.DataTexture(pixels, size, size);
+  texture.magFilter = texture.minFilter = THREE.LinearFilter;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+function lighthouse(spec, haloTexture) {
+  const { colour, height, light } = spec;
   const group = new THREE.Group();
   const add = (geometry, color, y) => {
     const mesh = new THREE.Mesh(geometry, lambert(color));
     mesh.position.y = y;
     group.add(mesh);
+    return mesh;
   };
   const shaft = height - 5;
   add(new THREE.CylinderGeometry(2.7, 3, 1, 20), '#a8a196', 0.5);
   add(new THREE.CylinderGeometry(1.45, 1.9, shaft, 20), '#ece9e1', 1 + shaft / 2);
   add(new THREE.CylinderGeometry(1.5, 1.45, 1.5, 20), colour, 1 + shaft + 0.75);
   add(new THREE.CylinderGeometry(2, 1.6, 0.6, 20), colour, 1 + shaft + 1.8);
-  add(new THREE.CylinderGeometry(1, 1, 1.2, 12), '#26363c', 1 + shaft + 2.7);
+  const lantern = add(new THREE.CylinderGeometry(1, 1, 1.2, 12), '#26363c', 1 + shaft + 2.7);
+  lantern.name = 'Linterna';
+  lantern.material.emissive.set(light);
+  lantern.material.emissiveIntensity = 0;
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+    color: light, map: haloTexture, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
+  }));
+  halo.name = 'Destello';
+  halo.position.y = lantern.position.y + 0.14;
+  halo.scale.set(13, 13, 1);
+  halo.visible = false;
+  group.add(halo);
+  group.userData.setLight = (night, seconds) => {
+    const strength = night * flashStrength(spec, seconds);
+    lantern.material.emissiveIntensity = strength * 2.8;
+    halo.visible = strength > 0;
+    halo.material.opacity = strength;
+  };
   add(new THREE.SphereGeometry(1.1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), colour, 1 + shaft + 3.3);
   add(new THREE.CylinderGeometry(0.04, 0.04, 0.9, 6), '#26363c', 1 + shaft + 4.8);
   const door = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.9, 0.2), lambert(colour));
@@ -112,10 +157,19 @@ export function buildSeamarks(world) {
     group.add(object);
     return mark;
   };
+  const beacons = [];
+  const halo = glowTexture();
   for (const light of LIGHTHOUSES) {
-    const mark = place(light.mark, lighthouse(light));
-    if (mark) world.addObstacle(mark.x, mark.z, 3);
+    const object = lighthouse(light, halo);
+    const mark = place(light.mark, object);
+    if (mark) {
+      world.addObstacle(mark.x, mark.z, 3);
+      beacons.push(object);
+    }
   }
+  group.userData.setNight = (level, seconds) => {
+    for (const beacon of beacons) beacon.userData.setLight(level, seconds);
+  };
   const object = shield(typeof document === 'undefined' ? null : shieldTexture());
   const mark = place(SHIELD.mark, object);
   if (mark) {

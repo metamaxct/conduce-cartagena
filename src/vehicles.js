@@ -18,6 +18,36 @@ export const VEHICLES = {
   dron: { name: 'Dron', fly: true, top: 18, reverse: 9, accel: 9, back: 9, brake: 9, turn: 2, grip: 3, half: [0.65, 0.65], climb: 6, sink: 5, ceiling: 150, floor: 1.5, camera: [10, 3.8], lean: 0 },
 };
 
+export const TURBO_DRONE = { ...VEHICLES.dron, id: 'dron-turbo', name: 'Dron turbo', top: 300 / 3.6 };
+
+export function createVehicleShortcuts(choose) {
+  const ids = Object.keys(VEHICLES);
+  let pending;
+  function cancel() {
+    clearTimeout(pending);
+    pending = undefined;
+  }
+  return {
+    cancel,
+    keydown({ code, repeat }) {
+      if (repeat) return;
+      const number = /^(?:Digit|Numpad)([1-9])$/.exec(code)?.[1];
+      const id = ids[Number(number) - 1];
+      if (!id) return;
+      if (id !== 'tuktuk' || pending !== undefined) {
+        cancel();
+        choose(id === 'tuktuk' ? TURBO_DRONE.id : id);
+        return;
+      }
+      // Espera al segundo 2 para que el dron pueda cambiar de modo sin aterrizar.
+      pending = setTimeout(() => {
+        pending = undefined;
+        choose(id);
+      }, 450);
+    },
+  };
+}
+
 // Lo que había guardado en localStorage puede ser de una versión anterior (la Vespa pasó a ser la moto).
 const RENAMED = { vespa: 'moto' };
 export function pickVehicle(saved) {
@@ -26,6 +56,12 @@ export function pickVehicle(saved) {
 }
 
 const paint = (color, extra) => new THREE.MeshLambertMaterial({ color, ...extra });
+
+function lens(mesh, front) {
+  mesh.userData.lens = front ? 'front' : 'rear';
+  mesh.material.emissive.copy(mesh.material.color);
+  mesh.material.emissiveIntensity = 0;
+}
 
 function kit() {
   const group = new THREE.Group();
@@ -75,8 +111,8 @@ function coche() {
   box(0.8, 0.16, 0.06, dark, 0, 0.74, 2.14); // calandra
   for (const z of [-2.15, 2.16]) box(0.52, 0.12, 0.02, '#f4f4f0', 0, 0.55, z); // matrículas
   for (const x of [-0.65, 0.65]) {
-    box(0.42, 0.13, 0.08, '#fff4c2', x, 0.8, 2.1);
-    box(0.36, 0.2, 0.08, '#ff3b30', x, 0.9, -2.11);
+    lens(box(0.42, 0.13, 0.08, '#fff4c2', x, 0.8, 2.1), true);
+    lens(box(0.36, 0.2, 0.08, '#ff3b30', x, 0.9, -2.11), false);
   }
   for (const x of [-1, 1]) box(0.2, 0.13, 0.22, red, x, 1.14, 0.82);
   for (const x of [-0.9, 0.9]) for (const z of [-1.38, 1.38]) wheel(0.38, 0.3, x, z);
@@ -100,8 +136,8 @@ function tuktuk() {
   }
   side([[-1.4, 2.0], [0.85, 2.0], [0.75, 2.14], [-0.4, 2.22], [-1.35, 2.12]], 1.45, cream);
   box(1.1, 0.5, 0.04, '#9fc3cf', 0, 1.62, 0.86).rotation.x = -0.35;
-  ball(0.1, '#fff4c2', 0, 0.95, 1.4);
-  for (const s of [-0.55, 0.55]) box(0.2, 0.14, 0.06, '#ff3b30', s, 0.75, -1.4);
+  lens(ball(0.1, '#fff4c2', 0, 0.95, 1.4), true);
+  for (const s of [-0.55, 0.55]) lens(box(0.2, 0.14, 0.06, '#ff3b30', s, 0.75, -1.4), false);
   rod([-0.32, 1.28, 0.62], [0.32, 1.28, 0.62], 0.025, '#2c3033');
   // Conductor.
   box(0.3, 0.12, 0.32, '#2c3033', 0, 0.88, 0.05);
@@ -126,7 +162,7 @@ function moto() {
   rod([0, 0.3, 0.7], [0, 1.1, 0.66], 0.042, '#b8bec4');
   rod([-0.34, 1.13, 0.64], [0.34, 1.13, 0.64], 0.025, '#2c3033');
   ball(0.1, body, 0, 1.13, 0.68, 1.2, 1, 1);
-  ball(0.065, '#fff4c2', 0, 1.13, 0.78);
+  lens(ball(0.065, '#fff4c2', 0, 1.13, 0.78), true);
   side([[-0.62, 0.86], [0.05, 0.86], [0.1, 0.95], [-0.6, 0.99]], 0.3, '#1d2026', 0.05);
   rod([0.16, 0.34, -0.5], [0.2, 0.3, -1.0], 0.04, '#6f757b');
   // Parrilla y caja trasera, con tapa, cinta blanca y rótulo en los lados.
@@ -137,7 +173,7 @@ function moto() {
     box(0.02, 0.1, 0.4, '#f4f1ea', s * 0.235, 1.22, -0.88);
     box(0.02, 0.1, 0.1, '#2b3a55', s * 0.237, 1.22, -0.88);
   }
-  box(0.4, 0.06, 0.02, '#ff3b30', 0, 1.09, -1.14);
+  lens(box(0.4, 0.06, 0.02, '#ff3b30', 0, 1.09, -1.14), false);
   box(0.12, 0.05, 0.02, '#f4f4f0', 0, 0.9, -1.07);
   // Piloto con mochila térmica.
   for (const s of [-0.12, 0.12]) {
@@ -175,7 +211,7 @@ function camioneta() {
   // Morro: paragolpes, calandra y faros.
   box(1.94, 0.26, 0.2, dark, 0, 0.62, 2.52);
   box(0.9, 0.22, 0.04, dark, 0, 0.98, 2.6);
-  for (const s of [-1, 1]) box(0.3, 0.14, 0.05, '#fff4c2', s * 0.7, 1.08, 2.57);
+  for (const s of [-1, 1]) lens(box(0.3, 0.14, 0.05, '#fff4c2', s * 0.7, 1.08, 2.57), true);
   for (const s of [-1, 1]) box(0.1, 0.3, 0.06, dark, s * 1.06, 1.7, 1.55);
   // Lateral de la caja: franja azul y paquete.
   for (const s of [-1, 1]) {
@@ -188,7 +224,7 @@ function camioneta() {
   box(0.03, 1.9, 0.03, '#b8bcc0', 0, 1.65, -2.6);
   for (const s of [-1, 1]) {
     box(0.05, 0.22, 0.04, dark, s * 0.1, 1.5, -2.62);
-    box(0.12, 0.42, 0.05, '#d02a2a', s * 0.86, 0.98, -2.62);
+    lens(box(0.12, 0.42, 0.05, '#d02a2a', s * 0.86, 0.98, -2.62), false);
   }
   box(1.94, 0.24, 0.2, dark, 0, 0.6, -2.62);
   box(0.5, 0.12, 0.02, '#f4f4f0', 0, 0.86, -2.65);
@@ -257,8 +293,8 @@ function tesla() {
   side([[-2.35, 0.42], [2.2, 0.36], [2.38, 0.62], [2.05, 0.84], [1.1, 0.99], [-1.55, 1.06], [-2.3, 0.98], [-2.4, 0.7]], 1.95, white, 0.16);
   side([[-1.75, 1.0], [-0.85, 1.43], [0.0, 1.5], [0.55, 1.42], [1.35, 0.96]], 1.66, '#1b232b', 0.14);
   side([[-0.8, 1.44], [0.0, 1.51], [0.35, 1.47], [0.35, 1.5], [0.0, 1.55], [-0.8, 1.48]], 1.4, white, 0.02);
-  box(1.75, 0.07, 0.05, '#ff2d20', 0, 0.9, -2.4);
-  for (const x of [-0.68, 0.68]) box(0.42, 0.08, 0.1, '#eaf6ff', x, 0.72, 2.28);
+  lens(box(1.75, 0.07, 0.05, '#ff2d20', 0, 0.9, -2.4), false);
+  for (const x of [-0.68, 0.68]) lens(box(0.42, 0.08, 0.1, '#eaf6ff', x, 0.72, 2.28), true);
   for (const x of [-1.03, 1.03]) box(0.18, 0.12, 0.24, white, x, 1.08, 0.95);
   box(1.9, 0.16, 4.1, '#20262c', 0, 0.36, 0);
   for (const x of [-0.92, 0.92]) for (const z of [-1.5, 1.48]) wheel(0.39, 0.28, x, z);
@@ -294,9 +330,9 @@ function bici() {
   add(new THREE.CylinderGeometry(0.1, 0.1, 0.13, 14).rotateZ(Math.PI / 2), dark, 0, 0.33, -0.06); // motor
   box(0.11, 0.045, 0.28, '#6b3d28', 0, 0.89, -0.25);
   rod([-0.27, 1.06, 0.29], [0.27, 1.06, 0.29], 0.018, dark);
-  box(0.08, 0.07, 0.06, '#fff4c2', 0, 0.9, 0.4);
+  lens(box(0.08, 0.07, 0.06, '#fff4c2', 0, 0.9, 0.4), true);
   box(0.24, 0.025, 0.34, dark, 0, 0.72, -0.6);
-  box(0.07, 0.05, 0.03, '#ff3b30', 0, 0.68, -0.78);
+  lens(box(0.07, 0.05, 0.03, '#ff3b30', 0, 0.68, -0.78), false);
   for (const s of [-1, 1]) box(0.09, 0.025, 0.07, dark, s * 0.13, 0.33 - s * 0.12, -0.06);
   // Ciclista.
   for (const s of [-1, 1]) {
@@ -316,5 +352,28 @@ const MODELS = { coche, tuktuk, moto, tesla, bici, camioneta, dron };
 export function vehicleModel(id) {
   const model = MODELS[id]();
   model.rotation.order = 'YXZ';
+  const lamps = model.children.filter((mesh) => mesh.userData.lens);
+  const front = lamps.filter((mesh) => mesh.userData.lens === 'front');
+  if (front.length) {
+    const origin = new THREE.Vector3();
+    for (const mesh of front) origin.add(mesh.position);
+    origin.divideScalar(front.length);
+    origin.z += 0.18;
+    model.userData.headlights = origin;
+  }
+  model.userData.lamps = lamps;
   return model;
+}
+
+export function lightVehicle(model, beam, night) {
+  const source = model.userData.headlights;
+  beam.intensity = source ? night * 180 : 0;
+  for (const mesh of model.userData.lamps) {
+    mesh.material.emissiveIntensity = night * (mesh.userData.lens === 'front' ? 1.75 : 0.8);
+  }
+  if (source && night > 0) {
+    model.localToWorld(beam.position.copy(source));
+    beam.target.position.set(source.x, source.y - 0.98, source.z + 17);
+    model.localToWorld(beam.target.position);
+  }
 }

@@ -7,6 +7,8 @@
 import * as THREE from '../vendor/three.module.js';
 import { SEA_LIMIT } from './world.js';
 import { sculptor } from './statues.js';
+import { monumentTurn } from './map-edits.js';
+import { fuenteSanGines } from './san-gines-fountain.js';
 
 // Miembro de dos tramos con la articulación redondeada.
 function limb(k, a, b, c, [r0, r1, r2], tone) {
@@ -481,29 +483,6 @@ function fuenteCalleReal(k) {
   return [[-2.2, 0.5, 1.3], [0, 0.6, 1.4], [2.4, 0.5, 1.3]];
 }
 
-// Fuente de la plaza de San Ginés: rincón de azulejos blanquiazules con león dorado y artesa curva.
-function fuenteSanGines(k) {
-  const tile = '#e9ecf3';
-  const blue = '#1f3f93';
-  const stone = '#e1ddd0';
-  // Dos cachetes de piedra clara con la curva de la moldura, y el lienzo de azulejos entre ellos.
-  for (const s of [-1, 1]) {
-    k.block(0.55, 0.9, 0, 1.3, stone, s * 1.45, 0);
-    k.plate(s > 0 ? [[0.95, 0.7], [1.7, 0.7], [1.7, 1.6], [1.5, 1.7], [1.1, 1.5]] : [[-1.7, 0.7], [-0.95, 0.7], [-1.1, 1.5], [-1.5, 1.7], [-1.7, 1.6]], 0.4, 0, stone);
-  }
-  k.block(2.4, 0.35, 0.3, 1.5, tile, 0, -0.2);
-  k.block(0.9, 0.5, 0.3, 2.45, tile, 0, -0.1);
-  for (const x of [-0.45, 0.45]) k.box(0.05, 2.1, 0.52, x, 1.35, -0.1, blue);
-  k.block(1.0, 0.55, 2.45, 2.55, blue, 0, -0.1);
-  // Escudo de la ciudad y mascarón de león.
-  k.box(0.3, 0.4, 0.03, 0, 2.05, 0.18, '#a97a3d');
-  k.ball(0.27, [0, 1.52, 0.18], '#c9b178', [1, 1.05, 0.28], 10);
-  k.rod([0, 1.15, 0.2], [0, 0.95, 0.3], 0.04, 0.035, '#9a9486', 4);
-  k.turned([[0.01, 0.0], [1.2, 0.1], [1.25, 0.55], [1.15, 0.6], [1.1, 0.4], [0.01, 0.35]], tile, { x: 0, z: 0.9, sz: 0.62, seg: 14 });
-  k.turned([[1.28, 0.5], [1.28, 0.6], [1.18, 0.6]], blue, { x: 0, z: 0.9, sz: 0.62, seg: 14 });
-  return [[-1, 0.5, 1.5], [1, 0.5, 1.5]];
-}
-
 // Pérgolas de la plaza de España: cuatro pilares blancos de resaltos con vigas de madera sobre un zócalo bajo.
 function pergolas(k) {
   const white = '#ebe8e0';
@@ -670,7 +649,8 @@ const PIECES = {
   n9869955614: { make: bultos, name: 'Escultura blanca (Héroes de Cavite) 2', photo: 'series-097', approx: true },
   n2797855143: { make: c101, name: 'Avión C-101 de la Patrulla Águila', photo: 'c101-1', r: 1.5 },
   calleReal: { make: fuenteCalleReal, name: 'Fuente de la calle Real', photo: 'fuente-calle-real-1', at: [-424.3, -305.2] },
-  sanGines: { make: fuenteSanGines, name: 'Fuente de la plaza de San Ginés', photo: 'fuente-sangines-1', at: [190.5, -132.8] },
+  sanGines: { make: fuenteSanGines, name: 'Fuente de la plaza de San Ginés', photo: 'fuente-sangines-1',
+    at: [192.7, -132.75], face: -1.31, r: 0.62 },
   pergolas: { make: pergolas, name: 'Pérgolas de la plaza de España', photo: 'plazaespana-pergolas-1', at: [-578.9, -692.1] },
   pinacho: { make: pinacho, name: 'Pinacho de Santa Lucía', photo: 'pinacho-1', at: [959.6, 90.2] },
   elcano: { make: elcano, name: 'Monumento a Juan Sebastián Elcano', photo: 'elcano-1', at: [294.8, 484.9], r: 1 },
@@ -700,8 +680,7 @@ function footprint(piece) {
 const hurl = (x, z, lx, lz, turn) => [x + lx * Math.cos(turn) + lz * Math.sin(turn), z - lx * Math.sin(turn) + lz * Math.cos(turn)];
 
 // El sitio libre más cercano al punto: devuelve { x, z, turn } con todos los discos fuera de calzada y edificio.
-function findSpot(world, piece, [x0, z0]) {
-  const discs = footprint(piece);
+function findSpot(world, piece, [x0, z0], discs) {
   const extra = piece.r ?? 1.2;
   const turnAt = (x, z) => {
     const road = world.nearestRoad(x, z, 4);
@@ -730,9 +709,13 @@ export function memorialSites(world, detail) {
   for (const [id, piece] of Object.entries(PIECES)) {
     const from = piece.at ?? points.get(id);
     if (!from) continue;
-    const spot = findSpot(world, piece, from);
+    const discs = footprint(piece);
+    const spot = findSpot(world, piece, from, discs);
     if (!spot) continue;
-    sites.push({ id, ...spot, from, y: Math.max(world.heightAt(spot.x, spot.z), SEA_LIMIT), name: piece.name, photo: piece.photo, approx: !!piece.approx });
+    const acceptsTurn = (turn) => discs.every(([lx, lz, r]) => clear(world, ...hurl(spot.x, spot.z, lx, lz, turn), r));
+    const requested = monumentTurn(world, id, spot.turn);
+    const turn = requested === spot.turn || acceptsTurn(requested) ? requested : spot.turn;
+    sites.push({ id, ...spot, turn, from, y: Math.max(world.heightAt(spot.x, spot.z), SEA_LIMIT), name: piece.name, photo: piece.photo, approx: !!piece.approx, acceptsTurn });
   }
   return sites;
 }

@@ -4,6 +4,7 @@
 // (su derecha es -x), y luego se gira y se lleva a su sitio.
 import * as THREE from '../vendor/three.module.js';
 import { SEA_LIMIT } from './world.js';
+import { monumentTurn } from './map-edits.js';
 
 // Acumula geometrías de Three, ya colocadas, en una sola malla con color por vértice.
 export function sculptor() {
@@ -566,7 +567,7 @@ export function statueSites(world, detail) {
       [x, z] = spot;
     }
     const road = world.nearestRoad(x, z, 4);
-    const turn = work.face ?? (road ? Math.atan2(road.x - x, road.z - z) : 0);
+    const turn = monumentTurn(world, id, work.face ?? (road ? Math.atan2(road.x - x, road.z - z) : 0));
     sites.push({ id, x, z, from, turn, y: work.sea ? 0 : Math.max(world.heightAt(x, z), SEA_LIMIT) });
   }
   return sites;

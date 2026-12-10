@@ -231,17 +231,19 @@ function hangsInTunnel(world, [p, q, r]) {
   });
 }
 
-function roadMeshes(world) {
+function roadMeshes(world, replacesRoad, halfLane) {
   const tiles = byTile(collector);
   const theatre = world.data.extras?.theatre;
   for (const road of world.data.roads) {
     if (road.t) continue;
+    const customized = replacesRoad && (['footway', 'pedestrian', 'path', 'living_street', 'service', 'unclassified'].includes(road.k)
+      || (road.k === 'tertiary' && road.n === 'Calle del Duque'));
     // Los senderos del interior del Teatro Romano quedan bajo el graderío.
     if (theatre && (road.k === 'footway' || road.k === 'steps') && road.p.every(([x, z]) => pointInRing(x, z, theatre))) continue;
     // La senda de bici del Roldán es de tierra compactada, no de asfalto rojo como los carriles de la ciudad.
     const [tone, lift] = road.bike ? ['#b79a68', 0.14] : ROAD_STYLE[road.k] ?? ['#4a4c4f', 0.22];
     const c = new THREE.Color(tone);
-    const half = road.w / 2;
+    const half = halfLane(road);
     for (let i = 1; i < road.p.length; i++) {
       const [ax, az] = road.p[i - 1];
       const [bx, bz] = road.p[i];
@@ -276,6 +278,7 @@ function roadMeshes(world) {
         const next = row(from + ((to - from) * p) / parts);
         for (let k = 0; k < across.length - 1; k++) {
           for (const triangle of [[prev[k], prev[k + 1], next[k]], [next[k], prev[k + 1], next[k + 1]]]) {
+            if (customized && triangle.every(([x, , z]) => replacesRoad(road, x, z))) continue;
             if (!hangsInTunnel(world, triangle)) for (const v of triangle) out.vertex(v[0], v[1], v[2], c);
           }
         }
@@ -539,14 +542,9 @@ function label(text) {
   return sprite;
 }
 
-export function buildCity(world) {
+export function buildCity(world, replacesRoad, halfLane = (road) => road.w / 2) {
   const group = new THREE.Group();
-  group.add(...terrainMesh(world), ...roadMeshes(world), ...buildingMeshes(world), ...chimneys(world));
-  const sea = new THREE.Mesh(
-    new THREE.PlaneGeometry(8000, 8000).rotateX(-Math.PI / 2),
-    new THREE.MeshPhongMaterial({ color: '#1f6f8b', shininess: 90, transparent: true, opacity: 0.92 }),
-  );
-  group.add(sea);
+  group.add(...terrainMesh(world), ...roadMeshes(world, replacesRoad, halfLane), ...buildingMeshes(world), ...chimneys(world));
   for (const mark of world.data.landmarks) {
     const sprite = label(mark.n);
     const ground = Math.max(world.heightAt(mark.x, mark.z), 0);

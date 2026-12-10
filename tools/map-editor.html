@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Editor del mapa · Cartagena Ciudad</title>
+  <link rel="stylesheet" href="./map-editor.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <div><p>Cartagena Ciudad</p><h1>Editor del mapa</h1></div>
+    </div>
+    <div class="top-actions">
+      <span id="status" role="status">Cargando el mapa…</span>
+      <a class="button" href="../">Jugar en 3D</a>
+      <button class="primary" id="save" type="button" disabled>Guardar cambios</button>
+    </div>
+  </header>
+
+  <section id="startup-help" class="startup-help" hidden>
+    <h2>Abre el editor desde el servidor local</h2>
+    <p>Haz doble clic en <strong>editar-mapa.cmd</strong> desde la carpeta del proyecto y deja abierta su ventana.</p>
+    <a class="button" href="http://127.0.0.1:8795/tools/map-editor.html">Abrir el editor local ↗</a>
+  </section>
+  <noscript><p class="startup-help">Activa JavaScript en el navegador para cargar el mapa.</p></noscript>
+
+  <main>
+    <section id="map" class="map" aria-label="Plano de Cartagena">
+      <canvas id="canvas" tabindex="0" aria-label="Mapa interactivo con edificios y monumentos" aria-describedby="map-help"></canvas>
+      <div class="map-tools" role="group" aria-label="Herramientas del mapa">
+        <button id="pick" type="button" aria-pressed="true">Seleccionar</button>
+        <button id="area" type="button" aria-pressed="false">Área</button>
+        <button id="cells" type="button" aria-pressed="false">Celdas</button>
+        <label class="grid-setting" for="grid">Cuadrícula</label>
+        <select id="grid"><option value="auto">Auto</option><option value="25">25 m</option><option value="50">50 m</option><option value="100">100 m</option><option value="250">250 m</option><option value="0">Oculta</option></select>
+      </div>
+      <div class="compass" aria-label="Norte arriba"><strong>N</strong><span aria-hidden="true">▲</span></div>
+      <div class="zoom" role="group" aria-label="Escala del mapa">
+        <button id="zoom-in" type="button" aria-label="Acercar">+</button>
+        <button id="zoom-out" type="button" aria-label="Alejar">−</button>
+        <button id="fit" type="button" aria-label="Ver mapa completo" title="Ver mapa completo">⌗</button>
+      </div>
+      <div class="map-footer">
+        <span id="map-help">Clic para seleccionar · Mayús para añadir · Arrastra para mover</span>
+        <span id="coordinates" aria-hidden="true">X 0 · Z 0</span>
+      </div>
+    </section>
+
+    <aside class="side" aria-label="Inspección y encargos">
+      <section class="panel finder">
+        <label class="section-title" for="search">Buscar en el mapa</label>
+        <input id="search" type="search" placeholder="Calle, lugar, edificio o monumento" autocomplete="off" disabled>
+        <div id="results" class="results" hidden></div>
+      </section>
+
+      <section class="panel selection">
+        <div class="section-line"><h2>Selección</h2><button class="quiet" id="clear" type="button" hidden>Limpiar</button></div>
+        <p id="selection-empty" class="hint">Usa Celdas para marcar dónde quieres colocar algo, o Área para seleccionar varios edificios.</p>
+        <p id="selection-name" class="selection-name" hidden></p>
+        <p id="selection-meta" class="hint" hidden></p>
+        <div id="rotate" class="rotate" hidden>
+          <label for="heading">Orientación</label>
+          <div class="heading-controls">
+            <input id="heading-slider" type="range" min="0" max="359" aria-label="Orientación en grados">
+            <input id="heading" type="number" min="0" max="359" step="1" aria-label="Grados de orientación">
+            <span aria-hidden="true">°</span>
+          </div>
+          <p id="heading-message" class="hint" aria-live="polite">0° norte · 90° este</p>
+          <div class="split"><button id="aim" type="button" aria-pressed="false">Apuntar en el mapa</button><button class="quiet" id="reset-heading" type="button">Restaurar</button></div>
+        </div>
+        <form id="request" hidden>
+          <label for="kind">Encargo</label>
+          <select id="kind"><option value="modelar">Modelar en 3D</option><option value="corregir">Corregir un detalle</option><option value="colocar">Colocar elementos</option></select>
+          <label for="note">Indicaciones <span class="hint">(opcional)</span></label>
+          <textarea id="note" rows="3" maxlength="2000" placeholder="Ej. Modelar las fachadas que dan a la plaza."></textarea>
+          <button type="submit" id="add">Añadir encargo</button>
+        </form>
+      </section>
+
+      <section class="panel queue">
+        <div class="section-line"><h2>Encargos <span class="count" id="queue-count">0</span></h2><button class="quiet" id="copy" type="button" disabled>Copiar para Codex</button></div>
+        <div id="queue"></div>
+      </section>
+    </aside>
+  </main>
+  <script>
+    {
+      const showStartupHelp = (message) => {
+        const status = document.getElementById('status');
+        status.textContent = message;
+        status.setAttribute('data-error', '');
+        document.getElementById('startup-help').hidden = false;
+      };
+      if (location.protocol === 'file:') {
+        showStartupHelp('Has abierto el archivo HTML directamente.');
+      } else {
+        import('./map-editor.js').catch((error) => {
+          showStartupHelp('No se pudieron cargar los archivos del editor.');
+          console.error(error);
+        });
+      }
+    }
+  </script>
+</body>
+</html>

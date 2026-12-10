@@ -21,7 +21,7 @@ export function pointInRing(x, z, ring) {
   return inside;
 }
 
-function segmentDistance(x, z, a, b) {
+export function segmentDistance(x, z, a, b) {
   const dx = b[0] - a[0];
   const dz = b[1] - a[1];
   const len2 = dx * dx + dz * dz;
@@ -185,7 +185,7 @@ export function tunnelFrame({ a, u }, x, z) {
 
 export const tunnelFloor = ({ y, length }, s) => y[0] + (y[1] - y[0]) * Math.max(0, Math.min(1, s / length));
 
-export function createWorld(data) {
+export function createWorld(data, { groundOverlay } = {}) {
   const { x0, z0, step, nx, nz, h } = data.terrain;
   // Fuera del centro hay una segunda rejilla, de 10 m (data.far): manda donde no llega la fina (far.fine).
   const far = data.far;
@@ -209,8 +209,9 @@ export function createWorld(data) {
   }
   const centre = data.terrain;
   function heightAt(x, z) {
-    if (fine && !(x >= fine[0] && x <= fine[1] && z >= fine[2] && z <= fine[3])) return sample(far, x, z);
-    return sample(centre, x, z);
+    const distant = fine && !(x >= fine[0] && x <= fine[1] && z >= fine[2] && z <= fine[3]);
+    const y = sample(distant ? far : centre, x, z);
+    return groundOverlay ? groundOverlay(x, z, y) : y;
   }
   // Los recuadros que forman el mapa jugable (el centro y la ampliación); sin ellos, el cuadro del centro.
   const { minX, maxX, minZ, maxZ } = data.bounds;

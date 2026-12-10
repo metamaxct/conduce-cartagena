@@ -39,6 +39,8 @@ export const OUTER = {
   oeste1b: box(-3400, -1252.4, -2400, -700),
   oeste2a: box(-5600, -3400, -700, 1500),
   oeste2b: box(-3400, -1252.4, -700, 1500),
+  // Tramo de la A-30 entre el viaducto de Alfonso XIII y la salida a Cabezo Beaza.
+  enlace: box(1587.6, 2880, -1769.2, -735),
 };
 // El recuadro que lo abarca todo (para bajar el relieve de una vez y para la rejilla lejana).
 export const WIDE = box(

@@ -37,7 +37,7 @@ export const FORO = [
 export const FACADES = {
   w56061901: { name: 'Casa Maestre', fronts: [[9, 7]], material: 'ashlar', floors: 4, special: 'maestre' },
   w226853347: { name: 'Casa Gorguera', fronts: [[1, 5], [0, 3]], material: 'sand', floors: 4, special: 'gorguera' },
-  w226853357: { name: 'Almacenes Latorre', fronts: [[0, 4], [4, 3], [5, 2]], material: 'brick', floors: 4, special: 'latorre' },
+  w226853357: { name: 'Almacenes Latorre', fronts: [[0, 4], [1, 1], [2, 4], [4, 3], [5, 2]], material: 'brick', floors: 4, special: 'latorre' },
   w226853338: { fronts: [[2, 4]], material: 'ivory', floors: 5, gallery: 'ends' },
   w226853360: { fronts: [[2, 4]], material: 'cream', floors: 6, gallery: 'middle' },
   w226853336: { fronts: [[2, 2], [1, 3]], material: 'ashlar', floors: 5, gallery: 'middle' },
@@ -49,11 +49,10 @@ export const FACADES = {
   w226853359: { fronts: [[1, 3], [0, 4]], material: 'rose', floors: 4, gallery: 'ends' },
   w226853344: { fronts: [[3, 4], [2, 3]], material: 'sand', floors: 4, gallery: 'middle' },
   w226853343: { fronts: [[3, 3]], material: 'ivory', floors: 4 },
-  w226853353: { fronts: [[9, 6]], material: 'sand', floors: 5, gallery: 'middle' },
-  w226853367: { fronts: [[0, 6]], material: 'ivory', floors: 7, special: 'modern' },
+  w226853353: { fronts: [[9, 6], [2, 7], [3, 1]], material: 'sand', floors: 5, gallery: 'middle' },
+  w226853367: { fronts: [[0, 6], [1, 3], [2, 6]], material: 'ivory', floors: 7, special: 'modern' },
   w226853349: { fronts: [[5, 5], [0, 3]], material: 'cream', floors: 3 },
   w226853350: { fronts: [[1, 3], [0, 2]], material: 'ashlar', floors: 5 },
-  w226853371: { fronts: [[7, 2], [8, 3]], material: 'sand', floors: 3 },
   w226755140: { name: 'Quiosco de la plaza de San Francisco', special: 'kiosk' },
 };
 

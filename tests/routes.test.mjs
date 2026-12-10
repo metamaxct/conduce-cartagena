@@ -9,6 +9,7 @@ import { buildTunnels } from '../src/tunnels.js';
 import { solidSites } from '../src/sites.js';
 import { wallPieces } from '../src/details.js';
 import { createRoadNet, routeField, routeFrom, tourStops } from '../src/tours.js';
+import { createNavGraph, findRoute } from '../src/navigation.js';
 
 const read = (path) => JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'));
 
@@ -76,7 +77,7 @@ function drive(world, path) {
   const car = createCar({ x: path[0][0], z: path[0][1], heading: Math.atan2(path[3][0] - path[0][0], path[3][1] - path[0][1]) });
   // Mirando ya hacia el camino; solo se recoloca si ahí no cabe.
   if (carBlocked(world, car.x, car.z, car.heading)) resetCar(world, car);
-  const log = { tunnels: new Map(), resets: 0, stuck: null };
+  const log = { tunnels: new Map(), resets: 0, stuck: null, maxStep: 0 };
   let at = 0;
   let since = 0;
   let best = 0;
@@ -88,7 +89,9 @@ function drive(world, path) {
     const aim = path[Math.min(path.length - 1, at + 3)];
     const turn = Math.atan2(Math.sin(Math.atan2(aim[0] - car.x, aim[1] - car.z) - car.heading), Math.cos(Math.atan2(aim[0] - car.x, aim[1] - car.z) - car.heading));
     const wanted = Math.abs(turn) > 0.5 ? 4 : 9;
+    const lastLevel = car.level;
     stepCar(world, car, { throttle: car.speed < wanted ? 0.7 : car.speed > wanted + 2 ? -0.5 : 0, steer: Math.max(-1, Math.min(1, turn * 2.5)) }, 1 / 30);
+    if (Number.isFinite(lastLevel)) log.maxStep = Math.max(log.maxStep, Math.abs(car.level - lastLevel));
     if (car.tunnel) {
       const { s } = tunnelFrame(car.tunnel, car.x, car.z);
       const above = world.heightAt(car.x, car.z) - tunnelFloor(car.tunnel, s);
@@ -248,6 +251,23 @@ const markOf = (world, name) => {
   return [m.x, m.z];
 };
 const startOf = (world) => [world.data.start.x, world.data.start.z];
+
+test('desde Alfonso XIII se llega a Cabezo Beaza por la A-30 y se vuelve por su incorporación', () => {
+  const world = setup();
+  const graph = createNavGraph(world);
+  const entry = markOf(world, 'Acceso A-30 a Cabezo Beaza');
+  for (const [from, to] of [[[880, -780], entry], [entry, [880, -792]]]) {
+    const route = findRoute(graph, graph.nearest(...from), graph.nearest(...to));
+    assert.ok(route);
+    assert.ok(route.roads.some((road) => road.k === 'motorway' && road.p.some(([x, z]) => x > 1800 && z > -1750)));
+    assert.ok(route.roads.some((road) => road.k === 'motorway_link'));
+    assert.ok(route.roads.some((road) => road.n === 'Avenida de Luxemburgo'));
+    const log = drive(world, dense(route.points));
+    assert.equal(log.stuck, null, JSON.stringify(log.stuck));
+    assert.equal(log.resets, 0);
+    assert.ok(log.maxStep < 0.7, `salto de ${log.maxStep.toFixed(2)} m`);
+  }
+});
 
 for (const [name, maxGap] of [['Polígono Cabezo Beaza', 120], ['Parque Mediterráneo', 160], ['Polideportivo de Tentegorra', 120], ['Parque de los Canales', 200]]) {
   test(`se conduce del centro a ${name} y se vuelve`, () => {
