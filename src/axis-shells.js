@@ -2,8 +2,9 @@
 // Los cortes se aplican también a medianeras, patios y azoteas.
 const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 
-export function parcelShell(parts) {
-  const ends = parts.flatMap(({ a, b }) => [a, b]).sort((a, b) => a[1] - b[1]);
+export function parcelShell(parts, axis = [0, 1]) {
+  const project = ([x, z]) => x * axis[0] + z * axis[1];
+  const ends = parts.flatMap(({ a, b }) => [a, b]).sort((a, b) => project(a) - project(b));
   const a = ends[0], b = ends.at(-1), length = Math.hypot(b[0] - a[0], b[1] - a[1]);
   if (length < 0.4) return null;
   const x = (b[0] - a[0]) / length, z = (b[1] - a[1]) / length;

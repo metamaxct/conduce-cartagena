@@ -83,6 +83,11 @@ La Plaza de España y las dos aceras de la Alameda de San Antón tienen fachadas
 basadas en Catastro y fotografías. En la Alameda se han modelado por separado el
 antiguo Hospital de la Cruz Roja, la Fábrica de la Luz y El Corte Inglés.
 
+Reina Victoria Eugenia y la salida de Alfonso XIII hacia la A-30 tienen alzados
+por parcelas a partir de Catastro y ortofoto. Los modelos del Hospital del Rosell,
+Maristas y el Centro Cultural Ramón Alonso Luzzy incluyen sus accesos y fachadas
+principales.
+
 - `npm run data`: descarga lo que falte de OpenStreetMap, IGN y Catastro y genera `data/`.
 - `npm test`: relieve, colisiones, rutas a los faros, el escudo y Cala Cortina, mando, vehículos, sonido,
   mobiliario, teatro, fachadas, Arsenal, iglesias, remates y monumentos, sin navegador.

@@ -24,6 +24,9 @@ import { alamedaBuildings, buildAlamedaBuildings } from './alameda-buildings.js'
 import { PASEO13_APPEARANCES } from './paseo13-appearances.js';
 import { PASEO13_FRONTS, PASEO13_REPLACED_BUILDINGS } from './paseo13-plan.js';
 import { buildPaseoBuildings, paseoBuildingIndices } from './paseo13-buildings.js';
+import { ENSANCHE_APPEARANCES } from './ensanche-appearances.js';
+import { buildEnsancheBuildings, ensancheBuildings } from './ensanche-buildings.js';
+import { REINA_FRONTS, SALIDA_FRONTS } from './ensanche-plan.js';
 import { GATE } from './arsenal-plan.js';
 import { createModelStreaming } from './models.js';
 import { loadJson } from './resources.js';
@@ -179,10 +182,12 @@ async function start() {
   const reyKiosks = reyKioskBuildings(world);
   const alamedaLandmarks = alamedaBuildings(world);
   const paseoLandmarks = paseoBuildingIndices(world);
+  const ensancheLandmarks = ensancheBuildings(world);
   const customBuildings = [
     ...landmarkBuildings(world), ...placeBuildings(world), ...fortBuildings(world), ...civicBuildings(world),
     ...ancientBuildings(world), ...outerBuildings(world), ...historicBuildings(world), ...sportsBuildings(world, sports),
     ...nostromo, ...railFacilities, ...reyKiosks, ...sanFrancisco, ...alamedaLandmarks, ...paseoLandmarks,
+    ...ensancheLandmarks,
   ];
   const sites = siteBuildings(world);
   // photoFree también descarta recortes que apuntan a otro inmueble, como la iglesia del Carmen.
@@ -197,13 +202,17 @@ async function start() {
     fronts: PASEO13_FRONTS, appearances: PASEO13_APPEARANCES,
     replacedBuildings: PASEO13_REPLACED_BUILDINGS, skipBuildings: ownShells,
   });
-  const replacedFacades = new Set([...axis.replaced, ...alameda.replaced, ...paseo.replaced]);
+  const options = { appearances: ENSANCHE_APPEARANCES, replacedBuildings: [], skipBuildings: ownShells };
+  const reina = prepareAxisElevations(world, ownShells, { ...options, fronts: REINA_FRONTS });
+  const salida = prepareAxisElevations(world, ownShells, { ...options, fronts: SALIDA_FRONTS });
+  const axes = [axis, alameda, paseo, reina, salida];
+  const replacedFacades = new Set(axes.flatMap(({ replaced }) => [...replaced]));
   for (const key of world.photoEdges) {
     const i = Number(key.split(':')[0]);
     if (i === reusedGate || unused.has(i) || replacedFacades.has(i)) world.photoEdges.delete(key);
   }
-  world.axisShells = new Map([...axis.shells, ...alameda.shells, ...paseo.shells]);
-  for (const key of [...axis.edgeKeys, ...alameda.edgeKeys, ...paseo.edgeKeys]) world.modelledEdges.add(key);
+  world.axisShells = new Map(axes.flatMap(({ shells }) => [...shells]));
+  for (const { edgeKeys } of axes) for (const key of edgeKeys) world.modelledEdges.add(key);
   const elevations = facadePlan.filter(({ facade }) => facade.building !== reusedGate &&
     !unused.has(facade.building) && !replacedFacades.has(facade.building));
   fillCredits(facades.filter((f) => !unused.has(f.building) && !replacedFacades.has(f.building)));
@@ -229,6 +238,9 @@ async function start() {
     buildElevations(world, axis.facades, { name: 'Mayor, Puertas de Murcia y Carmen', tileSize: 96 }),
     buildElevations(world, alameda.facades, { name: 'Plaza de España y Alameda de San Antón', tileSize: 112 }),
     buildElevations(world, paseo.facades, { name: 'Paseo de Alfonso XIII', tileSize: 112 }),
+    buildElevations(world, reina.facades, { name: 'Avenida Reina Victoria Eugenia', tileSize: 112 }),
+    buildElevations(world, salida.facades, { name: 'Alfonso XIII y subida a la A-30', tileSize: 112 }),
+    buildEnsancheBuildings(world, ensancheLandmarks),
     buildAlamedaBuildings(world, alamedaLandmarks),
     buildPaseoBuildings(world, paseoLandmarks),
     buildLandmarks(world), rooftopModels, monuments, seamarks, buildTunnels(world), buildBridges(world), buildGisbert(world), buildLiftArea(world), buildSites(world), buildPlaces(world), buildForts(world), buildCivic(world), buildAncient(world), buildOuter(world), buildHistoric(world), buildDetails(world, detail), buildStatues(world, detail), buildMemorials(world, detail),

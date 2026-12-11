@@ -32,18 +32,23 @@ function openings(code, height, bottom, ground = false) {
   return [bottom - height, bottom, 1, 'window', centers];
 }
 
-function appearanceFor(record) {
+function appearanceFor(record, length) {
   if (typeof record === 'number') return ELEVATIONS[record];
   const [floors, wall, trim, pattern, shops, details = {}] = record;
   const floorPlan = pattern.split('/');
   const groundHeight = floors === 1 ? 88 : Math.min(37, 130 / floors);
   const commercialBand = 100 - groundHeight;
   const row = (commercialBand - 5) / Math.max(1, floors - 1);
-  const rows = [openings(shops, floors === 1 ? 78 : groundHeight * 0.83, 100, true)];
+  const fit = (code, pitch) => {
+    if (!pitch || !code) return code;
+    const count = Math.max(1, Math.round(length / pitch));
+    return Array.from({ length: count }, (_, i) => code[i % code.length]).join('');
+  };
+  const rows = [openings(fit(shops, details.shopPitch), floors === 1 ? 78 : groundHeight * 0.83, 100, true)];
   const bands = [3];
   if (floors > 1) bands.push(commercialBand);
   for (let i = 0; i < floors - 1; i++) {
-    const code = floorPlan[Math.min(i, floorPlan.length - 1)];
+    const code = fit(floorPlan[Math.min(i, floorPlan.length - 1)], details.bayPitch);
     const v = commercialBand - i * row - row * 0.21;
     rows.push(openings(code, row * 0.66, v));
     if (code.includes('l') || (i > 0 && details.masonry === 'stone')) bands.push(v + row * 0.11);
@@ -101,8 +106,8 @@ export function prepareAxisElevations(world, ownShells = new Set(), {
       if (typeof record === 'number') replaced.add(record);
       edgeKeys.add(`${i}:${part.i}`);
     }
-    if (!ownShells.has(i) && parts.length) {
-      const shell = parcelShell(parts);
+    if (!ownShells.has(i) && parts.length && !plan.keepShell) {
+      const shell = parcelShell(parts, plan.shellAxis);
       if (shell) {
         shells.set(i, shell);
         building.h = Math.max(...parts.map((p) => p.top - low));
@@ -117,7 +122,7 @@ export function prepareAxisElevations(world, ownShells = new Set(), {
       facades.push({
         facade: { building: i, key: `${building.id}:${ref}:${n}` },
         building, front: { edges, out, length }, height,
-        street: plan.street, elevation: appearanceFor(appearances[ref]),
+        street: plan.street, elevation: appearanceFor(appearances[ref], length),
       });
     }
   }
