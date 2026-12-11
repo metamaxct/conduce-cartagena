@@ -17,7 +17,7 @@ function factory(m, _group, p, y) {
   const brick = '#b99873', glass = '#526359', plinth = '#676663';
   const main = [p[1], p[2], p[3], [-860.7, -1581.67], [-835.08, -1517.44]];
   const annex = [main[4], main[3], p[5], p[6], p[0]];
-  const [south, west, corner] = edgesOf(main);
+  const [west, corner, north, , south] = edgesOf(main);
   const eave = y + 8.6;
   const ridge = y + 12.35;
   const mid = south.f.at(south.len / 2, 0);
@@ -32,7 +32,7 @@ function factory(m, _group, p, y) {
   }
   // En la Alameda se alternan las pilastras de piedra, los huecos grandes
   // de la nave, las parejas de ventanas altas y los respiraderos del zócalo.
-  for (const [edge, count] of [[west, 10], [corner, 1], [edgesOf(main)[3], 3]]) {
+  for (const [edge, count] of [[west, 10], [corner, 1], [north, 2]]) {
     const { f, len } = edge;
     const pitch = len / count;
     for (let i = 0; i < count; i++) {
