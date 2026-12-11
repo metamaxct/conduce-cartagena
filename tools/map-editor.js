@@ -11,6 +11,7 @@ import { MONUMENT_MODEL_SLOTS } from '../src/models.js';
 import { PERAL } from '../src/peral.js';
 import { prepareStationMap, STATION_MONUMENTS } from '../src/station-plan.js';
 import { prepareAlamedaMap } from '../src/alameda-plan.js';
+import { INMACULADA_MONUMENT, preparePlazaDestinations } from '../src/plazas-plan.js';
 
 const $ = (id) => document.getElementById(id);
 const labelFor = { building: 'Edificio', monument: 'Monumento', street: 'Calle', place: 'Lugar' };
@@ -38,6 +39,7 @@ function monumentsOf(world, detail) {
     ...Object.entries(MONUMENT_MODEL_SLOTS).map(([id, slot]) => ({ id, ...slot, turn: 0 })),
     { id: 'peral', x: PERAL.x, z: PERAL.z, name: 'Submarino Peral (rotonda)', fixed: true },
     ...STATION_MONUMENTS,
+    INMACULADA_MONUMENT,
   ];
   return available.map((site) => ({
     ...site,
@@ -67,6 +69,7 @@ function setup(data, detail, edits) {
   }
   prepareStationMap(data);
   prepareAlamedaMap(data);
+  preparePlazaDestinations(data);
   const world = createWorld(data);
   const buildings = data.buildings.filter((b) => !b.gone).map((building) => {
     const [x, z] = centroid(building.p);

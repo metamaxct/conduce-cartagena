@@ -1,7 +1,8 @@
 // Los vehículos que se pueden conducir: cómo se mueven, cuánto ocupan y cómo se ven.
-// Formas propias y aproximadas, sin logotipos. Todos miran hacia +z con las ruedas en y = 0.
+// Formas propias, sin logotipos. Todos miran hacia +z.
 import * as THREE from '../vendor/three.module.js';
 import { CAR } from './world.js';
+import { mesher, quad } from './landmarks-kit.js';
 
 export const VEHICLES = {
   coche: { name: 'Coche', ...CAR },
@@ -16,6 +17,7 @@ export const VEHICLES = {
   // Dron: no usa la calzada. Velocidad horizontal máxima 18 m/s, sube a 6 m/s y baja a 5 m/s, entre
   // 1,5 m sobre lo que tenga debajo y 150 m. Lo mueve stepDrone (drone.js).
   dron: { name: 'Dron', fly: true, top: 18, reverse: 9, accel: 9, back: 9, brake: 9, turn: 2, grip: 3, half: [0.65, 0.65], climb: 6, sink: 5, ceiling: 150, floor: 1.5, camera: [10, 3.8], lean: 0 },
+  lancha: { name: 'Lancha', water: true, top: 65 / 3.6, reverse: 3, accel: 4.5, brake: 7.5, turn: 1.45, half: [1.22, 3.1], camera: [10, 4.4] },
 };
 
 export const TURBO_DRONE = { ...VEHICLES.dron, id: 'dron-turbo', name: 'Dron turbo', top: 300 / 3.6 };
@@ -347,7 +349,54 @@ function bici() {
   return group;
 }
 
-const MODELS = { coche, tuktuk, moto, tesla, bici, camioneta, dron };
+function lancha() {
+  const { group, box, rod } = kit();
+  const hull = mesher();
+  const white = '#ebeee8', teal = '#176879', trim = '#204050';
+  const stations = [
+    [-2.84, 0.99, 0.53, -0.33], [-1.52, 1.17, 0.64, -0.43],
+    [0.5, 1.16, 0.69, -0.48], [1.65, 0.95, 0.80, -0.34],
+    [2.44, 0.55, 0.93, -0.16], [3.05, 0.03, 1.02, 0.18],
+  ];
+  const rim = ([z, w, top], side) => [side * w, top, z];
+  const seam = ([z, w, top], side) => [side * w * 0.91, top - 0.18, z];
+  const chine = ([z, w, , bottom], side) => [side * w * 0.70, bottom * 0.55, z];
+  const keel = ([z, , , bottom]) => [0, bottom, z];
+  for (let i = 1; i < stations.length; i++) {
+    const a = stations[i - 1], b = stations[i];
+    for (const side of [-1, 1]) {
+      quad(hull, rim(a,side), rim(b,side), seam(b,side), seam(a,side), white);
+      quad(hull, seam(a,side), seam(b,side), chine(b,side), chine(a,side), teal);
+      quad(hull, chine(a,side), chine(b,side), keel(b), keel(a), trim);
+    }
+    if (i >= 3) quad(hull, rim(a,-1), rim(b,-1), rim(b,1), rim(a,1), white);
+  }
+  const stern = stations[0];
+  quad(hull, rim(stern,-1), rim(stern,1), chine(stern,1), chine(stern,-1), teal);
+  hull.tri(chine(stern,-1), chine(stern,1), keel(stern), trim);
+  group.add(new THREE.Mesh(hull.geometry(), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })));
+  box(1.72, 0.13, 3.34, '#ab9476', 0, 0.45, -1.02);
+  for (const side of [-1, 1]) {
+    rod([side * 0.97, 0.58, -2.54], [side * 1.10, 0.74, 0.6], 0.045, trim);
+    rod([side * 1.01, 0.81, 1.45], [side * 0.15, 1.16, 2.92], 0.031, '#b7c8ce');
+    rod([side * 0.9, 0.86, 1.72], [side * 0.9, 0.67, 1.72], 0.025, '#b7c8ce');
+    const seat = box(0.52, 0.18, 0.47, white, side * 0.44, 0.74, -0.79);
+    box(0.52, 0.48, 0.13, white, seat.position.x, 0.99, -1.02).rotation.x = 0.12;
+    lens(box(0.14, 0.09, 0.18, side > 0 ? '#f1423e' : '#3ad27b', side * 0.86, 0.86, 1.71), false);
+  }
+  box(1.62, 0.29, 0.57, white, 0, 0.65, -2.34);
+  box(1.18, 0.55, 0.7, white, 0, 0.84, 0.37);
+  box(1.25, 0.47, 0.045, '#587b8c', 0, 1.33, 0.71).rotation.x = -0.31;
+  box(0.30, 0.16, 0.27, trim, 0.38, 1.09, 0.04);
+  box(0.43, 0.62, 0.44, '#2b3439', 0, 0.28, -2.94);
+  rod([0, 0.42, -3.09], [0, -0.4, -3.17], 0.10, '#29393f');
+  rod([-0.76, 0.78, -2.36], [-0.76, 1.89, -2.36], 0.025, '#adbfc4');
+  lens(box(0.10, 0.09, 0.10, '#fff3d4', -0.76, 1.92, -2.36), false);
+  group.name = 'Lancha';
+  return group;
+}
+
+const MODELS = { coche, tuktuk, moto, tesla, bici, camioneta, dron, lancha };
 
 export function vehicleModel(id) {
   const model = MODELS[id]();

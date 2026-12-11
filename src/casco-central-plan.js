@@ -54,10 +54,6 @@ export const CENTRAL_BUILDINGS = {
     [2, 0, null, 1, 'claro', 3], [1, 0, null, 5, 'arena', 3],
   ] },
   w275389772: { street: 'Baronesa y Cañón', tone: 'ladrillo', floors: 4, fronts: [[2, 4], [3, 2], [4, 3]] },
-  w273735374: { street: 'Cañón', tone: 'arena', sections: [
-    [1, 0, 16.6, 5, 'arena', 4], [1, 16.6, null, 5, 'crema', 4],
-    [0, 0, null, 1, 'arena', 4], [2, 0, null, 1, 'crema', 4],
-  ] },
   w273735368: { street: 'Cañón', tone: 'crema', overlay: true, sections: [
     [6, 0, null, 2, 'crema', 4], [7, 0, null, 2, 'crema', 4], [8, 0, null, 1, 'ocre', 4],
     [9, 0, 5.8, 2, 'arena', 4], [9, 5.8, null, 1, 'rosa', 4],

@@ -1,6 +1,6 @@
 // Puerto deportivo, muelle de cruceros y La Curra. Modelos propios y medidas en metros.
 import * as THREE from '../vendor/three.module.js';
-import { SEA_LIMIT } from './world.js';
+import { SEA_LIMIT, segmentDistance } from './world.js';
 import { mesher, quad, fan, frame, box, lathe } from './landmarks-kit.js';
 
 const QUAY = [[-12.1, 518.8], [570, 480.6]];
@@ -457,6 +457,9 @@ export function buildHarbour(world) {
   add(logistics, 'Ysabel y El Camino Español · La Curra');
   if (curra.length && typeof document !== 'undefined') port.add(shipNames(curra));
   port.userData.plan = { pontoons, ships, curra, fishing };
+  const pontoonSegments = pontoons.map((pier) => [toXZ(pier.at(0, 0)), toXZ(pier.at(pier.length, 0))]);
+  world.harbourPontoonAt = (x, z) => x >= -2 && x <= 642 && z >= 288 && z <= 462 &&
+    pontoonSegments.some(([a, b]) => segmentDistance(x, z, a, b).d <= PONTOON_WIDTH / 2);
   world.mooredTopAt = (x, z) => {
     if (x >= -32 && x <= 682 && z >= 263 && z <= 565) return vesselTopAt(ships, x, z);
     if (x >= 780 && x <= 1010 && z >= 104 && z <= 360) return vesselTopAt(fishing, x, z);

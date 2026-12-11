@@ -22,8 +22,8 @@ function full() {
   return w;
 }
 
-test('hay siete vehículos en este orden y la Vespa ya no está', () => {
-  assert.deepEqual(Object.keys(VEHICLES), ['coche', 'tuktuk', 'moto', 'tesla', 'bici', 'camioneta', 'dron']);
+test('hay ocho vehículos en este orden y la Vespa ya no está', () => {
+  assert.deepEqual(Object.keys(VEHICLES), ['coche', 'tuktuk', 'moto', 'tesla', 'bici', 'camioneta', 'dron', 'lancha']);
   assert.equal(Object.hasOwn(VEHICLES, 'vespa'), false);
   for (const spec of Object.values(VEHICLES)) assert.match(spec.name, /^[^V]|^V(?!espa)/);
 });
@@ -53,13 +53,14 @@ test('dos pulsaciones de 2 activan el turbo sin seleccionar el tuk-tuk entre med
   shortcuts.keydown({ code: 'Digit2' });
   shortcuts.keydown({ code: 'Digit7' });
   t.mock.timers.tick(500);
-  assert.deepEqual(choices, [TURBO_DRONE.id, 'tuktuk', 'dron']);
+  shortcuts.keydown({ code: 'Digit8' });
+  assert.deepEqual(choices, [TURBO_DRONE.id, 'tuktuk', 'dron', 'lancha']);
 });
 
-test('cada modelo cabe en su huella y apoya las ruedas en el suelo', () => {
-  for (const [id, { half: [w, l] }] of Object.entries(VEHICLES)) {
+test('los modelos caben en su huella y la lancha tiene la quilla dentro del agua', () => {
+  for (const [id, { half: [w, l], water }] of Object.entries(VEHICLES)) {
     const box = new THREE.Box3().setFromObject(vehicleModel(id));
-    assert.ok(Math.abs(box.min.y) < 0.05, `${id} apoya en ${box.min.y}`);
+    assert.ok(water ? box.min.y < -0.3 && box.max.y > 1 : Math.abs(box.min.y) < 0.05, `${id} apoya en ${box.min.y}`);
     // Las ruedas y los espejos pueden asomar un palmo.
     assert.ok(box.max.x <= w + 0.25 && box.min.x >= -w - 0.25, `${id} ancho ${box.min.x}..${box.max.x}`);
     assert.ok(box.max.z <= l + 0.2 && box.min.z >= -l - 0.2, `${id} largo ${box.min.z}..${box.max.z}`);
@@ -68,7 +69,7 @@ test('cada modelo cabe en su huella y apoya las ruedas en el suelo', () => {
 
 test('cada vehículo de suelo arranca, respeta su velocidad máxima y no se mete en nada', () => {
   for (const [id, spec] of Object.entries(VEHICLES)) {
-    if (spec.fly) continue;
+    if (spec.fly || spec.water) continue;
     const car = createCar(world.data.start, spec);
     resetCar(world, car);
     let fastest = 0;

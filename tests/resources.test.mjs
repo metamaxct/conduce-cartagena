@@ -20,6 +20,21 @@ test('un recurso opcional tolera un error HTTP, de conexión o de JSON', async (
   assert.deepEqual(await loadJson('valid', { optional: true }), { ok: true });
 });
 
+test('la descarga informa del progreso y conserva el UTF-8 dividido entre bloques', async (t) => {
+  const contents = new TextEncoder().encode('{"calle":"Cañón"}');
+  const updates = [];
+  t.mock.method(globalThis, 'fetch', async () => new Response(new ReadableStream({
+    start(controller) {
+      controller.enqueue(contents.subarray(0, 13));
+      controller.enqueue(contents.subarray(13));
+      controller.close();
+    },
+  }), { headers: { 'Content-Length': String(contents.length) } }));
+  assert.deepEqual(await loadJson('mapa', { onProgress: (progress) => updates.push(progress) }), { calle: 'Cañón' });
+  assert.ok(updates[0] > 0 && updates[0] < updates[1] && updates[1] < 1);
+  assert.equal(updates[2], 1);
+});
+
 test('si WebGL no está disponible, el arranque muestra el error en pantalla', async (t) => {
   const status = { textContent: 'Cargando Cartagena…' };
   globalThis.document = {

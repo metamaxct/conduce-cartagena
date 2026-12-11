@@ -14,8 +14,8 @@ python scripts/serve.py 8794
 y abrir http://127.0.0.1:8794. No funciona abriendo `index.html` con doble clic.
 
 WASD o flechas para conducir, Espacio freno de mano, C cambia la cámara, R recoloca el coche.
-Con 1-7 (o los botones de abajo) se elige vehículo: coche, tuk-tuk (45 km/h), moto de reparto (97 km/h),
-Tesla (180 km/h), bici eléctrica (25 km/h), camioneta de reparto (108 km/h, grande y pesada) y dron.
+Con 1–8 (o los botones de abajo) se elige vehículo: coche, tuk-tuk (45 km/h), moto de reparto (97 km/h),
+Tesla (180 km/h), bici eléctrica (25 km/h), camioneta de reparto (108 km/h), dron y lancha (65 km/h).
 Con mando, X pasa al siguiente. Son formas propias y sin logotipos.
 «Tesla» es una marca registrada de su propietario; este proyecto no tiene relación con ella.
 
@@ -24,6 +24,10 @@ R recoloca. Con mando: stick izquierdo o cruceta, RT sube y LT baja. En pantalla
 botones ⇧ y ⇩. Vuela entre 1,5 m sobre el suelo, el mar o la azotea y 150 m, a 18 m/s como máximo; no
 atraviesa edificios ni calzadas en alto, y sobrevuela el mar. La altitud se ve junto al velocímetro.
 Al volver a otro vehículo, este se posa donde cabe.
+
+Lancha (tecla 8). Sale junto al Puerto Deportivo. W o ↑ acelera, S o ↓ frena y da marcha atrás,
+A/D o ←/→ giran, y R o «Volver al puerto» recolocan la lancha. Con mando se usan los mismos
+controles de conducción. Al cambiar de vehículo vuelves al punto de tierra donde estabas.
 
 O (o el botón del ojo, arriba) oculta la ayuda, el minimapa, el velocímetro y los botones de vehículo y deja solo la calle y
 los créditos; se recuerda entre visitas.
@@ -74,6 +78,13 @@ tiene escaparates y rótulo propio. En San Miguel se distingue el antiguo colegi
 en Cañón la Casa Galiana. El pavimento de la Cuesta de la Baronesa enlaza con la
 plaza Condesa de Peralta y el arranque del Osario. En la Serreta se recrean el
 parterre de la plaza y el acceso exterior a la cripta.
+
+## Risueño, plaza del Ayuntamiento y Mandarache
+
+La plaza del Risueño incluye la Inmaculada, la entrada a la Casa de la Fortuna y las fachadas del
+entorno. Frente al Palacio Consistorial se han modelado el acceso al Museo del Teatro Romano y
+el Gobierno Militar. La rotonda del Mandarache incorpora la vela, el estanque y la plantación de
+la plaza Severo Ochoa.
 
 ## Datos y pruebas
 

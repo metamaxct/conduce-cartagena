@@ -23,13 +23,16 @@ test('las farolas iluminan la calle de noche y apagan la luz al amanecer', () =>
   assert.equal(halo.visible, false);
 });
 
-test('los vehículos de suelo encienden lentes y haz, y el tráfico mantiene una sola malla', () => {
+test('los vehículos de tierra encienden sus faros, la lancha sus luces de posición y el tráfico mantiene una sola malla', () => {
   const beam = new THREE.SpotLight();
   for (const [id, spec] of Object.entries(VEHICLES)) {
     const model = vehicleModel(id);
     lightVehicle(model, beam, 1);
-    assert.equal(beam.intensity > 0, !spec.fly, id);
-    if (!spec.fly) assert.ok(model.userData.lamps.every(({ material }) => material.emissiveIntensity > 0));
+    assert.equal(beam.intensity > 0, !spec.fly && !spec.water, id);
+    if (!spec.fly) {
+      assert.ok(model.userData.lamps.length > 0);
+      assert.ok(model.userData.lamps.every(({ material }) => material.emissiveIntensity > 0));
+    }
     lightVehicle(model, beam, 0);
     assert.equal(beam.intensity, 0);
   }

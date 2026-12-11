@@ -557,6 +557,7 @@ export function buildCity(world, replacesRoad, halfLane = (road) => road.w / 2) 
   const group = new THREE.Group();
   group.add(...terrainMesh(world), ...roadMeshes(world, replacesRoad, halfLane), ...buildingMeshes(world), ...chimneys(world));
   for (const mark of world.data.landmarks) {
+    if (mark.label === false) continue;
     const sprite = label(mark.n);
     const ground = Math.max(world.heightAt(mark.x, mark.z), 0);
     sprite.position.set(mark.x, ground + 26, mark.z);

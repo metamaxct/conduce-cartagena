@@ -337,7 +337,7 @@ export function createWorld(data, { groundOverlay } = {}) {
     return deck && deck.y > ground ? deck.y : ground;
   }
 
-  return { data, decks, onGroundRoad, onBikeway, heightAt, groundAt, tunnels, tunnelAt, buildingAt, onRoad, blockedAt, nearestRoad, addObstacle };
+  return { data, decks, onGroundRoad, onBikeway, heightAt, groundAt, tunnels, tunnelAt, buildingAt, onRoad, blockedAt, nearestRoad, addObstacle, obstacleAt };
 }
 
 // El coche de serie. Los demás vehículos (vehicles.js) cambian estas cifras.

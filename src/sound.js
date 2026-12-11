@@ -37,6 +37,8 @@ export function engineSound(id, speed, throttle, top, alt = 0) {
       const h = clamp(alt);
       return { wave: 'sawtooth', freq: 190 + 150 * v + 120 * h, sub: 2.02, level: 0.04 + 0.03 * v, cutoff: 2200 + 2600 * v + 1200 * h, pulse: 46 + 26 * v, depth: 0.22, hiss: 0.06 * hiss, hissCutoff: 2800 };
     }
+    case 'lancha':
+      return { wave: 'triangle', freq: 52 + 93 * v + 24 * gas, sub: 0.5, level: 0.055 + 0.06 * gas, cutoff: 460 + 1200 * v, pulse: 17 + 27 * v, depth: 0.38, hiss: 0.14 * hiss, hissCutoff: 1900 };
     case 'tesla':
       // Parado no suena nada.
       return { wave: 'sine', freq: 180 + 1100 * v, sub: 2.01, level: v > 0.002 ? 0.02 + 0.03 * gas : 0, cutoff: 5000, pulse: 1, depth: 0, hiss: 0.18 * hiss, hissCutoff: 1100 };

@@ -685,7 +685,7 @@ export function createNavigation(world, { detail, doc = globalThis.document } = 
 
   // Una ruta sin cambiar nada: para ver el recorrido en el mapa antes de aceptar.
   function preview(target, car = lastCar) {
-    if (!car) return null;
+    if (!car || car.spec?.water) return null;
     const goal = graph.nearest(target.x, target.z);
     const start = snapCar(car);
     return goal && start ? findRoute(graph, start, goal, { heading: heading(car) }) : null;

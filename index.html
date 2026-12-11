@@ -15,7 +15,7 @@
     #street { color: #ffd966; min-height: 1.2em; margin-top: 6px; font-weight: 600; }
     #dash { right: 12px; bottom: 34px; text-align: right; }
     #speed { font-size: 40px; font-weight: 700; }
-    #mute, #day-clock { background: none; border: 1px solid #4a6072; border-radius: 7px; padding: 4px 8px; color: #b8c7d3; font: 12px system-ui, sans-serif; cursor: pointer; }
+    #mute, #day-clock, #boat-reset { background: none; border: 1px solid #4a6072; border-radius: 7px; padding: 4px 8px; color: #b8c7d3; font: 12px system-ui, sans-serif; cursor: pointer; }
     #day-clock { font-variant-numeric: tabular-nums; color: #ffd98e; }
     #minimap { position: fixed; top: 12px; right: 12px; width: 200px; height: 200px; border-radius: 50%; border: 3px solid rgba(12, 22, 32, .85); }
     #credits { position: fixed; left: 0; right: 0; bottom: 0; padding: 4px 8px; font-size: 11px; text-align: center; background: rgba(12, 22, 32, .75); }
@@ -25,11 +25,22 @@
     #credits-dialog a { color: #9fd0ff; }
     #credits-dialog form { float: right; }
     #credits-dialog li { margin-bottom: 6px; }
-    #status { top: 45%; left: 50%; transform: translate(-50%, -50%); }
+    #status { position: fixed; inset: 0; z-index: 20; display: grid; place-content: center; padding: 24px; background: #0c1620; }
+    #load-card { width: min(390px, calc(100vw - 48px)); }
+    #load-card strong { display: block; margin-bottom: 20px; font-size: 21px; }
+    #load-info { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; color: #b8c7d3; }
+    #load-percent { color: #fff; font-variant-numeric: tabular-nums; }
+    #load-bar { display: block; width: 100%; height: 8px; appearance: none; border: 0; border-radius: 6px; background: #263d4e; overflow: hidden; }
+    #load-bar::-webkit-progress-bar { background: #263d4e; }
+    #load-bar::-webkit-progress-value { background: #12e0ff; }
+    #load-bar::-moz-progress-bar { background: #12e0ff; }
     #peral-visit { position: fixed; left: 50%; bottom: 116px; transform: translateX(-50%); z-index: 4; color: #fff; padding: 8px 14px; border: 1px solid #6b8190; border-radius: 9px; background: #172a37; cursor: pointer; }
-    #vehicles { left: 50%; bottom: 34px; transform: translateX(-50%); display: flex; gap: 6px; padding: 6px; white-space: nowrap; }
+    #vehicles { left: 50%; bottom: 34px; transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 6px; white-space: nowrap; width: max-content; max-width: calc(100vw - 24px); }
     #vehicles button { border: 1px solid transparent; border-radius: 7px; padding: 6px 10px; background: none; color: #b8c7d3; font: inherit; cursor: pointer; }
     #vehicles button[aria-pressed="true"] { border-color: #ffd966; color: #ffd966; }
+    @media (min-width: 641px) and (max-width: 990px) and (pointer: fine) {
+      #dash { bottom: 95px; }
+    }
     /* Ventana estrecha: los botones van abajo y el velocímetro les deja sitio. */
     @media (max-width: 640px) {
       #vehicles { bottom: 48px; gap: 2px; flex-wrap: wrap; justify-content: center; width: calc(100% - 16px); box-sizing: border-box; }
@@ -54,13 +65,15 @@
       #title p:first-of-type { display: none; }
     }
     /* Dron (tecla 7): altitud en el velocímetro, ayuda de teclas y botones táctiles de subir y bajar. */
-    #altitude, #air-hint, #touch .air { display: none; }
+    #altitude, #air-hint, #boat-hint, #boat-actions, #touch .air { display: none; }
     #turbo-mode { color: #ffd966; }
     body[data-mode="dron"] #altitude { display: inline; color: #12e0ff; }
     body[data-mode="dron"] #air-hint { display: block; }
+    body[data-mode="lancha"] #boat-hint { display: block; }
+    body[data-mode="lancha"] #boat-actions { display: block; margin-top: 6px; }
     body[data-mode="dron"] #touch .air { display: block; }
     /* Los botones de subir y bajar van sobre las flechas de girar: el panel de la ruta se aparta. */
-    @media (pointer: coarse) { #air-hint { display: none !important; } body[data-mode="dron"] #nav { bottom: 190px; } }
+    @media (pointer: coarse) { #air-hint, #boat-hint { display: none !important; } body[data-mode="dron"] #nav { bottom: 190px; } }
     /* Mapa con destinos y ruta (src/navigation.js, src/navmap.js). */
     #map-open { position: fixed; top: 222px; right: 12px; border: 1px solid #4a6072; border-radius: 9px; padding: 8px 12px; background: rgba(12, 22, 32, .85); color: #fff; font: 600 13px system-ui, sans-serif; cursor: pointer; }
     #map-open:hover { border-color: #12e0ff; }
@@ -124,15 +137,22 @@
   <button type="button" id="ui-toggle" aria-label="Ocultar o mostrar la interfaz (O)" title="Ocultar o mostrar la interfaz (O)">👁</button>
   <div class="panel" id="title">
     <h1>CARTAGENA CIUDAD</h1>
-    <p>WASD o flechas · Espacio freno de mano · C cámara · R recolocar · 1-7 vehículo · M sonido · T recorridos en tuk-tuk · N mapa y destinos · X cancelar ruta · O ocultar esta ayuda</p>
+    <p>WASD o flechas · Espacio freno · C cámara · R recolocar · 1–8 vehículo · M sonido · T recorridos en tuk-tuk · N mapa y destinos · X cancelar ruta · O ocultar esta ayuda</p>
     <div id="street"></div>
     <p id="place"></p>
     <p id="pad"></p>
     <p id="air-hint">Dron: W/S avanzar · A/D girar · Espacio o E subir · Shift o Q bajar</p>
+    <p id="boat-hint">Lancha · W acelerar · S frenar y dar marcha atrás · A/D girar · R volver al puerto</p>
   </div>
   <canvas id="minimap" width="200" height="200"></canvas>
-  <div class="panel" id="dash"><span id="turbo-mode" role="status" hidden>Dron turbo<br></span><span id="speed">0</span> km/h<br><span id="altitude">Altitud <b id="alt">0</b> m<br></span><button type="button" id="day-clock" title="Pasar al siguiente momento del día">09:30</button> <button type="button" id="mute">🔊 Sonido</button></div>
-  <div class="panel" id="status" role="status">Cargando Cartagena…</div>
+  <div class="panel" id="dash"><span id="turbo-mode" role="status" hidden>Dron turbo<br></span><span id="speed">0</span> km/h<br><span id="altitude">Altitud <b id="alt">0</b> m<br></span><button type="button" id="day-clock" title="Pasar al siguiente momento del día">09:30</button> <button type="button" id="mute">🔊 Sonido</button><span id="boat-actions"><button type="button" id="boat-reset">Volver al puerto</button></span></div>
+  <div id="status">
+    <div id="load-card">
+      <strong>Cargando Cartagena</strong>
+      <div id="load-info"><span id="load-stage" role="status">Preparando el juego…</span><span id="load-percent" aria-hidden="true">0 %</span></div>
+      <progress id="load-bar" aria-label="Carga del juego" max="100" value="0"></progress>
+    </div>
+  </div>
   <button type="button" id="peral-visit" hidden>Ver el submarino Peral</button>
   <div class="panel" id="vehicles" role="group" aria-label="Vehículo">
     <button type="button" data-vehicle="coche">1 Coche</button>
@@ -142,6 +162,7 @@
     <button type="button" data-vehicle="bici">5 Bici</button>
     <button type="button" data-vehicle="camioneta">6 Camioneta</button>
     <button type="button" data-vehicle="dron">7 Dron</button>
+    <button type="button" data-vehicle="lancha">8 Lancha</button>
   </div>
   <div id="touch">
     <button data-key="ArrowLeft" style="left:16px;bottom:44px" aria-label="Izquierda">◀</button>
@@ -200,7 +221,9 @@
       document.getElementById('status').textContent = 'Para jugar, haz doble clic en jugar.cmd desde la carpeta del proyecto.';
     } else {
       import('./src/main.js').catch((error) => {
-        document.getElementById('status').textContent = 'No se pudieron cargar los archivos del juego. Recarga la página para volver a intentarlo.';
+        const status = document.getElementById('status');
+        status.setAttribute('role', 'alert');
+        status.textContent = 'No se pudieron cargar los archivos del juego. Recarga la página para volver a intentarlo.';
         console.error(error);
       });
     }

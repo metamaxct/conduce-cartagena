@@ -2,6 +2,7 @@ import * as THREE from '../vendor/three.module.js';
 import { CAMPOS, ZORRILLA } from './campos-plan.js';
 import { SAN_GINES } from './duque-plan.js';
 import { MEXICO_APRON } from './america-plan.js';
+import { RISUENO } from './plazas-plan.js';
 import { CAPITANIA_WALK, CUARTEL_PINK, CUARTEL_SQUARE, REY_SQUARE, REY_WAVE } from './rey-plan.js';
 import { fan, mesher, noise, quad, shade } from './landmarks-kit.js';
 import { portStoneTexture } from './port-plaza.js';
@@ -126,8 +127,10 @@ function clipAt(poly, axis, line, sign) {
   return clipped;
 }
 
-function pavedForecourt(m, world, ring, center, radius, color, isApproach = isTrafficStreet, lift = 0.34) {
+export function pavedForecourt(m, world, ring, center, radius, color, isApproach = isTrafficStreet, lift = 0.34, holes = []) {
   const shape = ring.map(([x, z]) => new THREE.Vector2(x, z));
+  const cutouts = holes.map((hole) => hole.map(([x,z]) => new THREE.Vector2(x,z)));
+  const vertices = ring.concat(...holes);
   const approaches = world.data.roads.filter((road) => road.e && !road.span && !road.t &&
     isApproach(road) && road.p.some(([x, z]) => Math.hypot(x - center[0], z - center[1]) < radius))
     .map((road) => ({ road, segments: road.p.slice(1).map((b, i) => [road.p[i], b]) }));
@@ -151,8 +154,8 @@ function pavedForecourt(m, world, ring, center, radius, color, isApproach = isTr
   // Recorta cada triángulo contra la misma cuadrícula para compartir muestras en las juntas.
   const cell = 1.75;
   const toneAt = typeof color === 'function' ? color : () => color;
-  for (const face of THREE.ShapeUtils.triangulateShape(shape, [])) {
-    const poly = face.map((i) => ring[i]);
+  for (const face of THREE.ShapeUtils.triangulateShape(shape, cutouts)) {
+    const poly = face.map((i) => vertices[i]);
     const xs = poly.map(([x]) => x), zs = poly.map(([, z]) => z);
     for (let i = Math.floor(Math.min(...xs) / cell); i < Math.ceil(Math.max(...xs) / cell); i++) {
       const column = clipAt(clipAt(poly, 0, i * cell, 1), 0, (i + 1) * cell, -1);
@@ -238,6 +241,13 @@ export function buildStreetPaving(world, plan) {
     }
   }
   pavedForecourt(at(174, -145, 'casco'), world, SAN_GINES, [174, -148], 30, finishes.granite.plain);
+  const risueno = at(229,-255,'casco');
+  const joinsRisueño = (road) => road.n==='Plaza de Risueño' && road.k==='living_street';
+  pavedForecourt(risueno,world,RISUENO,[229,-255],44,'#c3b9ab',joinsRisueño,0.27);
+  pavedForecourt(risueno,world,[[203.65,-264.25],[206.8,-265.3],[235.7,-229.6],[232.4,-227.35],[226.2,-234.9]],
+    [229,-255],44,'#b4aa9d',joinsRisueño,0.26);
+  pavedForecourt(risueno,world,[[206.7,-264.1],[210.9,-267.8],[239.5,-232.9],[235.5,-229.3]],
+    [229,-255],44,'#92938b',joinsRisueño,0.29);
   pavedForecourt(at(34, -146, 'casco'), world, CAMPOS, [34, -146], 47, '#aaa9a1');
   pavedForecourt(at(101, -151, 'casco'), world, ZORRILLA, [101, -151], 20, finishes.granite.border);
   pavedForecourt(at(876, -548, 'este'), world, MEXICO_APRON, [876, -548], 48, finishes.america.plain);

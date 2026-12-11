@@ -131,6 +131,11 @@ export function createSea(world, daylight) {
   mesh.renderOrder = 20;
   return {
     mesh,
+    heightAt(x, z) {
+      const t = uniforms.elapsed.value;
+      return 0.079 * Math.sin(x * 0.067 + z * 0.192 - t * 1.48) +
+        0.047 * Math.sin(x * 0.138 - z * 0.07 + t * 1.12);
+    },
     update(dt) {
       uniforms.elapsed.value += dt;
       uniforms.day.value = daylight.day;

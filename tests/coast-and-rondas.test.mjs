@@ -1,12 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { boatBlocked, BOAT_LAUNCH, launchBoat, stepBoat } from '../src/boat.js';
 import { buildHarbour } from '../src/harbour.js';
 import { buildDistricts, districtBuildings, SALA_PERAL } from '../src/distritos.js';
 import { coastGround, prepareCoast } from '../src/costa.js';
 import { extendMap } from '../src/map-extension.js';
 import { createNavGraph, findRoute } from '../src/navigation.js';
-import { createWorld, SEA_LIMIT } from '../src/world.js';
+import { createCar, createWorld, SEA_LIMIT } from '../src/world.js';
+import { VEHICLES } from '../src/vehicles.js';
 
 const read = (file) => JSON.parse(readFileSync(new URL(`../data/${file}.json`, import.meta.url), 'utf8'));
 const map = extendMap(read('cartagena'), read('avance-costa'));
@@ -51,4 +53,39 @@ test('el Peral y la cámara de visita quedan dentro de la sala del Museo Naval',
   assert.equal(world.buildingAt(sub.position.x, sub.position.z)?.id, SALA_PERAL.id);
   assert.equal(world.buildingAt(...SALA_PERAL.camera)?.id, SALA_PERAL.id);
   assert.ok(group.getObjectByName('Batería histórica del Museo Naval').geometry.attributes.position.count > 0);
+});
+
+test('la lancha puede salir del puerto, rodear los diques y llegar a Cala Cortina', () => {
+  const { half } = VEHICLES.lancha;
+  const legs = [[BOAT_LAUNCH.x, BOAT_LAUNCH.z], [-70, 1450], [0, 1450], [0, 1600], [90, 1600],
+    [90, 1710], [100, 1710], [100, 2110], [850, 2110], [850, 2070]];
+  for (let i = 1; i < legs.length; i++) {
+    const [x, z] = legs[i - 1], [u, v] = legs[i];
+    const steps = Math.ceil(Math.hypot(u - x, v - z));
+    const heading = Math.atan2(u - x, v - z);
+    for (let j = 0; j <= steps; j++) {
+      const a = x + (u - x) * j / steps, b = z + (v - z) * j / steps;
+      assert.equal(boatBlocked(world, a, b, heading, half), null, `paso en ${a}, ${b}`);
+    }
+  }
+});
+
+test('la lancha frena ante la costa, puede retroceder y respeta barcos y pantalanes', () => {
+  const spec = VEHICLES.lancha;
+  const car = createCar({ x: 846, z: 2070, heading: Math.PI / 2 }, spec);
+  for (let i = 0; i < 80 && !car.hit; i++) stepBoat(world, car, { throttle: 1, steer: 0 }, 0.1);
+  assert.equal(car.hit, 'costa');
+  assert.equal(car.speed, 0);
+  const stopped = car.x;
+  for (let i = 0; i < 20; i++) stepBoat(world, car, { throttle: -1, steer: 0 }, 0.1);
+  assert.ok(car.x < stopped - 3);
+  const { ships, pontoons } = buildHarbour(world).userData.plan;
+  const liner = ships.find(({ kind }) => kind === 'transatlantico');
+  assert.equal(boatBlocked(world, liner.x, liner.z, 0, spec.half), 'embarcacion');
+  const [x, , z] = pontoons[0].at(pontoons[0].length / 2, 0);
+  assert.ok(world.harbourPontoonAt(x, z));
+  assert.ok(boatBlocked(world, x, z, 0, spec.half));
+  launchBoat(world, car);
+  assert.deepEqual({ x: car.x, z: car.z, heading: car.heading }, BOAT_LAUNCH);
+  assert.equal(boatBlocked(world, car.x, car.z, car.heading, spec.half), null);
 });
