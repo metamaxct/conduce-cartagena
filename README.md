@@ -74,6 +74,11 @@ parterre de la plaza y el acceso exterior a la cripta.
 
 ## Datos y pruebas
 
+En Mayor, Puertas de Murcia y Carmen, las fachadas se dividen por parcelas catastrales.
+Los portales, miradores, bajos y balcones se trazaron a partir de fotografías. Las manzanas
+con edificios de distinta altura tienen azoteas escalonadas. La Casa Llagostera conserva el
+alzado modernista y el solar detrás, a la altura del número 23 de la calle Mayor.
+
 - `npm run data`: descarga lo que falte de OpenStreetMap, IGN y Catastro y genera `data/`.
 - `npm test`: relieve, colisiones, rutas a los faros, el escudo y Cala Cortina, mando, vehículos, sonido,
   mobiliario, teatro, fachadas, Arsenal, iglesias, remates y monumentos, sin navegador.

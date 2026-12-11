@@ -10,7 +10,6 @@ export const CIVIC_IDS = {
   florentina: 'w48683516',
   gisbert: 'w367853460',
   zapata: 'w225751429',
-  llagostera: 'w273735366',
   cim: 'r5571548',
   // El mapa trae además una franja de 1,4 m que envuelve el CIM y un bloque que rellena su patio:
   // si city.js los levantara, taparían las fachadas y el patio.
@@ -29,6 +28,12 @@ export const CHURCHES = {
   domingo: [[-141.9, -97.6], [-109.9, -112.3], [-101.8, -102.4], [-107.7, -99.3], [-106, -95.3], [-118.2, -88.1], [-115.8, -83.3], [-123.8, -79.3], [-122.5, -77.1], [-132.6, -71.6]],
   diego: [[418, -425.4], [420.2, -418.8], [424.5, -416], [447.6, -423.9], [443.8, -434.9], [447.7, -436.5], [443.3, -448.6], [443.9, -449.4], [441.4, -455.4], [421.2, -448], [415.6, -446], [419.4, -435.2], [414.7, -433.6], [417.2, -426.6]],
 };
+
+// Solar arbolado visible en el PNOA, al sur del antiguo local de Mayor 27–29.
+export const LLAGOSTERA_LOT = [
+  [-140.1, -73.3], [-155.7, -68.9], [-173.0, -72.0], [-184.2, -76.7], [-182.8, -84.4],
+  [-148.1, -94.3], [-146.0, -89.1],
+];
 
 // En estas ninguna calzada pisa la huella, así que sus paredes pueden mandar sobre la calle. En las
 // demás una calle del mapa muerde el borde y marcarlas sólidas la estrecharía.
@@ -454,14 +459,14 @@ function zapata({ world, m: { ashlar, plain, tile } }) {
 // Casa Llagostera: desde 2010 solo queda en pie la fachada modernista de azulejos a la calle Mayor,
 // apeada con andamios, delante de un solar con maleza.
 function llagostera({ world, m: { plain, brick, ashlar } }) {
-  const building = buildingOf(world, 'llagostera');
-  // El borde norte se retranquea: la calle Comedias del mapa lo pisa.
-  const lot = [[-125.2, -35], [-133.9, -31.5], [-134.6, -33.1], [-136.7, -32], [-139.9, -38.1], [-148.7, -33.2], [-150.2, -35.9], [-153.5, -42.7], [-147.7, -45.2], [-132.25, -52.45]];
-  const base = baseOf(world, building.p);
-  const front = face(lot.at(-1), lot[0], [-142, -42]);
+  const building = world.data.buildings.find(({ id }) => id === 'w273735364');
+  if (!building || building.gone) return;
+  const lot = LLAGOSTERA_LOT;
+  const base = baseOf(world, lot);
+  const front = face(lot.at(-1), lot[0], [-162, -82]);
   const { f, len } = front;
   const floor = ground(world, ...plan(f, len / 2, 0.5));
-  const top = floor + 17;
+  const top = floor + 14.3;
   const storey = (k) => floor + 4.2 + k * 3.2;
 
   slab(plain, f, [[0, base], [len, base], [len, top], [0, top]], -0.55, 0, '#c9b58f');
@@ -472,7 +477,7 @@ function llagostera({ world, m: { plain, brick, ashlar } }) {
   slab(plain, f, [[0, top], [len, top], [len, top + 0.5], [len - 3, top + 1.5], [len - 5.5, top + 0.6], [len / 2 + 2, top + 0.9], [len / 2, top + 1.8], [len / 2 - 2, top + 0.9], [5.5, top + 0.6], [3, top + 1.5], [0, top + 0.5]], -0.45, 0.05, '#d5c39c');
 
   const TILES = ['#4f8a74', '#c99a3c', '#47699a', '#b5603f', '#7f9a52'];
-  for (let k = 0; k < 4; k++) {
+  for (let k = 0; k < 3; k++) {
     const y = storey(k);
     box(plain, f, 0, len, y - 0.18, y, 0, 0.2, '#d5c39c');
     for (const s of [6.6, len / 2, len - 6.6]) {
@@ -526,14 +531,21 @@ function llagostera({ world, m: { plain, brick, ashlar } }) {
     const beyond = world.buildingAt(e.mid[0] + e.out[0] * 0.5, e.mid[1] + e.out[1] * 0.5);
     if (beyond && beyond !== building) return;
     wall(plain, e.f, 0, e.len, base, floor + 2.6, '#8f8a80');
-    for (let s = 0.3; s < e.len; s += 1.2) box(plain, e.f, s - 0.06, s + 0.06, base, floor + 2.6, -0.1, 0.02, '#7a756c');
+    const count = Math.ceil(e.len / 0.8);
+    for (let k = 0; k <= count; k++) {
+      const s = e.len * k / count;
+      const [x, z] = plan(e.f, s, 0);
+      world.addObstacle(x, z, 0.47);
+      if (k % 2 === 0) box(plain, e.f, s - 0.06, s + 0.06, base, floor + 2.6, -0.1, 0.02, '#7a756c');
+    }
   });
   cap(plain, lot, floor + 0.06, '#6f7348');
-  for (let x = -151; x < -128; x += 2.4) {
-    for (let z = -49; z < -35; z += 2.4) {
+  for (let x = -181; x < -141; x += 2.4) {
+    for (let z = -93; z < -69; z += 2.4) {
       if (!pointInRing(x, z, lot) || ringDistance(x, z, lot) < 1.4 || noise(x, z) < 0.35) continue;
       const r = 0.5 + noise(z, x) * 0.7;
       pyramid(plain, [[x - r, z], [x, z - r], [x + r, z], [x, z + r]], floor, floor + 0.5 + noise(x * 3, z) * 1.1, noise(x, z * 2) < 0.5 ? '#55703a' : '#6d8247');
+      if (!world.buildingAt(x, z)) world.addObstacle(x, z, r);
     }
   }
 }
@@ -620,8 +632,9 @@ export function buildCivic(world) {
   group.name = 'civic';
   domingo(c);
   diego(c);
+  llagostera(c);
   const signs = [];
-  for (const [key, make] of Object.entries({ florentina, gisbert, zapata, llagostera, cim })) {
+  for (const [key, make] of Object.entries({ florentina, gisbert, zapata, cim })) {
     if (buildingOf(world, key)) signs.push(make(c));
   }
   for (const [key, out] of Object.entries(m)) {

@@ -17,6 +17,7 @@ import { buildRooftops } from './rooftops.js';
 import { americaBuildings, buildNostromo, buildRipoll, nostromoBuildings, ripollBuildings } from './nostromo.js';
 import { planFacades } from './frontage.js';
 import { buildElevations } from './elevations.js';
+import { prepareAxisElevations } from './axis-streets.js';
 import { GATE } from './arsenal-plan.js';
 import { createModelStreaming } from './models.js';
 import { loadJson } from './resources.js';
@@ -157,40 +158,46 @@ async function start() {
   // El fichero anota también los edificios descartados, sin recorte.
   const facades = (listed ?? []).filter((f) => f.quad);
   const facadePlan = planFacades(world, facades, measured?.heights);
-  // Los edificios que ya tienen un modelo propio conservan sus fachadas.
-  const unused = photoFree(world);
   const sanFrancisco = sanFranciscoBuildings(world);
-  for (const i of sanFrancisco) {
-    world.data.buildings[i].solid = true;
-    unused.add(i);
-  }
+  for (const i of sanFrancisco) world.data.buildings[i].solid = true;
+  const cascoShells = new Set();
   world.modelledEdges = new Set();
   for (const [i, { style }] of cascoBuildings) {
-    if (!style.overlay) unused.add(i);
-    else for (const [edge] of style.sections) world.modelledEdges.add(`${i}:${edge}`);
+    if (!style.overlay) cascoShells.add(i);
+    else for (const [edge] of [...(style.sections ?? []), ...(style.fronts ?? [])]) world.modelledEdges.add(`${i}:${edge}`);
   }
   const ripoll = [...ripollBuildings(world), ...americaBuildings(world)];
   const nostromo = [...nostromoBuildings(world), ...ripoll];
   const railFacilities = railwayBuildings(world);
   const reyKiosks = reyKioskBuildings(world);
-  for (const i of [...placeBuildings(world), ...fortBuildings(world), ...civicBuildings(world), ...ancientBuildings(world), ...outerBuildings(world), ...historicBuildings(world), ...sportsBuildings(world, sports), ...nostromo, ...railFacilities, ...reyKiosks]) unused.add(i);
+  const customBuildings = [
+    ...landmarkBuildings(world), ...placeBuildings(world), ...fortBuildings(world), ...civicBuildings(world),
+    ...ancientBuildings(world), ...outerBuildings(world), ...historicBuildings(world), ...sportsBuildings(world, sports),
+    ...nostromo, ...railFacilities, ...reyKiosks, ...sanFrancisco,
+  ];
+  const sites = siteBuildings(world);
+  // photoFree también descarta recortes que apuntan a otro inmueble, como la iglesia del Carmen.
+  const unused = new Set([...photoFree(world), ...customBuildings, ...cascoShells]);
   const reusedGate = detail ? GATE : null;
+  const axis = prepareAxisElevations(world, new Set([...customBuildings, ...sites, ...cascoShells]));
   for (const key of world.photoEdges) {
     const i = Number(key.split(':')[0]);
-    if (i === reusedGate || unused.has(i)) world.photoEdges.delete(key);
+    if (i === reusedGate || unused.has(i) || axis.replaced.has(i)) world.photoEdges.delete(key);
   }
-  const elevations = facadePlan.filter(({ facade }) => facade.building !== reusedGate && !unused.has(facade.building));
+  world.axisShells = axis.shells;
+  for (const key of axis.edgeKeys) world.modelledEdges.add(key);
+  const elevations = facadePlan.filter(({ facade }) => facade.building !== reusedGate &&
+    !unused.has(facade.building) && !axis.replaced.has(facade.building));
   fillCredits(facades.filter((f) => !unused.has(f.building)));
   const monuments = buildMonuments(world);
   // world.industrial son los edificios que city.js no levanta. El Arsenal dibuja los suyos
   // antes de que se sumen las iglesias y el Consistorial.
   world.industrial = detail ? arsenalBuildings(world) : new Set();
   if (detail) scene.add(buildArsenal(world, detail));
-  world.industrial = new Set([...world.industrial, ...landmarkBuildings(world), ...siteBuildings(world), ...placeBuildings(world), ...fortBuildings(world), ...civicBuildings(world), ...ancientBuildings(world), ...outerBuildings(world), ...historicBuildings(world), ...sportsBuildings(world, sports), ...nostromo, ...railFacilities, ...reyKiosks]);
-  for (const i of sanFrancisco) world.industrial.add(i);
+  world.industrial = new Set([...world.industrial, ...customBuildings, ...sites]);
   // El torreón del Gran Hotel sigue apoyado en la altura de su fachada modelada.
   const rooftopModels = buildRooftops(world, rooftops ?? []);
-  for (const [i, { style }] of cascoBuildings) if (!style.overlay) world.industrial.add(i);
+  for (const i of cascoShells) world.industrial.add(i);
   scene.add(buildSanFrancisco(world, sanFrancisco), buildCascoBuildings(world, cascoBuildings));
   const seamarks = buildSeamarks(world);
   const portPlaza = buildPortPlaza(world);
@@ -201,6 +208,7 @@ async function start() {
   const replacesRoad = (road, x, z) => portRoad(road, x, z) || streets.replacesRoad(road, x, z);
   scene.add(
     buildCity(world, replacesRoad, streets.halfLane), buildElevations(world, elevations),
+    buildElevations(world, axis.facades, { name: 'Mayor, Puertas de Murcia y Carmen', tileSize: 96 }),
     buildLandmarks(world), rooftopModels, monuments, seamarks, buildTunnels(world), buildBridges(world), buildGisbert(world), buildLiftArea(world), buildSites(world), buildPlaces(world), buildForts(world), buildCivic(world), buildAncient(world), buildOuter(world), buildHistoric(world), buildDetails(world, detail), buildStatues(world, detail), buildMemorials(world, detail),
   );
   const portTrees = waterfrontTrees(world);

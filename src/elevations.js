@@ -14,6 +14,8 @@ const TYPES = {
   arch: { curve: 0.26 },
   shutter: { shutter: true, rail: true },
   casement: { fill: '#2d3f37', casement: true },
+  curtain: { panels: true, fill: '#607c8a' },
+  loggia: { rail: true, panels: true, loggia: true },
   timber: { fill: '#3e4a3f', panels: true },
   shop: { fill: '#3e4748', panels: true },
   door: { fill: '#574a3f', panels: true },
@@ -231,8 +233,8 @@ function drawOpening(m, f, s, low, high, width, type, style, reflection) {
       disc(m, f, s, foot + h * 0.65, Math.min(width * 0.12, 0.14), 0.244, shade(trim, 0.66), 8);
     }
     if (section.rail || section.stone) {
-      const depth = section.stone ? 0.65 : type === 'shutter' ? 0.28 : 0.52;
-      balconyRail(m, f, s, low, width + 0.25, trim, depth, section.stone);
+      const depth = section.loggia ? 0.83 : section.stone ? 0.65 : type === 'shutter' ? 0.28 : 0.52;
+      balconyRail(m, f, s, low, width + 0.25, trim, depth, section.stone, section.loggia);
     } else if (type !== 'door' && type !== 'shop' && type !== 'portal') {
       box(m, f, a - lip, b + lip, low - 0.08, low, 0.075, outer + 0.035, trim);
     }
@@ -303,24 +305,24 @@ function drawFront(m, group, parts, top, W, H, style) {
   }
 }
 
-export function buildElevations(world, plan) {
+export function buildElevations(world, plan, { name = 'Fachadas modeladas a partir de fotografías', tileSize } = {}) {
   const group = new THREE.Group();
-  group.name = 'Fachadas modeladas a partir de fotografías';
-  const tiles = byTile(mesher);
+  group.name = name;
+  const tiles = byTile(mesher, tileSize);
   const seen = new Map();
-  for (const { facade, building, front } of plan) {
-    const style = ELEVATIONS[facade.building];
+  for (const { facade, building, front, elevation, height, street } of plan) {
+    const style = elevation ?? ELEVATIONS[facade.building];
     if (!style || building.gone) continue;
     const span = buildingSpan(world, building);
-    const H = facade.photoHeight > 0 ? Math.min(facade.photoHeight, span.top - span.low) : span.top - span.low;
-    const W = Math.min(front.length, H * facade.widthOverHeight * 1.35);
+    const H = height ?? (facade.photoHeight > 0 ? Math.min(facade.photoHeight, span.top - span.low) : span.top - span.low);
+    const W = elevation ? front.length : Math.min(front.length, H * facade.widthOverHeight * 1.35);
     const parts = fronts(building, front, W);
     if (!parts.length) continue;
     const top = span.low + H;
     const f = faceAt(parts, W / 2);
     const [x, , z] = f.at(W / 2, 0);
     drawFront(tiles.at(x, z), group, parts, top, W, H, style);
-    seen.set(facade.building, { W, H, N: front.out, C: [x, z], y0: span.low, y1: top });
+    seen.set(facade.key ?? facade.building, { W, H, N: front.out, C: [x, z], y0: span.low, y1: top, street });
   }
   const material = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   for (const tile of tiles.values()) {

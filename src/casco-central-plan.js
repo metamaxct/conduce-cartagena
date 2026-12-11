@@ -22,12 +22,12 @@ export const CENTRAL_BUILDINGS = {
   w236048700: { street: 'Aire', tone: 'ladrillo', floors: 5, fronts: [[2, 2], [3, 5]] },
   w236048707: { street: 'Aire', tone: 'crema', floors: 4, fronts: [[3, 3]] },
   w236048711: { street: 'Aire', tone: 'claro', floors: 7, fronts: [[1, 3]] },
-  w273735365: { street: 'Aire', tone: 'arena', sections: [
+  w273735365: { street: 'Aire', tone: 'arena', overlay: true, sections: [
     [4, 0, 15.5, 5, 'crema', 4], [4, 15.5, 19.5, 1, 'ladrillo', 4],
     [4, 19.5, 30.1, 3, 'arena', 4], [4, 30.1, 41.7, 3, 'claro', 5],
     [4, 41.7, 48.8, 2, 'rosa', 4], [4, 48.8, null, 3, 'ocre', 4],
   ] },
-  w273735373: { street: 'Aire', tone: 'ocre', floors: 4, fronts: [[0, 6]] },
+  w273735373: { street: 'Aire', tone: 'ocre', overlay: true, floors: 4, fronts: [[0, 6]] },
   w273601674: { name: 'La Espiga Dorada · Cofradía California', street: 'Aire', tone: 'arena', height: 13.5, sections: [
     [1, 0, 18.9, 6, 'arena', 4], [1, 18.9, 26.6, 2, 'claro', 4], [1, 26.6, null, 3, 'ocre', 4],
     [13, 0, 4, 1, 'claro', 4], [13, 4, 7.5, 1, 'crema', 4], [13, 7.5, 17.1, 3, 'rosa', 4],
@@ -82,12 +82,12 @@ export const CENTRAL_BUILDINGS = {
     [4, 22, 39.1, 5, 'arena', 4], [4, 39.1, 56.1, 5, 'claro', 5],
     [4, 56.1, 64.6, 3, 'ocre', 4], [4, 64.6, null, 2, 'crema', 4],
   ] },
-  w273713782: { street: 'Santa Florentina', tone: 'ocre', sections: [
+  w273713782: { street: 'Santa Florentina', tone: 'ocre', overlay: true, sections: [
     [8, 0, null, 1, 'crema', 4], [9, 0, null, 7, 'crema', 4], [10, 0, null, 2, 'ocre', 5],
     [17, 0, 13.8, 5, 'rosa', 5], [17, 13.8, null, 4, 'arena', 4],
   ] },
   w273733199: { street: 'Santa Florentina', tone: 'arena', overlay: true, sections: [
-    [5, 0, 13.5, 4, 'crema', 4], [5, 13.5, 27.6, 4, 'ocre', 4], [5, 27.6, null, 5, 'claro', 4],
+    [5, 13.6, 27.6, 4, 'ocre', 4], [5, 27.6, null, 5, 'claro', 4],
   ] },
   w84541105: { street: 'Parque', tone: 'ocre', floors: 3, fronts: [[1, 1], [2, 16], [3, 3]] },
   w273618690: { street: 'Parque', tone: 'crema', sections: [

@@ -138,12 +138,14 @@ export function prepareCascoBuildings(plan) {
   }
 }
 
-function drawBuilding(m, world, { building, style, edges }, sign) {
+function drawBuilding(m, world, { building, style, edges }, index, sign) {
   const kind = style.kind;
   const colors = specialShell[kind] ?? FACADES[kind] ?? FACADES[style.tone];
   const [stone, , , roof] = colors;
   const { low, top } = buildingSpan(world, building);
   const eaves = kind === 'flores' ? top - 2.15 : top;
+  const shell = world.axisShells?.get(index);
+  const heightAt = (point) => shell?.topAt(point) ?? eaves;
   if (!style.overlay) {
     for (const edge of edges) {
       const { f, i, len } = edge;
@@ -168,7 +170,7 @@ function drawBuilding(m, world, { building, style, edges }, sign) {
     if (!edge || edge.len < 1.05) continue;
     const y = world.heightAt(...edge.mid);
     if (kind === 'pabellon') foroPavilion(m, edge, y, top);
-    else historicFront(m, edge, y, eaves, bays, style.floors ?? (kind === 'flores' ? 3 : 4), colors, kind);
+    else historicFront(m, edge, y, heightAt(edge.mid), bays, style.floors ?? (kind === 'flores' ? 3 : 4), colors, kind);
     if (kind === 'marrajos' && i === 1) {
       sign(edge.f, edge.len * 0.5, y + 2.81, 3.2, 0.34, 0.25, 'COFRADÍA MARRAJA', '#eeeadf', '#594364');
     }
@@ -186,17 +188,19 @@ function drawBuilding(m, world, { building, style, edges }, sign) {
     const [cx, , cz] = f.at(len / 2, 0);
     const y = world.groundAt(cx, cz);
     const palette = FACADES[tone];
-    wall(m, f, 0, len, low - 0.22, eaves, palette[0]);
-    if (model === 'dorda') dordaFront(m, { f, len }, y, eaves, bays, i === 0 || i === 9);
-    else if (CENTRAL_FRONTS[model]) CENTRAL_FRONTS[model](m, { f, len }, y, eaves, bays, floors, palette, sign);
+    const line = heightAt([cx, cz]);
+    if (line - y < 2.5) continue;
+    wall(m, f, 0, len, low - 0.22, line, palette[0]);
+    if (model === 'dorda') dordaFront(m, { f, len }, y, line, bays, i === 0 || i === 9);
+    else if (CENTRAL_FRONTS[model]) CENTRAL_FRONTS[model](m, { f, len }, y, line, bays, floors, palette, sign);
     else if (model) {
       const streetLevel = (s) => {
         const [px, , pz] = f.at(s, 0, 0.20);
         return world.groundAt(px, pz);
       };
-      duqueFront(m, { f, len }, y, eaves, bays, floors, palette, model, sign, streetLevel);
+      duqueFront(m, { f, len }, y, line, bays, floors, palette, model, sign, streetLevel);
     }
-    else historicFront(m, { f, len }, y, eaves, bays, floors, palette);
+    else historicFront(m, { f, len }, y, line, bays, floors, palette);
   }
 }
 
@@ -206,10 +210,10 @@ export function buildCascoBuildings(world, plan) {
   const sign = signFactory(group);
   const batches = new Map();
   const material = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-  for (const entry of plan.values()) {
+  for (const [index, entry] of plan) {
     const name = entry.style.name ?? `Fachadas de ${entry.style.street}`;
     if (!batches.has(name)) batches.set(name, mesher());
-    drawBuilding(batches.get(name), world, entry, sign);
+    drawBuilding(batches.get(name), world, entry, index, sign);
   }
   const soledad = mesher();
   buildSoledad(soledad, world, sign);

@@ -7,7 +7,7 @@ import { landmarkBuildings } from '../src/landmarks.js';
 import { siteBuildings } from '../src/sites.js';
 import { placeBuildings } from '../src/places.js';
 import { arsenalBuildings } from '../src/arsenal-plan.js';
-import { CIVIC_IDS, CHURCHES, CIM_OUTLINE, civicBuildings, solidCivic, buildCivic } from '../src/civic.js';
+import { CIVIC_IDS, CHURCHES, CIM_OUTLINE, LLAGOSTERA_LOT, civicBuildings, solidCivic, buildCivic } from '../src/civic.js';
 
 const load = () => JSON.parse(readFileSync(new URL('../data/cartagena.json', import.meta.url), 'utf8'));
 
@@ -16,7 +16,8 @@ solidCivic(world);
 const group = buildCivic(world);
 
 const buildingOf = (key) => world.data.buildings.find((b) => b.id === CIVIC_IDS[key]);
-const RINGS = { ...Object.fromEntries(['florentina', 'gisbert', 'zapata', 'llagostera'].map((k) => [k, buildingOf(k).p])), cim: CIM_OUTLINE, ...CHURCHES };
+const RINGS = { ...Object.fromEntries(['florentina', 'gisbert', 'zapata'].map((k) => [k, buildingOf(k).p])),
+  llagostera: LLAGOSTERA_LOT, cim: CIM_OUTLINE, ...CHURCHES };
 const within = (x, z, ring, gap) => pointInRing(x, z, ring) || ringDistance(x, z, ring) <= gap;
 
 const vertices = group.children.flatMap((mesh) => {
@@ -98,7 +99,7 @@ test('las paredes llegan al suelo', () => {
   // En las demás, las esquinas que no se han retranqueado.
   for (const p of RINGS.florentina.filter(([, z]) => z > -660)) reaches('florentina', p);
   for (const p of [[-516.2, -805.2], [-492.9, -796.1], [-524.5, -783.1]]) reaches('zapata', p);
-  for (const p of [[-125.2, -35], [-153.5, -42.7]]) reaches('llagostera', p);
+  for (const p of [LLAGOSTERA_LOT[0], LLAGOSTERA_LOT.at(-1)]) reaches('llagostera', p);
 });
 
 test('nada sale de su huella a una calzada por debajo de 4,5 m', () => {

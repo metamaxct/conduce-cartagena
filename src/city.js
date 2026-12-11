@@ -3,6 +3,7 @@ import * as THREE from '../vendor/three.module.js';
 import { pointInRing, SEA_LIMIT, TUNNEL_HEIGHT, tunnelFrame, tunnelFloor } from './world.js';
 import { TILE, byTile } from './tiles.js';
 import { roofGeometry, FLAT } from './roofs.js';
+import { shellEdge, shellRoof } from './axis-shells.js';
 
 const WALLS = ['#d9b98c', '#e8d9bd', '#c98f6b', '#e0c27a', '#cfd3cf', '#b9735a', '#f0e6d2', '#d6a99a'];
 // Color propio de algunos edificios: el de su fachada de verdad, para los lados que no llevan foto.
@@ -424,6 +425,7 @@ function buildingMeshes(world) {
     const { low, top } = buildingSpan(world, building);
     const base = low - 0.5;
     const split = Math.min(low + GROUND_FLOOR, top);
+    const shell = world.axisShells?.get(n);
     const wall = new THREE.Color(TINTS[n] ?? WALLS[(n * 7 + building.p.length) % WALLS.length]);
     // Un poco más claro o más oscuro de uno a otro, para que no se repitan tanto.
     if (!TINTS[n]) wall.multiplyScalar(0.9 + (((n * 37) % 11) / 10) * 0.17);
@@ -449,33 +451,40 @@ function buildingMeshes(world) {
           oz = -oz;
         }
         const next = u + len / (BAY * 4);
-        const quad = (out, y0, y1, color, v0, v1) => {
-          out.vertex(ax, y0, az, color, u, v0);
-          out.vertex(bx, y0, bz, color, next, v0);
-          out.vertex(ax, y1, az, color, u, v1);
-          out.vertex(ax, y1, az, color, u, v1);
-          out.vertex(bx, y0, bz, color, next, v0);
-          out.vertex(bx, y1, bz, color, next, v1);
+        const quad = (out, y0, y1, color, v0, v1, lo, hi) => {
+          const x0 = ax + (bx - ax) * lo, z0 = az + (bz - az) * lo, u0 = u + (next - u) * lo;
+          const x1 = ax + (bx - ax) * hi, z1 = az + (bz - az) * hi, u1 = u + (next - u) * hi;
+          out.vertex(x0, y0, z0, color, u0, v0);
+          out.vertex(x1, y0, z1, color, u1, v0);
+          out.vertex(x0, y1, z0, color, u0, v1);
+          out.vertex(x0, y1, z0, color, u0, v1);
+          out.vertex(x1, y0, z1, color, u1, v0);
+          out.vertex(x1, y1, z1, color, u1, v1);
         };
-        quad(shops, base, split, wall, (base - low) / GROUND_FLOOR, (split - low) / GROUND_FLOOR);
-        if (top > split) quad(walls, split, top, wall, 0, (top - split) / FLOOR);
+        const lengths = shell ? shellEdge(shell, ring[i], ring[(i + 1) % ring.length]) : [{ lo: 0, hi: 1, top }];
+        for (const { lo, hi, top: height } of lengths) {
+          const sill = Math.min(split, height);
+          quad(shops, base, sill, wall, (base - low) / GROUND_FLOOR, (sill - low) / GROUND_FLOOR, lo, hi);
+          if (height > sill) quad(walls, sill, height, wall, 0, (height - sill) / FLOOR, lo, hi);
+        }
         const edgeKey = `${n}:${i}`;
         if (outer && central && !world.photoEdges?.has(edgeKey) && !world.modelledEdges?.has(edgeKey)) {
-          // Cornisa saliente bajo la azotea.
-          const c = [[ax, az], [bx, bz], [ax + ox * 0.3, az + oz * 0.3], [bx + ox * 0.3, bz + oz * 0.3]];
-          const strip = (p, q, y0, y1) => {
-            for (const [point, y] of [[p, y0], [q, y0], [p, y1], [p, y1], [q, y0], [q, y1]]) roofs.vertex(point[0], y, point[1], trim);
-          };
-          strip(c[2], c[3], top - 0.35, top + 0.25);
-          for (const y of [top - 0.35, top + 0.25]) {
-            for (const k of [0, 1, 2, 2, 1, 3]) roofs.vertex(c[k][0], y, c[k][1], trim);
-          }
-          const street = world.nearestRoad((ax + bx) / 2 + ox * 4, (az + bz) / 2 + oz * 4, 1);
-          if (street && street.d < 7) {
-            // Un balcón centrado en cada vano alterno, a la altura de cada forjado.
-            for (let along = BAY / 2; along < len - 1; along += BAY * 2) {
-              for (let floor = 0; floor < 5 && split + (floor + 1) * FLOOR <= top; floor++) {
-                balconies.push({ x: ax + ux * along, y: split + floor * FLOOR + 0.1, z: az + uz * along, angle: Math.atan2(ox, oz) });
+          for (const { lo, hi, top: height } of lengths) {
+            if (height - base < 2.0) continue;
+            const x0 = ax + ux * len * lo, z0 = az + uz * len * lo;
+            const x1 = ax + ux * len * hi, z1 = az + uz * len * hi;
+            // Cornisa saliente bajo la azotea de cada parcela.
+            const c = [[x0, z0], [x1, z1], [x0 + ox * 0.3, z0 + oz * 0.3], [x1 + ox * 0.3, z1 + oz * 0.3]];
+            const a = height - 0.35, b = height + 0.25;
+            for (const [k, y] of [[2, a], [3, a], [2, b], [2, b], [3, a], [3, b]]) roofs.vertex(c[k][0], y, c[k][1], trim);
+            for (const y of [a, b]) for (const k of [0, 1, 2, 2, 1, 3]) roofs.vertex(c[k][0], y, c[k][1], trim);
+            const street = world.nearestRoad((x0 + x1) / 2 + ox * 4, (z0 + z1) / 2 + oz * 4, 1);
+            if (street && street.d < 7) {
+              // Un balcón centrado en cada vano alterno, a la altura de cada forjado.
+              for (let along = BAY / 2; along < len * (hi - lo) - 1; along += BAY * 2) {
+                for (let floor = 0; floor < 5 && split + (floor + 1) * FLOOR <= height; floor++) {
+                  balconies.push({ x: x0 + ux * along, y: split + floor * FLOOR + 0.1, z: z0 + uz * along, angle: Math.atan2(ox, oz) });
+                }
               }
             }
           }
@@ -485,7 +494,7 @@ function buildingMeshes(world) {
     }
     // Tejado inclinado (dos o cuatro aguas) sobre la cornisa: la altura de la huella no cambia, la cumbrera sube encima de ella.
     // Sin patios ni cuevas; si la geometría no sale limpia, queda la azotea plana de siempre.
-    const pitched = real && real[1] !== FLAT && !building.holes && !building.cave
+    const pitched = real && !shell && real[1] !== FLAT && !building.holes && !building.cave
       ? roofGeometry(building.p, real[1], (real[4] * Math.PI) / 180, real[5], freeEdges(world, building))
       : null;
     if (pitched) {
@@ -498,7 +507,8 @@ function buildingMeshes(world) {
     const holes = (building.holes ?? []).map((ring) => ring.map(([x, z]) => new THREE.Vector2(x, z)));
     const all = [...outline, ...holes.flat()];
     for (const face of THREE.ShapeUtils.triangulateShape(outline, holes)) {
-      for (const i of face) roofs.vertex(all[i].x, top, all[i].y, roof);
+      if (shell) shellRoof(roofs, shell, face.map((i) => [all[i].x, all[i].y]), roof, wall);
+      else for (const i of face) roofs.vertex(all[i].x, top, all[i].y, roof);
     }
   });
 
