@@ -124,6 +124,24 @@ test('carriles: un solo cálculo para la pintura y el tráfico', () => {
   assert.equal(driveOffset({ w: 8, k: 'tertiary', o: 1 }), laneLayout({ w: 8, k: 'tertiary', o: 1 }).centres[1]);
 });
 
+test('el número de carriles señalizado tiene prioridad sobre la anchura', () => {
+  const one = laneLayout({ w: 8.4, k: 'secondary', o: 1, lanes: 1 });
+  assert.deepEqual(one.centres, [0]);
+  assert.equal(one.dividers.length, 0);
+  const two = laneLayout({ w: 10, k: 'secondary', o: 1, lanes: 2 });
+  assert.equal(two.centres.length, 2);
+  assert.equal(two.dividers.length, 1);
+  const narrow = laneLayout({ w: 6, k: 'residential', lanes: 1 });
+  assert.equal(narrow.n, 1);
+  assert.equal(narrow.centre, false);
+  const asym = laneLayout({ w: 10, k: 'secondary', lanes: 3, lanesForward: 2 });
+  assert.ok(asym.separators[0] < 0 && asym.dividers[0] > 0);
+  assert.ok(asym.drive > asym.dividers[0] && -asym.drive < asym.separators[0]);
+  const shared = laneLayout({ w: 10, k: 'secondary', lanes: 3, lanesBothWays: 1 });
+  assert.ok(shared.separators[0] < 0 && shared.separators[1] > 0);
+  assert.equal(shared.dividers.length, 0);
+});
+
 test('doble sentido con anchura para dos carriles lleva línea central; el sentido único, ninguna', () => {
   const twoWay = plan.paths.filter((p) => plan.info.has(p.road) && !p.road.o && p.road.w >= 5.5 && p.len > 30 && !p.attr?.m && !p.ring);
   assert.ok(twoWay.length > 60);
@@ -183,12 +201,31 @@ test('el sentido único tiene flechas, y señalan hacia donde se circula', () =>
   for (const p of withArrows) assert.ok(plan.arrows.some((a) => a.road === p.road && Math.abs(a.off - driveOffset(p.road)) < 1e-9 || laneLayout(p.road).n > 2));
 });
 
-test('las rotondas llevan flechas en el sentido de giro y ninguna línea', () => {
+test('las rotondas llevan flechas y solo separan los carriles documentados', () => {
   const rings = plan.paths.filter((p) => p.ring);
   assert.ok(rings.length > 20, `${rings.length} tramos de rotonda`);
   const arrows = plan.arrows.filter((a) => a.ring);
   assert.ok(arrows.length >= 20, `${arrows.length} flechas en rotondas`);
-  assert.equal(plan.lines.filter((l) => l.road.o && rings.some((r) => r.road === l.road) && l.kind !== 'stop').length, 0);
+  const ringRoads = new Set(rings.map((path) => path.road));
+  const lines = plan.lines.filter((l) => ringRoads.has(l.road) && l.kind !== 'stop');
+  assert.ok(lines.length > 0);
+  assert.ok(lines.every((l) => l.kind === 'lane' && (l.road.lanes ?? l.road.lanesForward) > 1));
+  const mexico = rings.filter((path) => path.road.n === 'Plaza de Méjico');
+  assert.equal(mexico.length, 5);
+  assert.ok(mexico.every((path) => path.road.o && laneLayout(path.road).n === 2));
+  assert.ok(lines.some((line) => line.road.n === 'Plaza de Méjico'));
+  const peral = rings.find((path) => String(path.road.p[0]) === '619.9,-759.2');
+  assert.ok(peral?.road.o && laneLayout(peral.road).n === 3);
+  assert.ok(lines.some((line) => line.road === peral.road));
+});
+
+test('Calle Real mantiene una calzada de un carril por cada sentido junto a Capitanía', () => {
+  const harbour = data.roads.find((road) => road.n === 'Calle Real' && String(road.p.at(-1)) === '-321.1,-91.3');
+  const inland = data.roads.find((road) => road.n === 'Calle Real' && String(road.p[0]) === '-304.2,-55.3');
+  assert.ok(harbour?.o && inland?.o);
+  assert.ok(harbour.p[0][1] < harbour.p.at(-1)[1] && inland.p[0][1] > inland.p.at(-1)[1]);
+  assert.deepEqual(laneLayout(harbour).centres, [0]);
+  assert.deepEqual(laneLayout(inland).centres, [0]);
 });
 
 test('pasos de peatones y líneas de detención: dentro de la calle y del lado de quien entra', () => {

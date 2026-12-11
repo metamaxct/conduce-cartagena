@@ -32,28 +32,61 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 // ---------- carriles (los usa también el tráfico) ----------
 
 const layouts = new WeakMap();
+const knownLanes = (value) => Number.isInteger(value) && value > 0;
+
+function twoWayCounts(road) {
+  const lanes = knownLanes(road.lanes) ? road.lanes : 0;
+  const shared = knownLanes(road.lanesBothWays) ? road.lanesBothWays : 0;
+  const directional = lanes - shared;
+  const forward = knownLanes(road.lanesForward) ? road.lanesForward : 0;
+  const backward = knownLanes(road.lanesBackward) ? road.lanesBackward : 0;
+  const halves = !forward && !backward && directional % 2 === 0;
+  const a = forward || (halves ? directional / 2 : directional - backward);
+  const b = backward || (halves ? directional / 2 : directional - forward);
+  if (a > 0 && b > 0 && (lanes === 0 || a + b === directional) && (forward || backward || halves)) return [a, b, shared];
+  return null;
+}
+
+function surveyedTwoWay(edge, asphalt, [forward, backward, shared]) {
+  const n = forward + backward + shared;
+  const width = edge * 2 / n;
+  const at = (i) => -edge + i * width;
+  const separators = shared ? [at(backward), at(backward + shared)] : [at(backward)];
+  const dividers = Array.from({ length: n - 1 }, (_, i) => i + 1)
+    .filter((i) => i < backward || i > backward + shared).map(at);
+  return {
+    n, oneWay: false, edge, width, centres: [], dividers, separators,
+    centre: asphalt >= 5.5, double: !shared && forward > 1 && backward > 1,
+    drive: at(n - 0.5),
+  };
+}
 
 // Carriles de una calle, con desplazamientos del eje positivos hacia la derecha del sentido de p.
-// Sentido único: un carril si es estrecha (el coche va algo a la derecha); con anchura, uno por cada ~3,3 m.
-// Doble sentido: un carril por sentido, o dos si pasa de 11 m; por debajo de 5,5 m no hay línea central.
+// Las etiquetas del mapa tienen prioridad. Sin un reparto conocido por sentido, se estima por la anchura.
 export function laneLayout(road) {
   let layout = layouts.get(road);
   if (layout) return layout;
   const w = road.w;
   const edge = w / 2 - 0.2;
   if (road.o) {
-    const n = Number.isInteger(road.lanes) && road.lanes > 0 ? road.lanes : w < 7 ? 1 : Math.round(w / 3.3);
+    const tagged = knownLanes(road.lanes) ? road.lanes : road.lanesForward;
+    const n = knownLanes(tagged) ? tagged : w < 7 ? 1 : Math.round(w / 3.3);
     const width = (w - 0.4) / n;
-    const centres = n === 1 ? [w / 8] : Array.from({ length: n }, (_, i) => -edge + width * (i + 0.5));
+    const centres = n === 1 ? [knownLanes(tagged) ? 0 : w / 8] : Array.from({ length: n }, (_, i) => -edge + width * (i + 0.5));
     const dividers = Array.from({ length: n - 1 }, (_, i) => -edge + width * (i + 1));
-    layout = { n, oneWay: true, edge, width, centres, dividers, centre: false, double: false, drive: n === 1 ? w / 8 : centres[n === 2 ? 1 : Math.floor(n / 2)] };
-  } else if (w < 5.5) {
-    layout = { n: 1, oneWay: false, edge, width: w / 2, centres: [], dividers: [], centre: false, double: false, drive: Math.max(1, w / 4) };
+    layout = { n, oneWay: true, edge, width, centres, dividers, centre: false, double: false, drive: centres[Math.floor(n / 2)] };
   } else {
-    const n = w >= 11 ? 4 : 2;
-    const width = (w - 0.4) / n;
-    const dividers = n === 4 ? [-width, width] : [];
-    layout = { n, oneWay: false, edge, width, centres: [], dividers, centre: true, double: n === 4, drive: n === 2 ? Math.max(1, w / 4) : edge - width / 2 };
+    const surveyed = twoWayCounts(road);
+    if (surveyed) layout = surveyedTwoWay(edge, w, surveyed);
+    else if (road.lanes === 1 || w < 5.5) {
+      const width = road.lanes === 1 ? w - 0.4 : w / 2;
+      layout = { n: 1, oneWay: false, edge, width, centres: [], dividers: [], centre: false, double: false, drive: Math.max(1, w / 4) };
+    } else {
+      const n = w >= 11 ? 4 : 2;
+      const width = (w - 0.4) / n;
+      const dividers = n === 4 ? [-width, width] : [];
+      layout = { n, oneWay: false, edge, width, centres: [], dividers, separators: [0], centre: true, double: n === 4, drive: n === 2 ? Math.max(1, w / 4) : edge - width / 2 };
+    }
   }
   layouts.set(road, layout);
   return layout;
@@ -299,7 +332,7 @@ export function planMarkings(world, marks, options = {}) {
     if (!joins(road) || road.p.length < 2) continue;
     if (!include(road) && !road.p.some(([x, z]) => distance(x, z) < radius + 150)) continue;
     const attr = attrs.get(road);
-    const ring = Boolean(attr?.r) || (road.o && road.p.length > 3 && road.p[0][0] === road.p.at(-1)[0] && road.p[0][1] === road.p.at(-1)[1]);
+    const ring = Boolean(road.r || attr?.r) || (road.o && road.p.length > 3 && road.p[0][0] === road.p.at(-1)[0] && road.p[0][1] === road.p.at(-1)[1]);
     const path = makePath(world, road, { attr, ring });
     if (ring) path.rank = 9;
     path.marked = MARKED.has(baseKind(road.k)) && include(road);
@@ -673,21 +706,26 @@ export function planMarkings(world, marks, options = {}) {
         for (const [a, b] of parts) {
           if (layout.double) {
             // Cuatro carriles: separación de sentidos continua y doble.
-            for (const off of [-0.15, 0.15]) ribbon(path, a, b, off, SIZES.centre, 'centre');
+            for (const side of [-0.15, 0.15]) ribbon(path, a, b, layout.separators[0] + side, SIZES.centre, 'centre');
             infoOf(path).centre++;
-            for (const off of layout.dividers) dashed(path, a, b, off, SIZES.lane, 'lane', ...dash);
           } else {
-            dashed(path, a, b, 0, SIZES.centre, 'centre', ...dash, solid);
+            for (const off of layout.separators) dashed(path, a, b, off, SIZES.centre, 'centre', ...dash, solid);
           }
+          for (const off of layout.dividers) dashed(path, a, b, off, SIZES.lane, 'lane', ...dash);
         }
       } else if (layout.oneWay) {
         for (const off of layout.dividers) for (const [a, b] of subtract(path, 0.5, path.len - 0.5, 1)) dashed(path, a, b, off, SIZES.lane, 'lane', ...dash);
       }
     }
+    if (path.ring && layout.oneWay && !path.attr?.m && (knownLanes(road.lanes) || knownLanes(road.lanesForward))) {
+      for (const off of layout.dividers) {
+        for (const [a, b] of subtract(path, 0.3, path.len - 0.3, 1)) dashed(path, a, b, off, SIZES.lane, 'lane', 1.15, 2.8);
+      }
+    }
     // Flechas de sentido.
     if (road.o && path.len >= 12 && !road.b) {
       const every = path.ring ? 22 : path.rank >= 5 ? 110 : 60;
-      const lanes = path.ring ? [layout.centres.at(Math.floor(layout.centres.length / 2))] : layout.centres;
+      const lanes = path.ring ? [layout.drive] : layout.centres;
       for (const [a, b] of subtract(path, 0, path.len, 1)) {
         if (b - a < 8) continue;
         let placed = false;

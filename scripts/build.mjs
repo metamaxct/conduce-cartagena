@@ -198,6 +198,24 @@ const WIDTHS = {
   motorway_link: 6, trunk_link: 6, primary_link: 6, secondary_link: 6, tertiary_link: 5,
   living_street: 5, service: 4, pedestrian: 5, track: 3, cycleway: 2, footway: 2, steps: 2, path: 1.5,
 };
+// Anchuras de la calzada útil comprobadas en ortofoto PNOA, sin carril bici, acera ni isletas.
+const ROAD_SURVEY = {
+  146412538: { w: 5.2, lanes: 1 }, // Calle Real, hacia el puerto
+  158710476: { w: 5.2, lanes: 1 }, // Calle Real, hacia Plaza de España
+  276586347: { w: 5.2, lanes: 1 },
+  23152666: { w: 6.8 }, // Glorieta de la estación
+  1302882686: { w: 6.8 },
+  1302882687: { w: 6.8 },
+  1302882688: { w: 6.8 },
+  1302882689: { w: 6.8 },
+  259232505: { w: 7.6 }, // Aproximación occidental a la glorieta del Peral
+  488411483: { w: 7.6 },
+  340273032: { w: 7.6 },
+  1100651417: { w: 7.6 },
+  33779823: { w: 5.1 }, // Ramal de un carril en las Puertas de San José
+  1097398641: { w: 5.1 },
+};
+const laneCount = (value) => /^[1-9]\d*$/.test(value ?? '') ? Number(value) : undefined;
 const NOT_A_ROAD = new Set(['proposed', 'construction', 'platform', 'elevator', 'corridor', 'razed', 'abandoned', 'ladder']);
 const LOW_BUILDINGS = new Set(['garage', 'garages', 'shed', 'roof', 'carport', 'hut']);
 const CITY_VIADUCT = new Set([361560602, 361560603, 361560604, 361574784]);
@@ -320,12 +338,24 @@ for (const el of osm.elements) {
   // Los túneles cerrados al público (los diques de submarinos) no se abren.
   if (highway && !NOT_A_ROAD.has(highway) && !(yes(tags.tunnel) && tags.access === 'no')) {
     const reversed = tags.oneway === '-1';
-    const oneway = reversed || ['yes', 'true', '1'].includes(tags.oneway) || ['roundabout', 'circular'].includes(tags.junction);
+    const ring = ['roundabout', 'circular'].includes(tags.junction);
+    const oneway = reversed || ['yes', 'true', '1'].includes(tags.oneway) ||
+      (tags.oneway === undefined && (tags.junction === 'roundabout' || highway === 'motorway'));
+    const surveyed = ROAD_SURVEY[el.id];
+    const lanes = surveyed?.lanes ?? laneCount(tags.lanes);
+    const forward = laneCount(tags[reversed ? 'lanes:backward' : 'lanes:forward']);
+    const backward = laneCount(tags[reversed ? 'lanes:forward' : 'lanes:backward']);
+    const shared = laneCount(tags['lanes:both_ways']);
     for (const piece of clipLines(reversed ? [...pts].reverse() : pts)) {
       if (!keepRoad(highway, piece, tags)) continue;
-      const road = { p: piece, w: r1(number(tags.width) ?? WIDTHS[highway] ?? 4), k: highway };
+      const road = { p: piece, w: r1(surveyed?.w ?? number(tags.width) ?? WIDTHS[highway] ?? 4), k: highway };
       if (tags.name) road.n = tags.name;
       if (oneway) road.o = 1;
+      if (ring) road.r = 1;
+      if (lanes) road.lanes = lanes;
+      if (forward) road.lanesForward = forward;
+      if (backward) road.lanesBackward = backward;
+      if (shared) road.lanesBothWays = shared;
       if (yes(tags.bridge)) road.b = 1;
       // Un paso bajo un edificio no es un túnel que haya que excavar.
       // Sin aquel edificio encima, su "túnel" de la calle Gisbert es calle normal.
