@@ -12,7 +12,7 @@ const TYPES = {
   B: 'slabBalcony', L: 'wideBalcony', F: 'glazedBay', A: 'archGrille',
 };
 const DEEP = new Set(['g', 'q', 'f', 'l', 'x', 'p', 'S', 'L', 'F']);
-const FLOORS = { 13: 6, 29: 4, 36: 4, 226: 4, 393: 4, 401: 4, 403: 4, 410: 5, 412: 4, 415: 5, 417: 4, 422: 3, 423: 4 };
+const FLOORS = { 13: 6, 29: 4, 36: 4, 226: 4, 363: 5, 393: 4, 401: 4, 403: 4, 410: 5, 412: 4, 415: 5, 417: 4, 422: 3, 423: 4 };
 
 function modelHeight(appearance) {
   if (typeof appearance === 'number') return 4.3 + (FLOORS[appearance] - 1) * 3.25;

@@ -48,7 +48,8 @@ export const DUQUE_BUILDINGS = {
   w273610924: { name: 'Edificio Castelló Gironés · Casa Ganga Ruiz', street: 'Duque', tone: 'arena', sections: [
     [0, 0, 5.3, 2, 'crema', 4], [0, 5.3, 13.9, 2, 'castello', 4, 'castello'],
     [0, 13.9, 25, 4, 'ocre', 4], [0, 25, 38, 4, 'claro', 4],
-    [0, 38, null, 3, 'arena', 3], [8, 0, 12.7, 4, 'arena', 4], [8, 12.7, null, 6, 'crema', 4],
+    [0, 38, null, 3, 'arena', 3], [8, 0, 12.7, 4, 'arena', 5],
+    [8, 12.7, null, 6, 'crema', 5],
   ] },
   w273611255: { street: 'Duque', tone: 'ocre', sections: [
     [0, 0, 21.7, 5, 'ocre', 5], [0, 21.7, null, 3, 'crema', 5],
@@ -60,5 +61,6 @@ export const DUQUE_BUILDINGS = {
   ] },
   w273611256: { street: 'Duque', tone: 'arena', sections: [
     [0, 0, 17.8, 5, 'ocre', 3], [0, 17.8, 28.7, 3, 'crema', 3], [0, 28.7, null, 4, 'claro', 3],
+    [1, 0, 19.4, 6, 'rosa', 3], [1, 19.4, null, 2, 'rosa', 2],
   ] },
 };

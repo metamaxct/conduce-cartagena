@@ -9,7 +9,7 @@ const BARK = '#6f5344';
 const FOLIAGE = ['#34452b', '#40542e', '#495d34', '#56653b', '#657445'];
 const TAU = Math.PI * 2;
 
-function branch(m, a, b, base, tip, color, sides = 8) {
+export function branch(m, a, b, base, tip, color, sides = 8) {
   const axis = new THREE.Vector3().fromArray(b).sub(new THREE.Vector3().fromArray(a)).normalize();
   const up = Math.abs(axis.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
   const u = up.cross(axis).normalize();
@@ -25,7 +25,7 @@ function branch(m, a, b, base, tip, color, sides = 8) {
   }
 }
 
-function crown(m, [x, y, z], [rx, ry, rz], seed, palette) {
+export function crown(m, [x, y, z], [rx, ry, rz], seed, palette) {
   for (let i = 0; i < sphere.length; i += 9) {
     const points = [], normals = [];
     for (let j = i; j < i + 9; j += 3) {
@@ -40,12 +40,13 @@ function crown(m, [x, y, z], [rx, ry, rz], seed, palette) {
   }
 }
 
-function ficus(m, world, { x, z, height, radius, turn }) {
+export function ficus(m, world, { x, z, height, radius, turn, trunkScale = 1 }) {
   const ground = (x, z) => world.heightAt(x, z) + 0.40;
   const y = ground(x, z);
   const trunk = [[x, y - 0.16, z], [x + 0.14, y + 1.15, z - 0.11],
     [x + 0.39, y + 3.75, z + 0.19], [x + 0.11, y + 6.35, z + 0.51], [x - 0.43, y + 9.1, z + 0.68]];
-  const radii = [1.32, 1.05, 0.91, 0.71, 0.47];
+  for (const point of trunk) point[1] = y + (point[1]-y)*trunkScale;
+  const radii = [1.32, 1.05, 0.91, 0.71, 0.47].map((r) => r*trunkScale);
   const lobes = 20;
   const ring = (k, i) => {
     const a = turn + TAU * (i % lobes) / lobes;
@@ -105,7 +106,7 @@ function ficus(m, world, { x, z, height, radius, turn }) {
     branch(m, trunk[4], top, 0.34, 0.075, BARK, 6);
     crown(m, top, [size, size * 0.65, size * 0.88], z + i, FOLIAGE);
   }
-  world.addObstacle(x, z, 1.46);
+  world.addObstacle(x, z, 1.46*trunkScale);
 }
 
 function pine(m, world, { x, z, height, radius }) {

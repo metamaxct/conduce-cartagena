@@ -5,8 +5,8 @@ import * as THREE from '../vendor/three.module.js';
 import { prepareAxisElevations } from '../src/axis-streets.js';
 import { buildPlazaBuildings, plazaBuildingIndices } from '../src/plaza-buildings.js';
 import { buildPlazaSpaces, mandarachePalms } from '../src/plazas.js';
-import { INMACULADA, MANDARACHE_MONOLITH, PLAZA_APPEARANCES, PLAZA_FRONTS, preparePlazaDestinations } from '../src/plazas-plan.js';
-import { carBlocked, createWorld } from '../src/world.js';
+import { DAVO, INMACULADA, INMACULADA_MONUMENT, MANDARACHE_MONOLITH, PLAZA_APPEARANCES, PLAZA_FRONTS, RISUENO, preparePlazaDestinations } from '../src/plazas-plan.js';
+import { carBlocked, createWorld, pointInRing } from '../src/world.js';
 
 const data = JSON.parse(readFileSync(new URL('../data/cartagena.json', import.meta.url), 'utf8'));
 preparePlazaDestinations(data);
@@ -33,6 +33,8 @@ test('Risueño incorpora la estatua y los destinos se pueden localizar', () => {
   const box=new THREE.Box3().setFromObject(statue);
   assert.ok(box.max.y-box.min.y>6);
   assert.equal(world.blockedAt(...INMACULADA),'objeto');
+  assert.ok(pointInRing(...INMACULADA,RISUENO) && !world.onRoad(...INMACULADA));
+  assert.ok(Math.abs(INMACULADA_MONUMENT.turn-Math.atan2(DAVO[0]-INMACULADA[0],DAVO[1]-INMACULADA[1]))<1e-8);
   assert.ok(data.landmarks.some(({n})=>/Risueño/.test(n)));
   assert.ok(data.landmarks.some(({n})=>/Mandarache/.test(n)));
 });

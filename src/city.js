@@ -125,8 +125,10 @@ function terrainMesh(world) {
   const corner = new THREE.Vector3();
   // Con relieve lejano (data.far), la primera fila y columna las dibuja él: la zona fina empieza en la segunda.
   const first = data.far ? 1 : 0;
+  const patch = world.terrainPatch;
   for (let iz = first; iz < nz - 1; iz++) {
     for (let ix = first; ix < nx - 1; ix++) {
+      if (patch && ix >= patch.ix0 && ix < patch.ix1 && iz >= patch.iz0 && iz < patch.iz1) continue;
       const a = iz * nx + ix;
       const b = a + 1;
       const d = a + nx;

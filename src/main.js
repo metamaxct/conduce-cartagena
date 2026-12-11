@@ -44,6 +44,9 @@ import { buildReyCourt, reyKioskBuildings, reyManagesTrees, reyTrees } from './p
 import { buildPlazaSpaces, managesPlazaTrees, mandarachePalms } from './plazas.js';
 import { buildPlazaBuildings, plazaBuildingIndices } from './plaza-buildings.js';
 import { PLAZA_APPEARANCES, PLAZA_FRONTS, preparePlazaDestinations, RISUENO } from './plazas-plan.js';
+import { LAGO_APPEARANCES, LAGO_FRONTS, prepareLagoDestinations } from './lago-plan.js';
+import { buildLago, lagoTrees, managesLagoTrees, replacesLagoPath } from './lago.js';
+import { buildRectorado, rectoradoBuildingIndices, rectoradoManagesTrees, rectoradoPalms, replacesRectoradoPath } from './rectorado.js';
 import { buildRailStation, railwayBuildings } from './rail-station.js';
 import { prepareStationMap, SAN_JOSE_TREES, stationIslandsManageTrees } from './station-plan.js';
 import { buildStreetObjects, streetVegetation } from './street-objects.js';
@@ -171,6 +174,7 @@ async function start() {
   await paintStage(67, 'Preparando el terreno…');
   extendMap(map, extension);
   preparePlazaDestinations(map);
+  prepareLagoDestinations(map);
   applyHeights(map.buildings, measured?.heights);
   prepareAlamedaMap(map);
   prepareStationMap(map);
@@ -225,11 +229,12 @@ async function start() {
   const ensancheLandmarks = ensancheBuildings(world);
   const districtLandmarks = districtBuildings(world);
   const plazaLandmarks = plazaBuildingIndices(world);
+  const rectoradoLandmarks = rectoradoBuildingIndices(world);
   const customBuildings = [
     ...landmarkBuildings(world), ...placeBuildings(world), ...fortBuildings(world), ...civicBuildings(world),
     ...ancientBuildings(world), ...outerBuildings(world), ...historicBuildings(world), ...sportsBuildings(world, sports),
     ...nostromo, ...railFacilities, ...reyKiosks, ...sanFrancisco, ...alamedaLandmarks, ...paseoLandmarks,
-    ...ensancheLandmarks, ...districtLandmarks, ...plazaLandmarks,
+    ...ensancheLandmarks, ...districtLandmarks, ...plazaLandmarks, ...rectoradoLandmarks,
   ];
   const sites = siteBuildings(world);
   // photoFree también descarta recortes que apuntan a otro inmueble, como la iglesia del Carmen.
@@ -250,7 +255,10 @@ async function start() {
   const plazas = prepareAxisElevations(world, ownShells, {
     fronts: PLAZA_FRONTS, appearances: PLAZA_APPEARANCES, replacedBuildings: [348], skipBuildings: ownShells,
   });
-  const axes = [axis, alameda, paseo, reina, salida, plazas];
+  const lago = prepareAxisElevations(world, ownShells, {
+    fronts: LAGO_FRONTS, appearances: LAGO_APPEARANCES, replacedBuildings: [], skipBuildings: ownShells,
+  });
+  const axes = [axis, alameda, paseo, reina, salida, plazas, lago];
   const rondas = prepareRondas(world, rondasPlan, ownShells, axes);
   axes.push(rondas);
   const replacedFacades = new Set(axes.flatMap(({ replaced }) => [...replaced]));
@@ -278,9 +286,11 @@ async function start() {
   const waterfront = buildWaterfront(world);
   const reyCourt = buildReyCourt(world);
   const plazaSpaces = buildPlazaSpaces(world);
+  const elLago = buildLago(world);
   const streets = planStreets(world.data);
   const portRoad = waterfront.userData.replacesRoad;
   const replacesRoad = (road, x, z) => portRoad(road, x, z) || streets.replacesRoad(road, x, z) ||
+    replacesLagoPath(road, x, z) || replacesRectoradoPath(road, x, z) ||
     (road.n === 'Plaza de Risueño' && pointInRing(x,z,RISUENO));
   await paintStage(76, 'Construyendo la ciudad…');
   scene.add(
@@ -292,7 +302,9 @@ async function start() {
     buildElevations(world, salida.facades, { name: 'Alfonso XIII y subida a la A-30', tileSize: 112 }),
     buildElevations(world, rondas.facades, { name: 'Ronda, Jorge Juan, Ramón y Cajal y Santa Lucía', tileSize: 112 }),
     buildElevations(world, plazas.facades, { name: 'Fachadas de Risueño y Plaza del Ayuntamiento', tileSize: 96 }),
+    buildElevations(world, lago.facades, { name: 'Fachadas de la plaza de la Merced', tileSize: 96 }),
     buildPlazaBuildings(world, plazaLandmarks), plazaSpaces,
+    elLago, buildRectorado(world, rectoradoLandmarks),
     buildEnsancheBuildings(world, ensancheLandmarks),
     buildDistricts(world, districtLandmarks),
     buildAlamedaBuildings(world, alamedaLandmarks),
@@ -300,11 +312,12 @@ async function start() {
     buildLandmarks(world), rooftopModels, monuments, seamarks, buildTunnels(world), buildBridges(world), buildGisbert(world), buildLiftArea(world), buildSites(world), buildPlaces(world), buildForts(world), buildCivic(world), buildAncient(world), buildOuter(world), buildHistoric(world), buildDetails(world, detail), buildStatues(world, detail), buildMemorials(world, detail),
   );
   const portTrees = waterfrontTrees(world);
+  const managesSquares = (x,z) => managesPlazaTrees(x,z) || managesLagoTrees(x,z) || rectoradoManagesTrees(x,z);
   const furniture = buildProps(world, {
-    trees: [...portTrees.trees,
-      ...streetVegetation(world, streets).filter(({ x, z }) => !portTrees.manages(x, z) && !stationIslandsManageTrees(x, z) && !reyManagesTrees(x, z) && !managesPlazaTrees(x,z)),
+    trees: [...portTrees.trees, ...lagoTrees(), ...rectoradoPalms(),
+      ...streetVegetation(world, streets).filter(({ x, z }) => !portTrees.manages(x, z) && !stationIslandsManageTrees(x, z) && !reyManagesTrees(x, z) && !managesSquares(x,z)),
       ...SAN_JOSE_TREES.map(([x, z]) => ({ x, z, kind: 'fan', palm: true, scale: 0.56 })), ...reyTrees(), ...coastTrees(), ...mandarachePalms()],
-    manages: (x, z) => portTrees.manages(x, z) || streets.managesTrees(x, z) || stationIslandsManageTrees(x, z) || reyManagesTrees(x, z) || managesPlazaTrees(x,z),
+    manages: (x, z) => portTrees.manages(x, z) || streets.managesTrees(x, z) || stationIslandsManageTrees(x, z) || reyManagesTrees(x, z) || managesSquares(x,z),
     halfLane: streets.halfLane,
   });
   scene.add(furniture, buildSports(world, sports));

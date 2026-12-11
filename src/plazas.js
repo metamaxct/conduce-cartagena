@@ -103,7 +103,7 @@ function risueno(m, group, world) {
     lathe(m,a,b,[[0.083,y],[0.073,y+0.77],[0.069,y+0.82],[0,y+0.82]],8,IRON);
     world.addObstacle(a,b,0.14);
   }
-  for(const [a,b,t] of [[231.3,-276.4,0.65],[245.7,-243.4,0.62],[230,-254.7,0.66]]) {
+  for(const [a,b,t] of [[231.3,-276.4,0.65],[245.7,-243.4,0.62],[223.8,-247.5,0.66]]) {
     const y=world.heightAt(a,b)+0.26, f=frame([a,b],[0.627,0.779],[0.779,-0.627]);
     if (world.buildingAt(a,b)||world.onRoad(a,b)) continue;
     for (const s of [-0.74,0.74])box(m,f,s-0.07,s+0.07,y,y+0.45,-0.23,0.22,IRON);

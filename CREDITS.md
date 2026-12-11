@@ -461,3 +461,11 @@ Solo se miraron para dibujar las formas; ninguna va en el juego.
 - Campus de Alfonso XIII (20210205 173712).jpg, de P4K1T0 (CC BY-SA 4.0): solo para situar el campus.
 - Fotos de prensa del Ayuntamiento de Cartagena y de la UPCT, vistas en el navegador, no descargadas ni usadas: cartagena.es noticias 87604, 66944, 49726 y 38817; UPCT 6552 y 6565.
 - La isleta, el estanque y las letras se situaron también con la ortofoto PNOA (IGN, CC BY 4.0).
+
+### Plaza de la Merced y Rectorado
+
+- Ortofoto PNOA (IGN, CC BY 4.0) para la planta de la plaza, los parterres y el patio. Catastro INSPIRE y fotografías de la Dirección General del Catastro como referencia para las parcelas, alturas y fachadas.
+- [Obras de la plaza de la Merced](https://www.cartagena.es/detalle_galeria_imagenes.asp?id=72755) y [excavación, vallado y restos arqueológicos](https://www.cartagena.es/detalle_noticias_imprimir.asp?id=42881), Ayuntamiento de Cartagena.
+- [Plaza de la Merced, arbolado](https://www.turismoregiondemurcia.es/en/interesting_place/plaza-de-la-merced-7971/), Turismo de la Región de Murcia.
+- [Edificio del Rectorado](https://www.upct.es/saladeprensa/imagenes_detalle.php?id=7), UPCT, y [portada de la Casa de Misericordia](https://www.cartagena.es/detalle_noticias.asp?id=83953), Ayuntamiento de Cartagena.
+- [Confitería Davó](https://cartagenadespierta.es/negocios/ramon-garcia-davo/), Cartagena Despierta, para ubicar la fachada hacia la que mira la Inmaculada.

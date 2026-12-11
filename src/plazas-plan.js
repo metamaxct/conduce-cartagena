@@ -1,8 +1,12 @@
 // Huellas OSM, levantamiento PNOA y parcelas de Catastro INSPIRE.
 export const RISUENO = [[206.4,-267.7],[228.6,-281.8],[232.9,-277],[256.4,-250.5],
   [246.8,-240.7],[255.2,-230.3],[245.1,-222.7],[215.5,-258.8]];
-export const INMACULADA = [222.7,-267.5];
-export const INMACULADA_MONUMENT = { id: 'inmaculada', name: 'Monumento a la Inmaculada', x: INMACULADA[0], z: INMACULADA[1], turn: -2.27 };
+export const INMACULADA = [229,-254.5];
+export const DAVO = [212.1,-253.5];
+export const INMACULADA_MONUMENT = {
+  id:'inmaculada', name:'Monumento a la Inmaculada', x:INMACULADA[0], z:INMACULADA[1],
+  turn:Math.atan2(DAVO[0]-INMACULADA[0],DAVO[1]-INMACULADA[1]),
+};
 export const MANDARACHE = [[-1.2,-1824.5],[10.5,-1831],[16.8,-1832.3],[24.8,-1832],[32.3,-1830.3],
   [38.3,-1825.7],[42.7,-1818.5],[46.3,-1811.5],[48.2,-1805],[48.2,-1797.7],[46.5,-1792.3],
   [43,-1786],[38,-1781.5],[29.2,-1776],[17.2,-1769.5],[5,-1762.5],[-7.2,-1755.2],
@@ -30,8 +34,8 @@ export const PLAZA_FRONTS = {
     [7,[0,null,'artesOeste']],
   ] },
   w273610283: { street: 'Plaza de Risueño', edges: [
-    [14,[0,4.6,'risuenoOcre'],[4.6,10.3,'risuenoMalva'],[10.3,16.8,'risuenoMirador'],
-      [16.8,25.4,'risuenoDavo'],[25.4,30.6,'risuenoLadrillo'],[30.6,null,'risuenoModerno']],
+    [14,[0,4.6,'risuenoOcre'],[4.6,10.3,'risuenoMalva'],[10.3,16.8,'risuenoDavo'],
+      [16.8,25.4,'risuenoMirador'],[25.4,30.6,'risuenoLadrillo'],[30.6,null,'risuenoModerno']],
   ] },
   w273610923: { street: 'Plaza de Risueño', edges: [
     [5,[0,16.1,'risuenoBlanco'],[16.1,25.2,'risuenoMostaza'],[25.2,null,'risuenoChaflan']],
@@ -58,7 +62,9 @@ export const PLAZA_APPEARANCES = {
   risuenoOcre: [4,'#bc8b5f','#eed3aa','ob/gb/ob','xd',{ masonry:'stone' }],
   risuenoMalva: [3,'#bb8172','#e1bfa6','bb/ao','dx'],
   risuenoMirador: [3,'#a87966','#d9c6a9','g/og','dxd',{ masonry:'brick' }],
-  risuenoDavo: [5,'#d0b998','#f0e2c9','gq/gq/gq/wb','xxd',{ base:'#96877c' }],
+  risuenoDavo: [5,'#d0b998','#f0e2c9','gq/gq/gq/wb','xxd',{
+    base:'#96877c', sign:['PANADERÍA · DAVÓ · CONFITERÍA','#284457'],
+  }],
   risuenoLadrillo: [5,'#9d5a4e','#dbd7cc','FF/FF/FF/FF','xd',{ base:'#7f6d63' }],
   risuenoModerno: [5,'#94735f','#d8cbb5','bqq/bqq/bqq/wqq','xdd'],
   risuenoBlanco: [5,'#c7c0ac','#ede7da','bqbb/bqbb/bqbb/www','ddxd',{base:'#ad9b7f'}],

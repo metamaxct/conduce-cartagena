@@ -194,18 +194,30 @@ function villamartin(k) {
   return 0.68;
 }
 
-// Cronista Isidoro Valverde: busto verdoso en un pedestal de sillar sobre un macizo escalonado de piedra
-// dorada (plaza que lleva su nombre). La foto solo enseña la mitad del macizo: forma aproximada.
+// Cronista Isidoro Valverde: busto de Francisco Alarte sobre el parterre elevado de sillería dorada.
 function valverde(k) {
   const sand = '#cfa971';
-  const light = '#d8b57d';
-  k.taper(5.4, 1.5, 4.6, 1.2, -0.5, 1.0, sand);
-  k.box(4.6, 0.05, 0.02, 0, 0.7, 0.62, '#4e3f2c');
-  k.block(4.0, 1.0, 1.0, 1.35, light, 0, -0.1);
-  k.block(1.1, 0.9, 1.35, 2.3, '#d5b17b', 0.4, -0.1);
-  k.box(0.4, 0.4, 0.03, 0.4, 1.9, 0.37, '#4b4741');
-  bust(k, 2.3, { r: 0.17, skin: '#8da58f', cloth: '#87a089', hair: '#7c9680', x: 0 });
-  return [[-1.9, 0, 1.4], [0, 0, 1.4], [1.9, 0, 1.4]];
+  k.taper(5.25, 1.87, 4.55, 1.35, -0.42, 1.02, sand);
+  for (let row=0; row<3; row++) {
+    const height=0.25+row*0.32;
+    for (let col=0; col<6; col++) {
+      const x=-1.85+col*0.74+(row%2)*0.13;
+      k.box(0.69,0.28,0.06,x,height,0.89-height*0.18,['#c29d6b','#c7a372','#d3ac75'][(row+col)%3]);
+    }
+  }
+  k.block(4.68,1.42,1.02,1.13,'#dcba83');
+  k.block(4.19,1.21,1.1,1.21,'#8e7754');
+  k.block(1.44,1.22,1.19,1.58,'#ceab73',0,-0.05);
+  k.block(0.71,0.72,1.57,2.18,'#d7b17c',0,-0.04);
+  k.box(0.26,0.24,0.025,0,1.92,0.328,'#77695b');
+  lettering(k,0,1.37,0.567,0.94,'#876a48',1,0.039);
+  bust(k,2.18,{ r:0.154,skin:'#7e9788',cloth:'#879e8f',hair:'#718879',wide:0.88 });
+  for (let i=0;i<14;i++) {
+    const x=(i%7)*0.18+0.76, side=i<7?1:-1;
+    k.ball(0.21,[x*side,1.20+0.022*(i%3),0.40-(i%3)*0.25],
+      ['#606a45','#747c50','#6b754b'][i%3],[1,0.58,1.53],6);
+  }
+  return [[-1.78,0,1.16],[0,0,1.20],[1.78,0,1.16]];
 }
 
 // San Isidoro: estela de caliza crema con el obispo y su mitra asomando de un hueco tallado.
@@ -435,15 +447,20 @@ function angeles(k) {
   return [[0.1, 0.1, 1.0]];
 }
 
-// José Martínez Monroy: busto de bronce oscuro con gafas redondas y moño, sobre un pedestal de granito rosado.
+// José Martínez Monroy: bronce oscuro de José Rosique, con traje y pajarita, sobre granito gris.
 function monroy(k) {
-  const granite = '#aaa49a';
-  k.block(0.95, 0.7, -0.4, 1.05, granite);
-  k.block(1.08, 0.82, 1.05, 1.15, '#b4aea4');
-  k.box(0.28, 0.12, 0.012, -0.1, 0.35, 0.355, '#6f675c');
-  bust(k, 1.15, { r: 0.16, skin: '#4c584f', cloth: '#505d54', glasses: '#38423c', hair: '#455149', wide: 1.1 });
-  for (const s of [-1, 1]) k.ball(0.075, [s * 0.15, 1.15 + 0.16 * 3.5, -0.02], '#455149', [1, 1.3, 1], 6);
-  return 0.7;
+  const granite='#a6a49a', bronze='#424e46';
+  k.block(1.02,0.75,-0.38,1.09,granite);
+  k.taper(1.02,0.75,0.92,0.70,1.09,1.16,'#b3afa2');
+  k.box(0.42,0.13,0.008,0,0.42,0.377,'#8b8479');
+  lettering(k,0,0.44,0.383,0.35,'#655f56',2,0.018,0.045);
+  bust(k,1.16,{r:0.185,skin:bronze,cloth:'#526359',hair:'#36483f',wide:1.04});
+  for (const s of [-1,1]) {
+    k.ball(0.083,[s*0.139,1.78,-0.038],'#36483f',[1,1.33,1.15],8);
+    k.rod([s*0.071,1.54,0.12],[s*0.185,1.30,0.16],0.037,0.022,'#3c4d43',6);
+    k.box(0.082,0.035,0.045,s*0.037,1.55,0.143,'#3c4940',[0,0,s*0.28]);
+  }
+  return 0.73;
 }
 
 // Fuente de la calle Real: abanico de azulejos azules con pilastras de urna y un chorro de piedra con escudo.
@@ -632,7 +649,7 @@ const PIECES = {
   n5444011928: { make: jorquera, name: 'Busto de Juan Jorquera del Valle', photo: 'jorquera-1' },
   n9869999605: { make: espada, name: 'Busto de Marcos Jiménez de la Espada', photo: 'espada-1' },
   n2800219736: { make: villamartin, name: 'Busto del Comandante Villamartín', photo: 'villamartin-1' },
-  n2797855140: { make: valverde, name: 'Busto del cronista Isidoro Valverde', photo: 'valverde-1', approx: true },
+  n2797855140: { make: valverde, name: 'Busto del cronista Isidoro Valverde', photo: 'valverde-1' },
   n2797855145: { make: sanIsidoro, name: 'Monumento a San Isidoro', photo: 'sanisidoro-1' },
   n3073689991: { make: miliario, name: 'Miliario romano', photo: 'miliario-1', r: 3.4 },
   n2778112445: { make: pilon, name: 'Pilón de los Burros', photo: 'pilon-1' },

@@ -12,6 +12,7 @@ import { PERAL } from '../src/peral.js';
 import { prepareStationMap, STATION_MONUMENTS } from '../src/station-plan.js';
 import { prepareAlamedaMap } from '../src/alameda-plan.js';
 import { INMACULADA_MONUMENT, preparePlazaDestinations } from '../src/plazas-plan.js';
+import { LAGO_EXCAVATIONS, prepareLagoDestinations } from '../src/lago-plan.js';
 
 const $ = (id) => document.getElementById(id);
 const labelFor = { building: 'Edificio', monument: 'Monumento', street: 'Calle', place: 'Lugar' };
@@ -70,6 +71,7 @@ function setup(data, detail, edits) {
   prepareStationMap(data);
   prepareAlamedaMap(data);
   preparePlazaDestinations(data);
+  prepareLagoDestinations(data);
   const world = createWorld(data);
   const buildings = data.buildings.filter((b) => !b.gone).map((building) => {
     const [x, z] = centroid(building.p);
@@ -201,6 +203,19 @@ function setup(data, detail, edits) {
     const { w, h, dpr } = size;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     drawBasemap(ctx, view, w, h);
+    if (view.k >= 0.6) {
+      ctx.fillStyle = '#d6bc8c';
+      ctx.strokeStyle = '#846e56';
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      for (const ring of LAGO_EXCAVATIONS) {
+        ctx.moveTo(...screen(...ring[0]));
+        for (const p of ring.slice(1)) ctx.lineTo(...screen(...p));
+        ctx.closePath();
+      }
+      ctx.fill();
+      ctx.stroke();
+    }
     drawGrid();
     paintCells(markedCells, '#ffc45d4d', '#745623');
     paintCells(selectedCells, '#55e0cb6e', '#0b4646');
@@ -591,7 +606,8 @@ function setup(data, detail, edits) {
   new ResizeObserver(resize).observe($('map'));
   queue();
   const query = new URLSearchParams(location.search).get('buscar');
-  const destination = query && landmarks.find(({ name }) => fold(name) === fold(query));
+  const destination = query && landmarks.find(({ name }) => fold(name) === fold(query) ||
+    fold(name.split(' · ')[0]) === fold(query));
   if (destination) {
     $('search').value = destination.name;
     visit(destination);
