@@ -572,7 +572,7 @@ function setup(data, detail, edits) {
       ...cells.map((cell) => `- Celda de ${cell[2]} m (${cellText(cell)})`),
     ].filter(Boolean).join('\n')).join('\n\n');
     try {
-      await navigator.clipboard.writeText(`Aplica estos encargos del editor del mapa de Cartagena Ciudad.\n\n${text}`);
+      await navigator.clipboard.writeText(`Aplica estos encargos del editor del mapa de Cartagena Virtual.\n\n${text}`);
       status('Encargos copiados para pegar en el chat.');
     } catch {
       status('No se pudo copiar. Guarda los cambios y usa el archivo data/map-edits.json.', true);

@@ -1,9 +1,11 @@
-# Cartagena Ciudad (prototipo)
+# Cartagena Virtual
 
 Conducción libre por Cartagena en el navegador. El mapa incluye los faros de Navidad y La Curra,
 Cala Cortina, el escudo del final de la Alameda de San Antón y el Hospital de la Caridad (Los Pinos).
 
 ## Jugar
+
+[Jugar a Cartagena Virtual en el navegador](https://metamaxct.github.io/cartagena-virtual/).
 
 En Windows, doble clic en `jugar.cmd`: arranca el servidor y abre el juego. A mano, desde esta carpeta:
 

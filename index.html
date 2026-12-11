@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-  <title>Cartagena Ciudad (prototipo)</title>
+  <title>Cartagena Virtual</title>
   <link rel="icon" href="data:,">
   <style>
     html, body { margin: 0; overflow: hidden; background: #0c1620; color: #fff; font: 14px system-ui, sans-serif; }
@@ -136,7 +136,7 @@
 <body>
   <button type="button" id="ui-toggle" aria-label="Ocultar o mostrar la interfaz (O)" title="Ocultar o mostrar la interfaz (O)">👁</button>
   <div class="panel" id="title">
-    <h1>CARTAGENA CIUDAD</h1>
+    <h1>Cartagena Virtual</h1>
     <p>WASD o flechas · Espacio freno · C cámara · R recolocar · 1–8 vehículo · M sonido · T recorridos en tuk-tuk · N mapa y destinos · X cancelar ruta · O ocultar esta ayuda</p>
     <div id="street"></div>
     <p id="place"></p>
@@ -148,7 +148,7 @@
   <div class="panel" id="dash"><span id="turbo-mode" role="status" hidden>Dron turbo<br></span><span id="speed">0</span> km/h<br><span id="altitude">Altitud <b id="alt">0</b> m<br></span><button type="button" id="day-clock" title="Pasar al siguiente momento del día">09:30</button> <button type="button" id="mute">🔊 Sonido</button><span id="boat-actions"><button type="button" id="boat-reset">Volver al puerto</button></span></div>
   <div id="status">
     <div id="load-card">
-      <strong>Cargando Cartagena</strong>
+      <strong>Cargando Cartagena Virtual</strong>
       <div id="load-info"><span id="load-stage" role="status">Preparando el juego…</span><span id="load-percent" aria-hidden="true">0 %</span></div>
       <progress id="load-bar" aria-label="Carga del juego" max="100" value="0"></progress>
     </div>
@@ -183,6 +183,7 @@
     <h2>Fotografías de las fachadas y modelos 3D</h2>
     <p>Fotos de Wikimedia Commons, recortadas, enderezadas y reducidas. Cada textura derivada se ofrece con la misma licencia que su original.</p>
     <p id="credits-extra">Alturas de los edificios: Dirección General del Catastro, INSPIRE Buildings.</p>
+    <p><a href="https://github.com/metamaxct/cartagena-virtual" target="_blank" rel="noopener noreferrer">Cartagena Virtual en GitHub</a></p>
     <ul id="credits-list"></ul>
   </dialog>
   <button type="button" id="map-open" aria-label="Abrir el mapa con destinos (N)">🗺 Mapa (N)</button>

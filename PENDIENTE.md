@@ -124,4 +124,4 @@ buenas de todos. Posiciones según OpenStreetMap.
 
 - [x] Submarino Peral de la rotonda de Capitanes Ripoll rehecho (`src/peral.js`) con las letras CARTAGENA; el modelo de Sketchfab ya no se usa y se retiró (`peral.glb`, 9 MB).
 - [ ] Sin fotos libres de la réplica: medidas, letras (altura y tipografía), estanque, surtidores y parterres son aproximados; si alguien aporta fotos propias de la rotonda se ajusta.
-- [x] Tecla O y botón del ojo para ocultar la interfaz; el juego se llama Cartagena Ciudad.
+- [x] Tecla O y botón del ojo para ocultar la interfaz de Cartagena Virtual.
