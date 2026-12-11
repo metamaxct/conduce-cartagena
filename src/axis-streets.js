@@ -9,22 +9,25 @@ const TYPES = {
   a: 'ironArc', b: 'balcony', c: 'casement', d: 'door', f: 'curtain', g: 'gallery',
   j: 'grille', l: 'loggia', m: 'stoneBalcony', o: 'ornate', p: 'portal',
   q: 'bay', s: 'shutter', S: 'louver', v: 'window', w: 'window', x: 'shop',
+  B: 'slabBalcony', L: 'wideBalcony', F: 'glazedBay', A: 'archGrille',
 };
-const DEEP = new Set(['g', 'q', 'f', 'l', 'x', 'p', 'S']);
+const DEEP = new Set(['g', 'q', 'f', 'l', 'x', 'p', 'S', 'L', 'F']);
 const FLOORS = { 13: 6, 29: 4, 36: 4, 226: 4, 393: 4, 401: 4, 403: 4, 410: 5, 412: 4, 415: 5, 417: 4, 422: 3, 423: 4 };
 
 function modelHeight(appearance) {
   if (typeof appearance === 'number') return 4.3 + (FLOORS[appearance] - 1) * 3.25;
-  const [floors] = appearance;
+  const [floors, , , , , details] = appearance;
+  if (details?.height) return details.height;
   return floors === 1 ? 3.75 : 3.95 + (floors - 1) * (floors > 5 ? 2.92 : 3.07);
 }
 
 function openings(code, height, bottom, ground = false) {
   if (!code) return null;
   const step = 100 / code.length;
-  const centers = [...code].map((c, i) => {
+  const centers = [...code].flatMap((c, i) => {
+    if (c === '.') return [];
     const share = DEEP.has(c) ? (c === 'f' ? 0.96 : 0.82) : ground ? 0.63 : 0.50;
-    return [step * (i + 0.5), step * share, TYPES[c]];
+    return [[step * (i + 0.5), step * share, TYPES[c]]];
   });
   return [bottom - height, bottom, 1, 'window', centers];
 }
@@ -45,7 +48,9 @@ function appearanceFor(record) {
     rows.push(openings(code, row * 0.66, v));
     if (code.includes('l') || (i > 0 && details.masonry === 'stone')) bands.push(v + row * 0.11);
   }
-  const style = { wall, trim, bands, ground: [commercialBand, details.base ?? wall], rows: rows.filter(Boolean), masonry: details.masonry };
+  const style = { wall, trim, bands: details.bands ?? bands, ground: [commercialBand, details.base ?? wall],
+    rows: rows.filter(Boolean), masonry: details.masonry, panels: details.panels, piers: details.piers,
+    balconyColor: details.balconyColor };
   if (details.sign) style.sign = [details.sign[0], 50, commercialBand + 1.5, 85, details.sign[1]];
   return style;
 }
@@ -78,23 +83,25 @@ function facadesOf(parts) {
   return faces;
 }
 
-export function prepareAxisElevations(world, ownShells = new Set()) {
+export function prepareAxisElevations(world, ownShells = new Set(), {
+  fronts = AXIS_FRONTS, appearances = AXIS_APPEARANCES, replacedBuildings = [304],
+} = {}) {
   const facades = [];
-  const replaced = new Set([304]);
+  const replaced = new Set(replacedBuildings);
   const shells = new Map();
   const edgeKeys = new Set();
   for (const [i, building] of world.data.buildings.entries()) {
-    const plan = AXIS_FRONTS[building.id];
+    const plan = fronts[building.id];
     if (!plan || building.gone) continue;
     const { low, top } = buildingSpan(world, building);
     const parts = segments(building, plan.edges);
     for (const part of parts) {
-      const record = AXIS_APPEARANCES[part.ref];
+      const record = appearances[part.ref];
       part.top = part.ref === 'llagostera' ? low + 0.10 : low + modelHeight(record);
       if (typeof record === 'number') replaced.add(record);
       edgeKeys.add(`${i}:${part.i}`);
     }
-    if (!ownShells.has(i)) {
+    if (!ownShells.has(i) && parts.length) {
       const shell = parcelShell(parts);
       if (shell) {
         shells.set(i, shell);
@@ -110,7 +117,7 @@ export function prepareAxisElevations(world, ownShells = new Set()) {
       facades.push({
         facade: { building: i, key: `${building.id}:${ref}:${n}` },
         building, front: { edges, out, length }, height,
-        street: plan.street, elevation: appearanceFor(AXIS_APPEARANCES[ref]),
+        street: plan.street, elevation: appearanceFor(appearances[ref]),
       });
     }
   }

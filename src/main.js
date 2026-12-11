@@ -18,6 +18,9 @@ import { americaBuildings, buildNostromo, buildRipoll, nostromoBuildings, ripoll
 import { planFacades } from './frontage.js';
 import { buildElevations } from './elevations.js';
 import { prepareAxisElevations } from './axis-streets.js';
+import { ALAMEDA_FRONTS, prepareAlamedaMap } from './alameda-plan.js';
+import { ALAMEDA_APPEARANCES } from './alameda-appearances.js';
+import { alamedaBuildings, buildAlamedaBuildings } from './alameda-buildings.js';
 import { GATE } from './arsenal-plan.js';
 import { createModelStreaming } from './models.js';
 import { loadJson } from './resources.js';
@@ -125,6 +128,7 @@ async function start() {
     optional('assets/models/manifest.json'), optional('data/map-edits.json'), optional('data/street-objects.json'),
   ]);
   applyHeights(map.buildings, measured?.heights);
+  prepareAlamedaMap(map);
   prepareStationMap(map);
   preparePortPlaza(map);
   prepareWaterfront(map);
@@ -170,24 +174,30 @@ async function start() {
   const nostromo = [...nostromoBuildings(world), ...ripoll];
   const railFacilities = railwayBuildings(world);
   const reyKiosks = reyKioskBuildings(world);
+  const alamedaLandmarks = alamedaBuildings(world);
   const customBuildings = [
     ...landmarkBuildings(world), ...placeBuildings(world), ...fortBuildings(world), ...civicBuildings(world),
     ...ancientBuildings(world), ...outerBuildings(world), ...historicBuildings(world), ...sportsBuildings(world, sports),
-    ...nostromo, ...railFacilities, ...reyKiosks, ...sanFrancisco,
+    ...nostromo, ...railFacilities, ...reyKiosks, ...sanFrancisco, ...alamedaLandmarks,
   ];
   const sites = siteBuildings(world);
   // photoFree también descarta recortes que apuntan a otro inmueble, como la iglesia del Carmen.
   const unused = new Set([...photoFree(world), ...customBuildings, ...cascoShells]);
   const reusedGate = detail ? GATE : null;
-  const axis = prepareAxisElevations(world, new Set([...customBuildings, ...sites, ...cascoShells]));
+  const ownShells = new Set([...customBuildings, ...sites, ...cascoShells]);
+  const axis = prepareAxisElevations(world, ownShells);
+  const alameda = prepareAxisElevations(world, ownShells, {
+    fronts: ALAMEDA_FRONTS, appearances: ALAMEDA_APPEARANCES, replacedBuildings: [553, 917],
+  });
+  const replacedFacades = new Set([...axis.replaced, ...alameda.replaced]);
   for (const key of world.photoEdges) {
     const i = Number(key.split(':')[0]);
-    if (i === reusedGate || unused.has(i) || axis.replaced.has(i)) world.photoEdges.delete(key);
+    if (i === reusedGate || unused.has(i) || replacedFacades.has(i)) world.photoEdges.delete(key);
   }
-  world.axisShells = axis.shells;
-  for (const key of axis.edgeKeys) world.modelledEdges.add(key);
+  world.axisShells = new Map([...axis.shells, ...alameda.shells]);
+  for (const key of [...axis.edgeKeys, ...alameda.edgeKeys]) world.modelledEdges.add(key);
   const elevations = facadePlan.filter(({ facade }) => facade.building !== reusedGate &&
-    !unused.has(facade.building) && !axis.replaced.has(facade.building));
+    !unused.has(facade.building) && !replacedFacades.has(facade.building));
   fillCredits(facades.filter((f) => !unused.has(f.building)));
   const monuments = buildMonuments(world);
   // world.industrial son los edificios que city.js no levanta. El Arsenal dibuja los suyos
@@ -209,6 +219,8 @@ async function start() {
   scene.add(
     buildCity(world, replacesRoad, streets.halfLane), buildElevations(world, elevations),
     buildElevations(world, axis.facades, { name: 'Mayor, Puertas de Murcia y Carmen', tileSize: 96 }),
+    buildElevations(world, alameda.facades, { name: 'Plaza de España y Alameda de San Antón', tileSize: 112 }),
+    buildAlamedaBuildings(world, alamedaLandmarks),
     buildLandmarks(world), rooftopModels, monuments, seamarks, buildTunnels(world), buildBridges(world), buildGisbert(world), buildLiftArea(world), buildSites(world), buildPlaces(world), buildForts(world), buildCivic(world), buildAncient(world), buildOuter(world), buildHistoric(world), buildDetails(world, detail), buildStatues(world, detail), buildMemorials(world, detail),
   );
   const portTrees = waterfrontTrees(world);

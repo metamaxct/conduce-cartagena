@@ -9,6 +9,7 @@ import { monumentSites } from '../src/details.js';
 import { MONUMENT_MODEL_SLOTS } from '../src/models.js';
 import { PERAL } from '../src/peral.js';
 import { prepareStationMap, STATION_MONUMENTS } from '../src/station-plan.js';
+import { prepareAlamedaMap } from '../src/alameda-plan.js';
 
 const $ = (id) => document.getElementById(id);
 const labelFor = { building: 'Edificio', monument: 'Monumento', street: 'Calle', place: 'Lugar' };
@@ -64,6 +65,7 @@ function setup(data, detail, edits) {
     throw new Error('El archivo de cambios tiene un formato inesperado.');
   }
   prepareStationMap(data);
+  prepareAlamedaMap(data);
   const world = createWorld(data);
   const buildings = data.buildings.filter((b) => !b.gone).map((building) => {
     const [x, z] = centroid(building.p);

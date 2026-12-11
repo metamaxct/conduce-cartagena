@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { prepareAxisElevations } from '../src/axis-streets.js';
 import { AXIS_FRONTS } from '../src/axis-streets-plan.js';
+import { ALAMEDA_FRONTS, prepareAlamedaMap } from '../src/alameda-plan.js';
+import { ALAMEDA_APPEARANCES } from '../src/alameda-appearances.js';
+import { alamedaBuildings, buildAlamedaBuildings } from '../src/alameda-buildings.js';
 import { parcelShell, shellEdge, shellRoof } from '../src/axis-shells.js';
 import { buildElevations } from '../src/elevations.js';
 import { applyHeights, createWorld } from '../src/world.js';
@@ -49,4 +52,33 @@ test('la distinta altura de las parcelas alcanza las paredes, el tejado y la med
   assert.ok(points.some(([, y, , mat]) => y === 11 && mat === 'roof'));
   assert.ok(points.some(([, y, , mat]) => y === 17 && mat === 'roof'));
   assert.equal(points.filter(([, , z, mat]) => z === 4 && mat === 'wall').length, 6);
+});
+
+test('Plaza de España y Alameda reconstruyen ambos frentes, los edificios singulares y el solar del número 8', () => {
+  const map = read('cartagena');
+  applyHeights(map.buildings, read('heights').heights);
+  prepareAlamedaMap(map);
+  const world = createWorld(map);
+  const landmarks = alamedaBuildings(world);
+  const plan = prepareAxisElevations(world, new Set(landmarks), {
+    fronts: ALAMEDA_FRONTS, appearances: ALAMEDA_APPEARANCES, replacedBuildings: [553, 917],
+  });
+  const group = buildElevations(world, plan.facades, { tileSize: 112 });
+  const views = [...group.userData.frontages.values()];
+  assert.equal(plan.shells.size, Object.keys(ALAMEDA_FRONTS).length);
+  assert.ok(views.filter(({ street }) => street === 'Plaza de España').length >= 25);
+  const avenue = views.filter(({ street }) => street === 'Alameda de San Antón');
+  assert.ok(avenue.filter(({ N: [nx] }) => nx > 0.6).length >= 22);
+  assert.ok(avenue.filter(({ N: [nx] }) => nx < -0.6).length >= 22);
+  assert.deepEqual([...plan.replaced], [553, 917]);
+  assert.equal(map.buildings.find(({ id }) => id === 'r4863814').gone, true);
+  assert.equal(world.blockedAt(-630, -754), null);
+  assert.equal(world.blockedAt(-625, -772), 'edificio');
+  const singular = buildAlamedaBuildings(world, landmarks);
+  assert.ok(singular.children.some((mesh) => mesh.name === 'Fábrica de la Luz'));
+  assert.ok(singular.children.some((mesh) => mesh.name === 'Antiguo Hospital de la Cruz Roja'));
+  const meshes = [...group.children, ...singular.children];
+  assert.ok(meshes.every(({ geometry }) => geometry.attributes.position.array.every(Number.isFinite)));
+  const vertices = meshes.reduce((sum, { geometry }) => sum + geometry.attributes.position.count, 0);
+  assert.ok(vertices / 3 < 350_000);
 });

@@ -79,6 +79,10 @@ Los portales, miradores, bajos y balcones se trazaron a partir de fotografías. 
 con edificios de distinta altura tienen azoteas escalonadas. La Casa Llagostera conserva el
 alzado modernista y el solar detrás, a la altura del número 23 de la calle Mayor.
 
+La Plaza de España y las dos aceras de la Alameda de San Antón tienen fachadas 3D
+basadas en Catastro y fotografías. En la Alameda se han modelado por separado el
+antiguo Hospital de la Cruz Roja, la Fábrica de la Luz y El Corte Inglés.
+
 - `npm run data`: descarga lo que falte de OpenStreetMap, IGN y Catastro y genera `data/`.
 - `npm test`: relieve, colisiones, rutas a los faros, el escudo y Cala Cortina, mando, vehículos, sonido,
   mobiliario, teatro, fachadas, Arsenal, iglesias, remates y monumentos, sin navegador.

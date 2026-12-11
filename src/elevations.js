@@ -15,6 +15,9 @@ const TYPES = {
   shutter: { shutter: true, rail: true },
   casement: { fill: '#2d3f37', casement: true },
   curtain: { panels: true, fill: '#607c8a' },
+  glazedBay: { projected: 0.36, fill: '#72858d' },
+  slabBalcony: { parapet: true },
+  wideBalcony: { parapet: true, panels: true },
   loggia: { rail: true, panels: true, loggia: true },
   timber: { fill: '#3e4a3f', panels: true },
   shop: { fill: '#3e4748', panels: true },
@@ -232,7 +235,15 @@ function drawOpening(m, f, s, low, high, width, type, style, reflection) {
         [s, foot + h * 0.60], [s - width * 0.12, foot + h * 0.48]], 0.15, 0.26, shade(trim, 0.58));
       disc(m, f, s, foot + h * 0.65, Math.min(width * 0.12, 0.14), 0.244, shade(trim, 0.66), 8);
     }
-    if (section.rail || section.stone) {
+    if (section.parapet) {
+      const depth = type === 'wideBalcony' ? 0.88 : 0.60;
+      const color = style.balconyColor ?? trim;
+      box(m, f, a - 0.14, b + 0.14, low - 0.14, low, 0.072, depth, trim);
+      box(m, f, a - 0.14, b + 0.14, low, low + 0.82, depth - 0.10, depth, color);
+      for (const x of [a - 0.14, b + 0.07]) {
+        box(m, f, x, x + 0.07, low, low + 0.82, 0.16, depth, color);
+      }
+    } else if (section.rail || section.stone) {
       const depth = section.loggia ? 0.83 : section.stone ? 0.65 : type === 'shutter' ? 0.28 : 0.52;
       balconyRail(m, f, s, low, width + 0.25, trim, depth, section.stone, section.loggia);
     } else if (type !== 'door' && type !== 'shop' && type !== 'portal') {
@@ -251,7 +262,7 @@ function drawOpening(m, f, s, low, high, width, type, style, reflection) {
   }
 }
 
-function drawSign(group, f, s, y, w, text, ink) {
+export function drawSign(group, f, s, y, w, text, ink, { height = Math.min(0.52, w / 6), depth = 0.23 } = {}) {
   if (typeof document === 'undefined') return;
   const canvas = document.createElement('canvas');
   canvas.width = 256;
@@ -264,8 +275,8 @@ function drawSign(group, f, s, y, w, text, ink) {
   ctx.fillText(text, 128, 22, 242);
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
-  const plane = new THREE.PlaneGeometry(w, Math.min(0.52, w / 6));
-  const center = f.at(s, y, 0.23);
+  const plane = new THREE.PlaneGeometry(w, height);
+  const center = f.at(s, y, depth);
   const mesh = new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ map, alphaTest: 0.38, transparent: true }));
   mesh.position.set(...center);
   mesh.rotation.y = Math.atan2(f.out[0], f.out[1]);
