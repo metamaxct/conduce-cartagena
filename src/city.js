@@ -237,7 +237,7 @@ function roadMeshes(world, replacesRoad, halfLane) {
   for (const road of world.data.roads) {
     if (road.t) continue;
     const customized = replacesRoad && (['footway', 'pedestrian', 'path', 'living_street', 'service', 'unclassified'].includes(road.k)
-      || (road.k === 'tertiary' && road.n === 'Calle del Duque'));
+      || (road.k === 'tertiary' && road.n === 'Calle del Duque') || (road.k === 'residential' && road.n === 'Calle Serreta'));
     // Los senderos del interior del Teatro Romano quedan bajo el graderío.
     if (theatre && (road.k === 'footway' || road.k === 'steps') && road.p.every(([x, z]) => pointInRing(x, z, theatre))) continue;
     // La senda de bici del Roldán es de tierra compactada, no de asfalto rojo como los carriles de la ciudad.
@@ -459,7 +459,8 @@ function buildingMeshes(world) {
         };
         quad(shops, base, split, wall, (base - low) / GROUND_FLOOR, (split - low) / GROUND_FLOOR);
         if (top > split) quad(walls, split, top, wall, 0, (top - split) / FLOOR);
-        if (outer && central && !world.photoEdges?.has(`${n}:${i}`)) {
+        const edgeKey = `${n}:${i}`;
+        if (outer && central && !world.photoEdges?.has(edgeKey) && !world.modelledEdges?.has(edgeKey)) {
           // Cornisa saliente bajo la azotea.
           const c = [[ax, az], [bx, bz], [ax + ox * 0.3, az + oz * 0.3], [bx + ox * 0.3, bz + oz * 0.3]];
           const strip = (p, q, y0, y1) => {

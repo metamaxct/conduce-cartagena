@@ -3,11 +3,14 @@ import { buildingSpan } from './city.js';
 import { ashlar, balcony, carvedCrest, gallery, moulding, windowFrame } from './facade-kit.js';
 import { box, cap, edgesOf, frame, mesher, shade, slab, wall } from './landmarks-kit.js';
 import { CASCO_BUILDINGS } from './casco-streets-plan.js';
+import { CENTRAL_BUILDINGS } from './casco-central-plan.js';
+import { CENTRAL_FRONTS } from './casco-central-facades.js';
 import { casaClares, casaFlores, foroPavilion, granHotel, hacienda, palacioMolina } from './casco-landmarks.js';
 import { CAMPOS_SHOPS, camposShop, dordaFront, dordaTower, isaacPeralEntrance } from './campos-facades.js';
 import { PALAS_BUILDINGS } from './campos-plan.js';
 import { duqueFront } from './duque-facades.js';
 import { DUQUE_BUILDINGS } from './duque-plan.js';
+import { buildSoledad, soledadApproach, soledadOpening, SOLEDAD_BUILDING, SOLEDAD_PASSAGE } from './soledad.js';
 
 const FACADES = {
   crema: ['#c5b795', '#d8cdb5', '#988a78', '#9c7863'],
@@ -23,6 +26,8 @@ const FACADES = {
   najera: ['#c89489', '#e1cbb0', '#b8a389', '#9f795f'],
   castello: ['#9f6151', '#e5dcc9', '#b8a494', '#8e6e5f'],
   dorda: ['#ad806a', '#e6d9bf', '#c2b097', '#927363'],
+  galiana: ['#ad7f66', '#e3d3b9', '#b5a28a', '#9c7863'],
+  real: ['#c5b7a3', '#d2c7b7', '#a69d91', '#9c9387'],
 };
 
 const specialShell = {
@@ -114,7 +119,8 @@ function historicFront(m, { f, len }, y, top, count, floors, colors, style) {
 export function planCascoBuildings(world) {
   const buildings = new Map();
   for (const [i, building] of world.data.buildings.entries()) {
-    const style = CASCO_BUILDINGS[building.id] ?? DUQUE_BUILDINGS[building.id] ?? PALAS_BUILDINGS[building.id];
+    const style = CASCO_BUILDINGS[building.id] ?? DUQUE_BUILDINGS[building.id] ??
+      PALAS_BUILDINGS[building.id] ?? CENTRAL_BUILDINGS[building.id];
     if (!style || building.gone) continue;
     const edges = edgesOf(building.p);
     buildings.set(i, { building, style, edges });
@@ -126,6 +132,9 @@ export function prepareCascoBuildings(plan) {
   for (const { building, style } of plan.values()) {
     if (style.name) building.n = style.name;
     if (style.height) building.h = style.height;
+    if (building.id === SOLEDAD_BUILDING && !building.holes?.includes(SOLEDAD_PASSAGE)) {
+      (building.holes ??= []).push(SOLEDAD_PASSAGE);
+    }
   }
 }
 
@@ -135,11 +144,18 @@ function drawBuilding(m, world, { building, style, edges }, sign) {
   const [stone, , , roof] = colors;
   const { low, top } = buildingSpan(world, building);
   const eaves = kind === 'flores' ? top - 2.15 : top;
-  for (const { f, len } of edges) {
-    if (len < 0.02) continue;
-    wall(m, f, 0, len, low - 0.23, eaves, shade(stone, 0.91));
+  if (!style.overlay) {
+    for (const edge of edges) {
+      const { f, i, len } = edge;
+      if (len < 0.02) continue;
+      const finish = style.walls?.[i] ?? shade(stone, 0.91);
+      if (building.id !== SOLEDAD_BUILDING || !soledadOpening(m, world, edge, low - 0.23, eaves, finish)) {
+        wall(m, f, 0, len, low - 0.23, eaves, finish);
+      }
+      if (style.soledadSide === i) soledadApproach(m, world, edge, i === 4);
+    }
+    cap(m, building.p, eaves, roof);
   }
-  cap(m, building.p, eaves, roof);
   if (building.id === 'w273604010' && edges[9]) dordaTower(m, edges[9], edges[0], eaves);
   if (building.id === 'w273604013' && edges.length >= 2) isaacPeralEntrance(m, edges, world, sign);
   if (kind === 'hotel') granHotel(m, edges, world, top);
@@ -172,6 +188,7 @@ function drawBuilding(m, world, { building, style, edges }, sign) {
     const palette = FACADES[tone];
     wall(m, f, 0, len, low - 0.22, eaves, palette[0]);
     if (model === 'dorda') dordaFront(m, { f, len }, y, eaves, bays, i === 0 || i === 9);
+    else if (CENTRAL_FRONTS[model]) CENTRAL_FRONTS[model](m, { f, len }, y, eaves, bays, floors, palette, sign);
     else if (model) {
       const streetLevel = (s) => {
         const [px, , pz] = f.at(s, 0, 0.20);
@@ -194,6 +211,9 @@ export function buildCascoBuildings(world, plan) {
     if (!batches.has(name)) batches.set(name, mesher());
     drawBuilding(batches.get(name), world, entry, sign);
   }
+  const soledad = mesher();
+  buildSoledad(soledad, world, sign);
+  batches.set('Callejón de la Soledad', soledad);
   const shops = mesher();
   for (const building of world.data.buildings) {
     const shopfronts = CAMPOS_SHOPS[building.id];

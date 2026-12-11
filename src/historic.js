@@ -323,7 +323,7 @@ function artilleria({ world, m: { plain, brick } }) {
 // recercados de piedra, gran arco central con vidriera y marquesina de cristal, reloj en el frontón,
 // arcos abajo y ventanas con frontones y balconcillos arriba, y dos alas bajas hacia las vías. Fotos
 // estacion-2 (Holmstad, CC BY-SA 4.0) y estacion-3 (Ricote, CC BY 2.0). Aproximado: reparto de huecos y
-// alturas; los laterales de las alas son inventados y faltan las marquesinas de los andenes.
+// alturas; la playa de vías y la marquesina se levantan aparte en rail-station.js.
 function estacion({ world, m: { plain, brick, ashlar } }) {
   const outline = buildingOf(world, 'estacion').p;
   const P = outline;
@@ -395,7 +395,7 @@ function estacion({ world, m: { plain, brick, ashlar } }) {
   // Las dos alas bajas hacia las vías.
   const wings = [[P[4], P[3], P[2], P[1]], [P[0], P[12], P[13], P[14], P[15]]];
   wings.forEach((ring) => {
-    const eave = floor + 8.6;
+    const eave = floor + 6.6;
     for (const e of edgesOf(ring)) {
       if (e.len < 1) continue;
       wall(brick, e.f, 0, e.len, base, eave, BRICK);
@@ -405,8 +405,7 @@ function estacion({ world, m: { plain, brick, ashlar } }) {
       box(plain, e.f, 0, e.len, eave, eave + 0.8, -0.2, 0.1, '#d9c897');
       if (e.len < 5) continue;
       for (const s of bays(e.len, 4.4, 1.2)) {
-        hueco(plain, e.f, s, 1.3, floor + 1.3, floor + 4.4, GREEN, STONE, true);
-        hueco(plain, e.f, s, 1.2, floor + 6.5, floor + 8.0, GREEN, STONE, false);
+        hueco(plain, e.f, s, 1.62, floor + 0.25, floor + 5.05, GREEN, STONE, true);
       }
     }
     cap(plain, ring, eave + 0.1, '#8b857a');

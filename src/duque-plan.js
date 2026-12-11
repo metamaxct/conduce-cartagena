@@ -23,6 +23,7 @@ export const DUQUE_BUILDINGS = {
   ] },
   w226853362: { street: 'San Ginés', tone: 'crema', sections: [
     [3, 0, 11.5, 3, 'crema', 4], [3, 11.5, null, 3, 'claro', 4], [4, 0, null, 1, 'claro', 4],
+    [5, 0, 8.7, 3, 'claro', 4], [5, 8.7, null, 3, 'ocre', 4],
   ] },
   w273610282: { name: 'Casa del Duque de Nájera · Edificio Bonet', street: 'San Ginés', tone: 'rosa', sections: [
     [0, 0, 11.5, 4, 'najera', 5, 'najeracorner'], [0, 11.5, null, 3, 'crema', 5, 'bonet'],
@@ -33,7 +34,8 @@ export const DUQUE_BUILDINGS = {
     [0, 0, 11, 3, 'ladrillo', 4], [0, 11, 18, 2, 'claro', 5], [0, 18, 22.6, 1, 'ocre', 4],
     [0, 22.6, 31.7, 3, 'crema', 4], [0, 31.7, 36, 1, 'arena', 4],
     [0, 36, null, 2, 'rosa', 4], [1, 0, null, 6, 'rosa', 4],
-    [7, 21.3, 34, 3, 'claro', 4], [7, 34, null, 3, 'ladrillo', 4],
+    [7, 0, 12.2, 4, 'crema', 4], [7, 12.2, 16.2, 1, 'rosa', 4], [7, 16.2, 21.9, 2, 'ocre', 4],
+    [7, 21.9, 33, 3, 'claro', 4], [7, 33, null, 3, 'ladrillo', 4],
   ] },
   w273610284: { street: 'Duque', tone: 'crema', sections: [
     [0, 0, 13.4, 4, 'ocre', 4], [0, 13.4, 25.3, 4, 'arena', 5], [0, 25.3, 29.8, 1, 'rosa', 4],

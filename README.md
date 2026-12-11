@@ -65,6 +65,13 @@ La plaza incluye la Casa de José Lizana, la hornacina de la Casa del Duque de N
 y la fuente seca de azulejos al pie de Faquineto. En Duque destacan los miradores
 del Edificio Bonet y del Edificio Castelló Gironés.
 
+En San Antonio el Pobre, San Miguel, Aire, Cañón, Santa Florentina, Parque, Serreta
+y Arco de la Caridad, las fachadas se dividen por parcelas. En Aire, La Espiga Dorada
+tiene escaparates y rótulo propio. En San Miguel se distingue el antiguo colegio y
+en Cañón la Casa Galiana. El pavimento de la Cuesta de la Baronesa enlaza con la
+plaza Condesa de Peralta y el arranque del Osario. En la Serreta se recrean el
+parterre de la plaza y el acceso exterior a la cripta.
+
 ## Datos y pruebas
 
 - `npm run data`: descarga lo que falte de OpenStreetMap, IGN y Catastro y genera `data/`.
@@ -72,8 +79,10 @@ del Edificio Bonet y del Edificio Castelló Gironés.
   mobiliario, teatro, fachadas, Arsenal, iglesias, remates y monumentos, sin navegador.
 - El recuadro del mapa y el origen de coordenadas están en `scripts/config.mjs`. El origen no debe
   cambiar: todo lo colocado a mano depende de él.
-- Fotos: `node scripts/photos.mjs` las baja a `raw/photos/`; después, con el servidor en marcha,
-  abrir `tools/rectify.html` las endereza según `data/facades.json` y guarda `assets/facades/`.
+- Fachadas: `src/facade-elevations.js` describe los alzados 3D a partir de las fotos de referencia
+  de `data/facades.json`. Para comparar un modelo con su referencia, consulta `tools/facade-check.js`.
+  `node scripts/photos.mjs` guarda las fotos originales en `raw/photos/` y `tools/rectify.html`
+  permite rectificarlas en `assets/facades/` para el trabajo de modelado.
 
 ## Editar el mapa
 
@@ -201,8 +210,12 @@ las ruinas bajo la cubierta del Foro; las alturas del castillo y de los muros es
 ## Capitanía, baterías y castillos lejanos
 
 `src/outer.js`: Capitanía General, Gobierno Militar, las baterías de San Fulgencio, General Fajardo y San
-Leandro, y las siluetas de la Atalaya y San Julián, fuera del mapa. De las fotos salen los frentes; los
-interiores de las baterías y las partes traseras son inventados, igual que el monte de la Atalaya.
+Leandro, y las siluetas de la Atalaya y San Julián, fuera del mapa. En Capitanía, Catastro y la ortofoto
+definen el ala baja hacia la calle Real y los volúmenes retranqueados. Los interiores de las baterías
+y el perfil del monte de la Atalaya son aproximados.
+
+`src/plaza-rey.js` y `src/rey-plan.js` reconstruyen la plaza del Rey con las trece pérgolas y la
+araucaria, la plaza del Cuartel del Rey remodelada en 2026 y el jardín que da a la calle Real.
 
 ## Tráfico y peatones
 
@@ -270,15 +283,12 @@ parque Rafael de la Cerda, en Tentegorra.
 
 ## Limitaciones de esta versión
 
-- Solo algunos edificios llevan foto real; el resto tiene fachadas dibujadas, no las suyas.
-- Cada foto va en un solo frente, elegido automáticamente: puede estar en el lado equivocado
-  o estirada, y en algunas salen árboles, farolas o gente.
+- En los edificios reconstruidos a partir de fotos, el modelo reproduce el tramo visible en la
+  referencia. Los acabados y detalles ocultos son aproximados. El resto usa fachadas genéricas
+  salvo donde hay un modelo de edificio completo.
 - Monumentos y Teatro Romano modelados de forma aproximada.
-- La zona añadida tiene fachadas dibujadas, sin fotos; los balcones y cornisas solo están en el centro
+- En la zona añadida predominan las fachadas genéricas. Los balcones y cornisas genéricos solo están en el centro
   (probados fuera del centro, subían un 40-57 % los triángulos).
-- Hay 67 fachadas con foto; la mayoría de las fotos libres del centro son esquinas, interiores u oblicuas y
-  la geoetiqueta de Commons es donde estaba el fotógrafo, no el edificio. Se revisaron todas con capturas del juego
-  (`tools/facade-check.js`) y se corrigieron unas 40; quedan dudosas la 403, 409, 485 y 301, y la 36 es una foto nocturna.
 - El tráfico no tiene semáforos ni adelanta. Los sonidos de moto, camioneta y dron no se han oído.
 - Los faros, el escudo, el estadio y el fuerte son aproximados.
 - En la bajada a Cala Cortina el cruce bajo la carretera está hecho a nivel.

@@ -26,7 +26,7 @@ export const CASCO_BUILDINGS = {
   w282817811: { street: 'Bretau', tone: 'arena', floors: 3, fronts: [[2, 3], [3, 4]] },
   w236048702: { street: 'Jara', tone: 'crema', floors: 4, fronts: [[0, 1], [1, 3]] },
   w282817806: { street: 'Jara', tone: 'claro', floors: 5, height: 16.7, fronts: [[0, 6]] },
-  w236048716: { street: 'Jara', tone: 'ocre', floors: 4, fronts: [[5, 3]] },
+  w236048716: { street: 'Jara', tone: 'ocre', floors: 4, fronts: [[4, 5], [5, 3]] },
   w226853369: { street: 'Jara', tone: 'arena', floors: 5, fronts: [[1, 2], [2, 1], [3, 4], [4, 2]] },
   w226853352: { street: 'Campos', tone: 'arena', floors: 4, height: 13.6, fronts: [[0, 5], [7, 2], [8, 4]] },
   w226853364: { street: 'Campos', tone: 'ladrillo', floors: 5, fronts: [[0, 6], [1, 2], [3, 1]] },

@@ -1,8 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { Raycaster, Vector3 } from '../vendor/three.module.js';
 import { placeFurniture } from '../src/furniture.js';
+import { buildReyCourt, reyKioskBuildings, reyManagesTrees, reyTrees } from '../src/plaza-rey.js';
 import { preparePortPlaza, portPlazaGround } from '../src/port-plaza.js';
+import { REY_PERGOLAS } from '../src/rey-plan.js';
 import { buildStreetObjects, streetVegetation } from '../src/street-objects.js';
 import { buildStreetPaving } from '../src/street-paving.js';
 import { planStreets } from '../src/street-plan.js';
@@ -76,4 +79,27 @@ test('se conservan los árboles de la mediana de Ripoll y de la ladera del Batel
   for (const [x, z] of [[648, -604.4], [642, -661.6], [695.4, -108.1]]) {
     assert.ok(trees.some((tree) => survey.includes(tree) && tree.x === x && tree.z === z));
   }
+});
+
+test('las dos plazas del Rey quedan pavimentadas y la balaustrada deja libre el acceso de la calle Real', () => {
+  const world = makeWorld();
+  const court = buildReyCourt(world);
+  assert.equal(REY_PERGOLAS.length, 13);
+  for (const [x, z] of REY_PERGOLAS) assert.equal(world.blockedAt(x, z), 'objeto');
+  for (const [x, z] of [[-333, -154], [-318.4, -100.8], [-300, -104]]) assert.equal(world.blockedAt(x, z), null);
+  assert.deepEqual(reyKioskBuildings(world).map((i) => world.data.buildings[i].h), [2.85, 2.85]);
+  const paving = buildStreetPaving(world, plan);
+  const ray = new Raycaster();
+  for (const [x, z] of [[-255, -39], [-211, -46], [-315.1, -151.1], [-300, -163], [-313.4, -130]]) {
+    ray.set(new Vector3(x, 50, z), new Vector3(0, -1, 0));
+    const stone = ray.intersectObject(paving)[0];
+    assert.ok(stone?.point.y > world.groundAt(x, z) + 0.25, `faltan losas en ${x}, ${z}`);
+  }
+  const lamps = court.getObjectByName('Luz integrada en las pérgolas');
+  assert.equal(lamps.material.opacity, 0);
+  court.userData.setNight(0.9);
+  assert.equal(lamps.material.opacity, 0.9);
+
+  const { trees } = placeFurniture(world, { trees: reyTrees(), manages: reyManagesTrees, halfLane: plan.halfLane });
+  assert.ok(trees.some(({ x, z, kind }) => x === -323 && z === -142.1 && kind === 'date'));
 });

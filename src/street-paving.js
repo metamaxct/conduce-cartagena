@@ -1,6 +1,8 @@
 import * as THREE from '../vendor/three.module.js';
 import { CAMPOS, ZORRILLA } from './campos-plan.js';
 import { SAN_GINES } from './duque-plan.js';
+import { MEXICO_APRON } from './america-plan.js';
+import { CAPITANIA_WALK, CUARTEL_PINK, CUARTEL_SQUARE, REY_SQUARE, REY_WAVE } from './rey-plan.js';
 import { fan, mesher, noise, quad, shade } from './landmarks-kit.js';
 import { portStoneTexture } from './port-plaza.js';
 import { ALAMEDA_MEDIAN, ALFONSO_XIII_PLANTING, RIPOLL_MEDIAN, isTrafficStreet } from './street-plan.js';
@@ -14,11 +16,21 @@ const finishes = {
   setts: { plain: '#858a89', border: '#acaaa0', line: '#6f7573' },
   duque: { plain: '#777d80', border: '#a5a6a2', line: '#999998' },
   palas: { plain: '#888a87', border: '#aaa69b', line: '#9b988e' },
+  baronesa: { plain: '#ababa5', border: '#c4bcb0', line: '#928e86' },
+  soledad: { plain: '#c1c0b5', border: '#c4c0b3', line: '#b2afa3' },
+  serreta: { plain: '#898988', border: '#b2aaa0', line: '#aaa093' },
+  sanMiguel: { plain: '#777e83', border: '#93989a', line: '#b89a84' },
   avenue: { plain: '#beb7a8', border: '#c4b9a2', line: '#928878' },
+  america: { plain: '#c9bcad', border: '#ddd1be', line: '#b7a89c' },
   real: { plain: '#c0b9ab', border: '#b9a694', line: '#a08c76' },
+  rey: { plain: '#a5a8aa', border: '#b9b5ad', line: '#8b9094' },
+  cuartelRey: { plain: '#89929b', border: '#acaaab', line: '#837f7b' },
   median: { plain: '#c4baa8', border: '#cebe9f', line: '#a98e75' },
   terrizo: { plain: '#ad8067', border: '#d3c4a4', line: '#cbb896' },
 };
+
+// La entrada de la cuesta se ensancha entre las dos fachadas antes de entrar en la plaza.
+const BARONESA_LANDING = [[29.9, 57.3], [28.0, 54.4], [29.5, 51.1], [34.3, 50.8], [35, 53.1], [37, 53.3]];
 
 function inTraffic(world, plan, x, z) {
   const hit = world.nearestRoad(x, z, 0);
@@ -31,11 +43,15 @@ function strip(m, world, plan, run, near, far, raised = false, finish = run.fini
     (pointInRing(...a, SAN_GINES) || pointInRing(...run.b, SAN_GINES));
   const joinsCampos = run.road && ['Calle Palas', 'Calle San Francisco'].includes(run.road.n) &&
     (pointInRing(...a, CAMPOS) || pointInRing(...run.b, CAMPOS));
-  const forecourt = joinsSanGines ? SAN_GINES : joinsCampos ? CAMPOS : null;
+  const forecourt = joinsSanGines ? SAN_GINES : joinsCampos ? CAMPOS : run.road?.n === 'Plaza del Rey' ? REY_SQUARE
+    : run.road?.n === 'Plaza Cuartel del Rey' ? CUARTEL_SQUARE : null;
   const tones = finishes[finish];
   const n = Math.ceil(len / (planted || platform ? 1.65 : 3));
   const top = platform || planted ? 0.31 : raised ? 0.235 : 0.174;
-  const bands = historic
+  const bands = finish === 'sanMiguel'
+    ? [[near, near + 1.15, tones.border], [near + 1.15, -1.03, tones.plain], [-1.03, -0.75, tones.line],
+      [-0.75, 0.75, tones.plain], [0.75, 1.03, tones.line], [1.03, far - 1.15, tones.plain], [far - 1.15, far, tones.border]]
+    : historic
     ? [[near, near + 0.62, tones.border], [near + 0.62, near + 0.75, tones.line],
       [near + 0.75, far - 0.75, tones.plain], [far - 0.75, far - 0.62, tones.line],
       [far - 0.62, far, tones.border]]
@@ -53,7 +69,12 @@ function strip(m, world, plan, run, near, far, raised = false, finish = run.fini
   };
   const at = (s, o, lift = top) => {
     const [x, z] = point(s, o);
-    return [x, world.groundAt(x, z) + lift, z];
+    if (!run.soften) return [x, world.groundAt(x, z) + lift, z];
+    const terrain = world.heightAt(x, z);
+    const profile = world.decks.own(run.road, x, z) ?? terrain;
+    const blend = 1 - THREE.MathUtils.smoothstep(Math.abs(o), run.half - 0.26, run.half + 2.15);
+    const surface = Math.max(terrain, THREE.MathUtils.lerp(terrain, profile, blend));
+    return [x, surface + lift, z];
   };
   for (let i = 0; i < n; i++) {
     const s = i * len / n, end = (i + 1) * len / n;
@@ -105,10 +126,10 @@ function clipAt(poly, axis, line, sign) {
   return clipped;
 }
 
-function pavedForecourt(m, world, ring, center, radius, color) {
+function pavedForecourt(m, world, ring, center, radius, color, isApproach = isTrafficStreet, lift = 0.34) {
   const shape = ring.map(([x, z]) => new THREE.Vector2(x, z));
   const approaches = world.data.roads.filter((road) => road.e && !road.span && !road.t &&
-    isTrafficStreet(road) && road.p.some(([x, z]) => Math.hypot(x - center[0], z - center[1]) < radius))
+    isApproach(road) && road.p.some(([x, z]) => Math.hypot(x - center[0], z - center[1]) < radius))
     .map((road) => ({ road, segments: road.p.slice(1).map((b, i) => [road.p[i], b]) }));
   const heights = new Map();
   const vertex = ([x, z]) => {
@@ -124,11 +145,12 @@ function pavedForecourt(m, world, ring, center, radius, color) {
       const blend = 1 - THREE.MathUtils.smoothstep(distance, half - 0.25, half + 3.2);
       height = Math.max(height, THREE.MathUtils.lerp(terrain, world.decks.own(road, x, z), blend));
     }
-    heights.set(key, height + 0.34);
-    return [x, height + 0.34, z];
+    heights.set(key, height + lift);
+    return [x, height + lift, z];
   };
   // Recorta cada triángulo contra la misma cuadrícula para compartir muestras en las juntas.
   const cell = 1.75;
+  const toneAt = typeof color === 'function' ? color : () => color;
   for (const face of THREE.ShapeUtils.triangulateShape(shape, [])) {
     const poly = face.map((i) => ring[i]);
     const xs = poly.map(([x]) => x), zs = poly.map(([, z]) => z);
@@ -136,24 +158,37 @@ function pavedForecourt(m, world, ring, center, radius, color) {
       const column = clipAt(clipAt(poly, 0, i * cell, 1), 0, (i + 1) * cell, -1);
       for (let j = Math.floor(Math.min(...zs) / cell); j < Math.ceil(Math.max(...zs) / cell); j++) {
         const patch = clipAt(clipAt(column, 1, j * cell, 1), 1, (j + 1) * cell, -1);
-        if (patch.length >= 3) fan(m, patch.map(vertex), color);
+        if (patch.length >= 3) fan(m, patch.map(vertex), toneAt(i, j));
       }
     }
   }
 }
 
-function faquinetoSteps(m, world) {
-  const [x0, z0] = [193.55, -133.95], [x1, z1] = [198.0, -129.8];
+function reyRibbon() {
+  const curve = new THREE.CatmullRomCurve3(REY_WAVE.map(([x, z]) => new THREE.Vector3(x, 0, z)));
+  const edges = [[], []];
+  for (let i = 0; i <= 63; i++) {
+    const t = i / 63;
+    const p = curve.getPointAt(t), dir = curve.getTangentAt(t);
+    const half = 1.18 + 0.42 * Math.sin(t * Math.PI * 3) ** 2;
+    edges[0].push([p.x - dir.z * half, p.z + dir.x * half]);
+    edges[1].push([p.x + dir.z * half, p.z - dir.x * half]);
+  }
+  return [...edges[0], ...edges[1].reverse()];
+}
+
+function stoneSteps(m, world, from, to, halfWidth, count) {
+  const grade = ([x, z]) => world.heightAt(x, z);
+  const [[x0, z0], [x1, z1]] = grade(from) <= grade(to) ? [from, to] : [to, from];
   const length = Math.hypot(x1 - x0, z1 - z0);
-  const nx = (z0 - z1) * 1.18 / length, nz = (x1 - x0) * 1.18 / length;
+  const nx = (z0 - z1) * halfWidth / length, nz = (x1 - x0) * halfWidth / length;
   const row = (n) => {
-    const x = x0 + (x1 - x0) * n / 11, z = z0 + (z1 - z0) * n / 11;
+    const x = x0 + (x1 - x0) * n / count, z = z0 + (z1 - z0) * n / count;
     return [[x + nx, z + nz], [x - nx, z - nz]];
   };
   const point = ([x, z], y) => [x, y, z];
-  const grade = ([x, z]) => world.heightAt(x, z);
   let prev = row(0), last = Math.max(...prev.map(grade)) + 0.34;
-  for (let i = 1; i <= 11; i++) {
+  for (let i = 1; i <= count; i++) {
     const next = row(i);
     const y = Math.max(last + 0.14, ...next.map((p) => grade(p) + 0.16));
     const [a, b] = prev.map((p) => point(p, y)), [c, d] = next.map((p) => point(p, y));
@@ -185,19 +220,46 @@ export function buildStreetPaving(world, plan) {
     const square = run.historic && ring.length > 4 &&
       Math.hypot(ring[0][0] - ring.at(-1)[0], ring[0][1] - ring.at(-1)[1]) < 0.2;
     if (square && run.a === ring[0]) {
-      pavedSquare(m, world, ring.slice(0, -1), finishes[run.finish].plain, run.platform ? 0.30 : 0.177);
+      if (run.road.n === 'Plaza Serreta') {
+        pavedForecourt(m, world, ring.slice(0, -1), [120, -383], 30, finishes.serreta.border);
+      } else if (run.road.n === 'Plaza Condesa de Peralta') {
+        const plaza = [...ring.slice(0, 2), ...BARONESA_LANDING, ...ring.slice(5, -1)];
+        pavedForecourt(m, world, plaza, [36, 60], 24, finishes.baronesa.plain,
+          (road) => ['Cuesta de la Baronesa', 'Calle del Osario', 'Plaza Condesa de Peralta'].includes(road.n));
+      } else {
+        pavedSquare(m, world, ring.slice(0, -1), finishes[run.finish].plain, run.platform ? 0.30 : 0.177);
+      }
     }
     if (square && run.platform) continue;
     if (run.historic) strip(m, world, plan, run, -run.width, run.width);
     else {
-      strip(m, world, plan, run, run.half + 0.22, run.half + run.width, true);
-      strip(m, world, plan, run, -run.half - 0.22, -run.half - run.width, true);
+      if (run.side !== -1) strip(m, world, plan, run, run.half + 0.22, run.half + run.width, true);
+      if (run.side !== 1) strip(m, world, plan, run, -run.half - 0.22, -run.half - run.width, true);
     }
   }
   pavedForecourt(at(174, -145, 'casco'), world, SAN_GINES, [174, -148], 30, finishes.granite.plain);
   pavedForecourt(at(34, -146, 'casco'), world, CAMPOS, [34, -146], 47, '#aaa9a1');
   pavedForecourt(at(101, -151, 'casco'), world, ZORRILLA, [101, -151], 20, finishes.granite.border);
-  faquinetoSteps(at(194, -134, 'casco'), world);
+  pavedForecourt(at(876, -548, 'este'), world, MEXICO_APRON, [876, -548], 48, finishes.america.plain);
+  const rey = at(-256, -46, 'real'), reyCentre = [-253, -51];
+  pavedForecourt(rey, world, REY_SQUARE, reyCentre, 72, finishes.rey.plain);
+  pavedForecourt(rey, world, reyRibbon(), reyCentre, 72, '#868e93', isTrafficStreet, 0.356);
+  pavedForecourt(at(-309, -117, 'real'), world, CAPITANIA_WALK, [-313, -106], 65, '#b7b3ac', isTrafficStreet, 0.27);
+  const cuartel = at(-309, -164, 'real'), cuartelCentre = [-308, -163];
+  pavedForecourt(cuartel, world, CUARTEL_SQUARE, cuartelCentre, 37, (i, j) => {
+    const n = noise(i, j);
+    return shade(n < 0.14 ? '#a69584' : finishes.cuartelRey.plain, 0.79 + 0.35 * n);
+  });
+  pavedForecourt(cuartel, world, CUARTEL_PINK, cuartelCentre, 37, '#c6a594', isTrafficStreet, 0.351);
+  stoneSteps(at(194, -134, 'casco'), world, [193.55, -133.95], [198.0, -129.8], 1.18, 11);
+  for (const road of world.data.roads) {
+    if (road.k !== 'steps' || road.n !== 'Calle Portería de las Monjas') continue;
+    for (let i = 1; i < road.p.length; i++) {
+      const a = road.p[i - 1], b = road.p[i];
+      const rise = Math.abs(world.heightAt(...a) - world.heightAt(...b));
+      stoneSteps(at(...a, 'casco'), world, a, b, road.w / 2, Math.max(3, Math.round(rise / 0.16)));
+    }
+  }
   for (const [a, b] of ALAMEDA_MEDIAN) plantedWalk(at(...a, 'alameda'), world, plan, [a, b], 2.2, 'median');
   for (const [a, b] of ALFONSO_XIII_PLANTING) plantedWalk(at(...a, 'xiii'), world, plan, [a, b], 1.15, 'terrizo');
   for (const [a, b] of RIPOLL_MEDIAN) plantedWalk(at(...a, 'este'), world, plan, [a, b], 0.75, 'median');

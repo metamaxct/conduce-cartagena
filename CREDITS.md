@@ -13,6 +13,10 @@
 | Fachadas y pavimentos de Honda, Campos, Jara y Bretau | Ortofotografía PNOA del IGN, [Delegación de Hacienda](https://commons.wikimedia.org/wiki/File:Delegaci%C3%B3n_de_Hacienda,_Cartagena.jpg), [Casa de las Flores](https://murciaplaza.com/murciaplaza/el-centro-de-cartagena-estrena-la-casa-de-las-flores-un-nuevo-edificio-de-apartamentos-turisticos), [itinerario modernista](https://turismo.cartagena.es/itinerario_modernista.asp) y [catálogo municipal de la calle Jara](https://urbanismo.cartagena.es/ExtDoc/PLDOC/2004-0004/Fichas-101-150.pdf#page=44) | Trazado y modelado propios |
 | Calle del Duque y plaza de San Ginés | Ortofotografía PNOA del IGN, Catastro INSPIRE, [inventario de inmuebles de la Región de Murcia](https://urbanismo.cartagena.es/ExtDoc/bibliodoc/Listado_Inmuebles_Cultura_2021.pdf), [ficha de Casa de José Lizana](https://www.borm.es/services/anuncio/841770/pdf#page=3) y [foto de la fuente de P4K1T0](https://commons.wikimedia.org/wiki/File:Fuente_de_la_plaza_de_San_Gin%C3%A9s_(20200728_092204).jpg) | Trazado, geometría y azulejos propios |
 | San Francisco, Palas y terrazas de Campos | Ortofotografía PNOA del IGN, Catastro INSPIRE, [Casa Dorda Bofarull](https://repositorio.upct.es/server/api/core/bitstreams/286f199d-3c45-4c12-81c4-a13b87976c8d/content#page=62), [El Viejo Almacén](https://www.turismoregiondemurcia.es/es/restaurante/el-viejo-almacen-10534/) y [Casa Museo Isaac Peral](https://puertodeculturas.cartagena.es/ficha_isaac_peral.asp) | Trazado, geometría y rótulos propios |
+| San Antonio el Pobre, San Miguel, Aire, Baronesa, Cañón, Santa Florentina, Parque, Serreta y Arco de la Caridad | Ortofotografía PNOA del IGN, Catastro INSPIRE, [La Espiga Dorada](https://www.cartagena.es/detalle_noticias.asp?id=81925), [antiguo Colegio de San Miguel](https://commons.wikimedia.org/wiki/Category:Former_Colegio_de_San_Miguel,_Cartagena), [Casa Galiana](https://commons.wikimedia.org/wiki/Category:Casa_Galiana%2C_Cartagena) y [cripta de la Serreta](https://www.cartagena.es/detalle_noticias_imprimir.asp?id=72031) | Trazado, geometría y rótulos propios |
+| Callejón de la Soledad | Ortofotografía PNOA del IGN y [galería de la restauración del Ayuntamiento](https://www.cartagena.es/detalle_noticias.asp?id=82898) | Geometría y representaciones de los cuadros propias |
+| Estación, andenes y avenida de América | Ortofotografía PNOA del IGN, Catastro INSPIRE, [estación de Cartagena en Adif](https://www.adif.es/w/cartagena?pageFromPlid=1188), [foto de los andenes](https://commons.wikimedia.org/wiki/File:V%C3%ADas_y_andenes_-_Cartagena.jpg) y [remodelación de la avenida](https://www.murcia.com/cartagena/noticias/2014/02/14-la-avenida-de-america-cobra-vida-de-nuevo-tras-su-remodelacion.asp) | Trazado y modelado propios |
+| Locomóvil, esculturas a la infancia y monumento al SEAT 600 | [Locomóvil frente a la estación](https://www.cartagena.es/detalle_noticias.asp?id=78421), [esculturas de Manuel Ardil](https://www.cartagena.es/detalle_noticias.asp?id=73975) y [el SEAT 600](https://commons.wikimedia.org/wiki/File:Monumento_al_SEAT_600_(20221214_104347).jpg), de P4K1T0 | Modelado propio basado en referencias visuales |
 | Explanada de El Zulo y Escalinata Real | Ortofotografía PNOA del IGN, [proyecto de Plaza Mayor](https://aivp-rufenacht-prize.org/en/projets/cartagena-maritime-facade-remodeling-phase-1-of-the-plaza-mayor-project/), [Columna Rostral](https://www.turismoregiondemurcia.es/es/monumento/la-columna-rostral-7985/) y [medidas de la bandera](https://www.murcia.com/cartagena/noticias/2009/03-25-cartagena-homenajeara-a-victimas-terrorismo.asp) | Modelado propio basado en referencias visuales |
 | Pavimentos y arbolado del frente marítimo | Ortofotografía PNOA del IGN y datos de OpenStreetMap, [entorno de Héroes de Cavite](https://aivp-rufenacht-prize.org/en/projets/cartagena-maritime-facade-remodeling-phase-1-of-the-plaza-mayor-project/) y [paseo de madera de El Batel](https://arquitecturaviva.com/obras/el-batel) | Trazado y modelado propios |
 | Mobiliario cartografiado (`data/street-objects.json`) | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), vía la API de OpenStreetMap | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) |
@@ -43,10 +47,10 @@ La atribución se ve siempre en pantalla. `data/cartagena.json`, `data/extras.js
 `data/detail.json` y `data/street-objects.json` son bases de datos derivadas de OpenStreetMap y se ofrecen bajo
 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
 
-## Fotografías de las fachadas (`assets/facades/`)
+## Fotografías de referencia de las fachadas (`assets/facades/`)
 
-De Wikimedia Commons, recortadas, enderezadas y reducidas. Cada textura derivada se ofrece bajo
-la misma licencia que su original (en las CC BY-SA es obligatorio).
+De Wikimedia Commons, recortadas, enderezadas y reducidas. Los recortes sirven para trazar los
+alzados 3D del juego. Cada recorte se ofrece bajo la misma licencia que su original.
 
 | Textura | Edificio | Fotografía | Autoría | Licencia | SHA-1 del original |
 | --- | --- | --- | --- | --- | --- |
@@ -322,6 +326,9 @@ Foro Romano, Molinete, Muralla Púnica y Castillo de la Concepción: fotos solo 
 Capitanía General, Gobierno Militar, baterías de la costa y castillos del horizonte: fotos solo miradas
 como referencia. Las posiciones de los castillos, de Wikidata.
 
+- [Pérgolas en la plaza del Rey](https://bernardinoarquitectos.com/pergolas-en-la-plaza-del-rey-cartagena/), planta y fotos del proyecto de Bernardino Arquitectos
+- [Inauguración de la estatua del capitán Alatriste](https://anfiteatroromano.cartagena.es/detalle_galeria_imagenes.asp?id=89013), fotos municipales de la plaza del Cuartel del Rey y la balaustrada del jardín en julio de 2026
+- [Edificio Real (20210204 095915).jpg](https://commons.wikimedia.org/wiki/File:Edificio_Real_(20210204_095915).jpg), referencia de la fachada a la plaza del Rey
 - [Edificio del Gobierno Militar (20250130 120604).jpg](https://commons.wikimedia.org/wiki/File:Edificio_del_Gobierno_Militar_(20250130_120604).jpg), de P4K1T0 (CC0)
 - [Capitania Cartagena.jpg](https://commons.wikimedia.org/wiki/File:Capitania_Cartagena.jpg), de Puntin1969 (CC BY 2.0)
 - [Naval Hedquarter Palace in Cartagena in Spain b.jpg](https://commons.wikimedia.org/wiki/File:Naval_Hedquarter_Palace_in_Cartagena_in_Spain_b.jpg), de Øyvind Holmstad (CC BY-SA 4.0)

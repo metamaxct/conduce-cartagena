@@ -1,12 +1,13 @@
 // Palacio de Capitanía General, Gobierno Militar, baterías de costa (San Fulgencio, General Fajardo y
 // San Leandro) y, fuera del mapa, las siluetas de los castillos de la Atalaya y de San Julián.
 // Huellas de OpenStreetMap; formas aproximadas a partir de fotos de Wikimedia Commons (ninguna imagen
-// va en el juego). Son inventados: los costados de Capitanía, la trasera y el ala este del Gobierno
-// Militar, la distribución interior de las baterías, el emplazamiento Fajardo nº 3 y la altura y la
-// forma del monte de la Atalaya.
+// va en el juego). Catastro da la planta y número de pisos de las alas de Capitanía. Son aproximados
+// la trasera y el ala este del Gobierno Militar, los interiores de las baterías, el emplazamiento
+// Fajardo nº 3 y el perfil del monte de la Atalaya.
 import * as THREE from '../vendor/three.module.js';
 import { mesher, quad, frame, edgesOf, inset, ringDistance, wall, box, slab, arch, opening, cap, lathe, noise, textures } from './landmarks-kit.js';
 import { pointInRing } from './world.js';
+import { CAPITANIA_WINGS } from './rey-plan.js';
 
 export const OUTER_IDS = {
   capitania: 'w359180048', // en OSM, «Fuerza de Acción Marítima»
@@ -180,31 +181,79 @@ function capitania(world, m, ring) {
   const base = lowest(world, samples(ring)) - 1;
   const floor = highest(world, along(front.a, front.b, 2));
   const top = floor + 15.4;
+  const serviceRoof = floor + 4.75;
   for (const e of edges) {
     const { f, len } = e;
-    wall(ashlar, f, 0, len, base, top, CREAM);
-    wall(ashlar, f, 0, len, base, floor + 0.9, GRANITE, 0.04);
-    box(plain, f, 0, len, floor + 5.25, floor + 5.6, 0, 0.18, TRIM);
-    box(plain, f, 0, len, top - 1.4, top - 1.1, 0, 0.22, TRIM);
-    box(plain, f, 0, len, top - 0.35, top, -0.1, 0.45, TRIM);
-    box(plain, f, 0, len, top, top + 0.55, -0.3, 0, CREAM);
     if (e.i === front.i) {
+      wall(ashlar, f, 0, len, base, top, CREAM);
+      wall(ashlar, f, 0, len, base, floor + 0.9, GRANITE, 0.04);
+      box(plain, f, 0, len, floor + 5.25, floor + 5.6, 0, 0.18, TRIM);
+      box(plain, f, 0, len, top - 1.4, top - 1.1, 0, 0.22, TRIM);
+      box(plain, f, 0, len, top - 0.35, top, -0.1, 0.45, TRIM);
+      box(plain, f, 0, len, top, top + 0.55, -0.3, 0, CREAM);
       palaceFront(m, e, floor, top);
       continue;
     }
-    // Costados del resto de la manzana: huecos repetidos.
-    const n = Math.floor(len / 4.6);
+    // Las dependencias bajas dan al jardín. Los pabellones altos arrancan más atrás.
+    const gardens = e.i >= 3 && e.i <= 8;
+    wall(gardens ? plain : ashlar, f, 0, len, base, serviceRoof, gardens ? '#dbceb4' : CREAM);
+    wall(ashlar, f, 0, len, base, floor + 0.72, '#9f9787', 0.035);
+    box(plain, f, 0, len, serviceRoof - 0.36, serviceRoof, -0.11, 0.24, TRIM);
+    for (const h of [0.92, 1.46, 1.99, 2.52, 3.05, 3.58]) {
+      wall(plain, f, 0, len, floor + h, floor + h + 0.025, '#c2b9a2', 0.021);
+    }
+    const n = Math.floor(len / (gardens ? 4.9 : 4.45));
     for (let k = 0; k < n; k++) {
       const s = ((k + 0.5) * len) / n;
-      sash(m, f, s, 1.5, floor + 1.4, floor + 4, TRIM);
-      sash(m, f, s, 1.4, floor + 5.9, floor + 8.9, TRIM);
-      sash(m, f, s, 1.2, floor + 10.6, floor + 12.8, TRIM);
-      if (!roadNear(world, plan(f, s, 0.9), 0.3)) box(plain, f, s - 1.1, s + 1.1, floor + 5.65, floor + 5.9, 0, 0.45, TRIM);
-      wall(plain, f, s - 1, s + 1, floor + 6.8, floor + 6.86, IRON, 0.14);
-      for (let u = -0.9; u <= 0.91; u += 0.45) wall(plain, f, s + u - 0.025, s + u + 0.025, floor + 5.9, floor + 6.8, IRON, 0.14);
+      if (gardens && k % 5 === 3 && (e.i === 4 || e.i === 6)) {
+        sash(m, f, s, 1.73, floor + 0.11, floor + 3.45, TRIM, true);
+        box(plain, f, s - 0.97, s + 0.97, floor - 0.04, floor + 0.13, 0.0, 0.37, '#ccc2ae');
+      } else {
+        sash(m, f, s, gardens ? 1.52 : 1.32, floor + 1.18, floor + 3.53, TRIM);
+        for (const u of [-0.55, -0.30, -0.05, 0.20, 0.45]) {
+          wall(plain, f, s + u - 0.014, s + u + 0.014, floor + 1.16, floor + 3.57, IRON, 0.114);
+        }
+        for (const h of [1.32, 2.19, 3.32]) wall(plain, f, s - 0.70, s + 0.70, floor + h, floor + h + 0.036, IRON, 0.118);
+      }
+    }
+    if (e.i === 4 || e.i === 6) {
+      box(plain, f, 0, len, serviceRoof + 0.59, serviceRoof + 0.73, -0.19, 0.08, TRIM);
+      for (let s = 0.26; s < len - 0.10; s += 0.40) {
+        const [x, z] = plan(f, s, -0.07);
+        lathe(plain, x, z, [[0.10, serviceRoof], [0.114, serviceRoof + 0.18], [0.068, serviceRoof + 0.43],
+          [0.103, serviceRoof + 0.62]], 6, TRIM);
+      }
     }
   }
-  cap(plain, ring, top, '#b5a791');
+  cap(plain, ring, serviceRoof, '#b0a38e');
+  for (const [i, [floors, outline, ...patios]] of CAPITANIA_WINGS.entries()) {
+    const roof = floor + (floors === 3 ? 11.62 : floors === 4 ? 15.42 : 16.75);
+    cap(plain, outline, roof, floors === 3 ? '#ab8976' : '#9d8b7b', patios);
+    for (const patio of patios) {
+      for (const { f, len } of edgesOf(patio)) wall(plain, f, 0, len, serviceRoof - 0.024, roof, '#c6b59b');
+    }
+    for (const e of edgesOf(outline)) {
+      const { f, len, out, mid } = e;
+      if (len < 0.11 || (i === 9 && out[0] > 0.67 && mid[0] > -196)) continue;
+      const outside = plan(f, len / 2, 0.21);
+      const neighbor = CAPITANIA_WINGS.some(([level, p], j) => i !== j && level >= floors && pointInRing(...outside, p));
+      if (neighbor) continue;
+      wall(plain, f, 0, len, serviceRoof - 0.024, roof, '#ded1b5');
+      box(plain, f, 0, len, roof - 0.25, roof + 0.13, -0.09, 0.16, TRIM);
+      const amount = Math.floor(len / (out[0] < -0.4 ? 3.7 : 4.15));
+      for (const h of [5.4, 9.18, 12.30]) {
+        if (floor + h + 1.93 >= roof) continue;
+        const y = floor + h;
+        wall(plain, f, 0, len, y - 0.21, y - 0.10, '#c6b59b', 0.023);
+        for (let j = 0; j < amount; j++) {
+          const s = ((j + 0.50) * len) / amount;
+          sash(m, f, s, h === 12.3 ? 1.02 : 1.34, y, y + 1.90, TRIM);
+          box(plain, f, s - 0.82, s + 0.82, y - 0.17, y - 0.04, 0.015, 0.21, TRIM);
+          if (h === 5.4 && out[0] < -0.44) balcony(m, f, s, 0.91, y - 0.04, 0.36);
+        }
+      }
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------------------------------

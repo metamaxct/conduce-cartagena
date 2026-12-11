@@ -14,9 +14,10 @@ import { buildDetails } from './details.js';
 import { arsenalBuildings, buildArsenal } from './arsenal.js';
 import { landmarkBuildings, solidLandmarks, photoFree, buildLandmarks } from './landmarks.js';
 import { buildRooftops } from './rooftops.js';
-import { buildNostromo, buildRipoll, nostromoBuildings, ripollBuildings } from './nostromo.js';
+import { americaBuildings, buildNostromo, buildRipoll, nostromoBuildings, ripollBuildings } from './nostromo.js';
 import { planFacades } from './frontage.js';
-import { buildPhotos } from './photos.js';
+import { buildElevations } from './elevations.js';
+import { GATE } from './arsenal-plan.js';
 import { createModelStreaming } from './models.js';
 import { loadJson } from './resources.js';
 import { buildSeamarks } from './seamarks.js';
@@ -25,6 +26,9 @@ import { buildPortPlaza, portPlazaGround, preparePortPlaza } from './port-plaza.
 import { buildWaterfront, prepareWaterfront, waterfrontGround, waterfrontTrees } from './waterfront.js';
 import { planStreets } from './street-plan.js';
 import { buildStreetPaving } from './street-paving.js';
+import { buildReyCourt, reyKioskBuildings, reyManagesTrees, reyTrees } from './plaza-rey.js';
+import { buildRailStation, railwayBuildings } from './rail-station.js';
+import { prepareStationMap, SAN_JOSE_TREES, stationIslandsManageTrees } from './station-plan.js';
 import { buildStreetObjects, streetVegetation } from './street-objects.js';
 import { siteBuildings, solidSites, buildSites } from './sites.js';
 import { buildStatues } from './statues.js';
@@ -120,6 +124,7 @@ async function start() {
     optional('assets/models/manifest.json'), optional('data/map-edits.json'), optional('data/street-objects.json'),
   ]);
   applyHeights(map.buildings, measured?.heights);
+  prepareStationMap(map);
   preparePortPlaza(map);
   prepareWaterfront(map);
   const world = createWorld({ ...map, extras }, {
@@ -152,49 +157,63 @@ async function start() {
   // El fichero anota también los edificios descartados, sin recorte.
   const facades = (listed ?? []).filter((f) => f.quad);
   const facadePlan = planFacades(world, facades, measured?.heights);
-  // Donde hay una fachada modelada, la foto sobra.
+  // Los edificios que ya tienen un modelo propio conservan sus fachadas.
   const unused = photoFree(world);
   const sanFrancisco = sanFranciscoBuildings(world);
   for (const i of sanFrancisco) {
     world.data.buildings[i].solid = true;
     unused.add(i);
   }
-  for (const i of cascoBuildings.keys()) unused.add(i);
-  const ripoll = ripollBuildings(world);
+  world.modelledEdges = new Set();
+  for (const [i, { style }] of cascoBuildings) {
+    if (!style.overlay) unused.add(i);
+    else for (const [edge] of style.sections) world.modelledEdges.add(`${i}:${edge}`);
+  }
+  const ripoll = [...ripollBuildings(world), ...americaBuildings(world)];
   const nostromo = [...nostromoBuildings(world), ...ripoll];
-  for (const i of [...placeBuildings(world), ...fortBuildings(world), ...civicBuildings(world), ...ancientBuildings(world), ...outerBuildings(world), ...historicBuildings(world), ...sportsBuildings(world, sports), ...nostromo]) unused.add(i);
-  for (const key of world.photoEdges) if (unused.has(Number(key.split(':')[0]))) world.photoEdges.delete(key);
+  const railFacilities = railwayBuildings(world);
+  const reyKiosks = reyKioskBuildings(world);
+  for (const i of [...placeBuildings(world), ...fortBuildings(world), ...civicBuildings(world), ...ancientBuildings(world), ...outerBuildings(world), ...historicBuildings(world), ...sportsBuildings(world, sports), ...nostromo, ...railFacilities, ...reyKiosks]) unused.add(i);
+  const reusedGate = detail ? GATE : null;
+  for (const key of world.photoEdges) {
+    const i = Number(key.split(':')[0]);
+    if (i === reusedGate || unused.has(i)) world.photoEdges.delete(key);
+  }
+  const elevations = facadePlan.filter(({ facade }) => facade.building !== reusedGate && !unused.has(facade.building));
   fillCredits(facades.filter((f) => !unused.has(f.building)));
   const monuments = buildMonuments(world);
   // world.industrial son los edificios que city.js no levanta. El Arsenal dibuja los suyos
   // antes de que se sumen las iglesias y el Consistorial.
   world.industrial = detail ? arsenalBuildings(world) : new Set();
   if (detail) scene.add(buildArsenal(world, detail));
-  world.industrial = new Set([...world.industrial, ...landmarkBuildings(world), ...siteBuildings(world), ...placeBuildings(world), ...fortBuildings(world), ...civicBuildings(world), ...ancientBuildings(world), ...outerBuildings(world), ...historicBuildings(world), ...sportsBuildings(world, sports), ...nostromo]);
+  world.industrial = new Set([...world.industrial, ...landmarkBuildings(world), ...siteBuildings(world), ...placeBuildings(world), ...fortBuildings(world), ...civicBuildings(world), ...ancientBuildings(world), ...outerBuildings(world), ...historicBuildings(world), ...sportsBuildings(world, sports), ...nostromo, ...railFacilities, ...reyKiosks]);
   for (const i of sanFrancisco) world.industrial.add(i);
   // El torreón del Gran Hotel sigue apoyado en la altura de su fachada modelada.
   const rooftopModels = buildRooftops(world, rooftops ?? []);
-  for (const i of cascoBuildings.keys()) world.industrial.add(i);
+  for (const [i, { style }] of cascoBuildings) if (!style.overlay) world.industrial.add(i);
   scene.add(buildSanFrancisco(world, sanFrancisco), buildCascoBuildings(world, cascoBuildings));
   const seamarks = buildSeamarks(world);
   const portPlaza = buildPortPlaza(world);
   const waterfront = buildWaterfront(world);
+  const reyCourt = buildReyCourt(world);
   const streets = planStreets(world.data);
   const portRoad = waterfront.userData.replacesRoad;
   const replacesRoad = (road, x, z) => portRoad(road, x, z) || streets.replacesRoad(road, x, z);
   scene.add(
-    buildCity(world, replacesRoad, streets.halfLane), buildPhotos(world, facadePlan.filter((p) => !unused.has(p.facade.building))),
+    buildCity(world, replacesRoad, streets.halfLane), buildElevations(world, elevations),
     buildLandmarks(world), rooftopModels, monuments, seamarks, buildTunnels(world), buildBridges(world), buildGisbert(world), buildLiftArea(world), buildSites(world), buildPlaces(world), buildForts(world), buildCivic(world), buildAncient(world), buildOuter(world), buildHistoric(world), buildDetails(world, detail), buildStatues(world, detail), buildMemorials(world, detail),
   );
   const portTrees = waterfrontTrees(world);
   const furniture = buildProps(world, {
-    trees: [...portTrees.trees, ...streetVegetation(world, streets).filter(({ x, z }) => !portTrees.manages(x, z))],
-    manages: (x, z) => portTrees.manages(x, z) || streets.managesTrees(x, z),
+    trees: [...portTrees.trees,
+      ...streetVegetation(world, streets).filter(({ x, z }) => !portTrees.manages(x, z) && !stationIslandsManageTrees(x, z) && !reyManagesTrees(x, z)),
+      ...SAN_JOSE_TREES.map(([x, z]) => ({ x, z, kind: 'fan', palm: true, scale: 0.56 })), ...reyTrees()],
+    manages: (x, z) => portTrees.manages(x, z) || streets.managesTrees(x, z) || stationIslandsManageTrees(x, z) || reyManagesTrees(x, z),
     halfLane: streets.halfLane,
   });
   scene.add(furniture, buildSports(world, sports));
   scene.add(buildMarkings(world, marks), buildHarbour(world), buildNostromo(world), buildRipoll(world, ripoll), portPlaza, waterfront);
-  scene.add(buildStreetPaving(world, streets), buildStreetObjects(world, streets, urbanObjects ?? []));
+  scene.add(buildStreetPaving(world, streets), buildStreetObjects(world, streets, urbanObjects ?? []), buildRailStation(world), reyCourt);
   const modelStreaming = createModelStreaming(world, monuments, manifest, { onLoaded: creditModel });
 
   const car = createCar(world.data.start);
@@ -452,6 +471,7 @@ async function start() {
     beaconTime += dt;
     const level = THREE.MathUtils.smoothstep(1 - daylight.state.day, 0.24, 0.68);
     furniture.userData.setNight(level);
+    reyCourt.userData.setNight(level);
     seamarks.userData.setNight(level, beaconTime);
     traffic.setNight(level);
     lightVehicle(model, headlights, level);

@@ -1,51 +1,24 @@
-// Ayudante de revisión de fachadas con foto (solo para la vista previa, no entra en el juego).
+// Compara las fachadas modeladas con sus fotos de referencia.
 // Uso, con la página cargada en http://localhost:8794/ :
 //   const fc = await import('/tools/facade-check.js');
-//   await fc.sheet([304, 28, 36, 319, 274, 918]);   // dibuja una hoja encima de la página (2 x 3); captura de pantalla
+//   await fc.sheet([304, 34, 36, 319, 415, 918]);   // dibuja una hoja encima de la página (2 x 3); captura de pantalla
 //   fc.clear();                                      // quita la hoja
 //   fc.report()                                      // medidas de todas: ancho, alto, deformación, frente
 // Cada celda: a la izquierda la vista de calle (cámara a 10-30 m, a ~3 m del suelo, sin edificios de por medio);
 // a la derecha la foto original con el recorte y debajo la textura rectificada.
-const THREE = await import('/vendor/three.module.js');
-
 const facadesJson = await (await fetch('/data/facades.json', { cache: 'reload' })).json();
 const byBuilding = new Map(facadesJson.filter((f) => f.quad).map((f) => [f.building, f]));
 
-// Mallas de foto que el juego ha puesto de verdad (las fachadas sustituidas por modelos propios no salen).
 export function placed() {
   const { scene } = window.__debug;
-  const out = new Map();
-  scene.traverse((o) => {
-    const src = o.isMesh && o.material?.map?.image?.src;
-    const m = src && src.match(/assets\/facades\/(\d+)\.webp/);
-    if (m) out.set(Number(m[1]), o);
-  });
-  return out;
+  return scene.getObjectByName('Fachadas modeladas a partir de fotografías')?.userData.frontages ?? new Map();
 }
 
 export function measure(building) {
-  const mesh = placed().get(building);
+  const model = placed().get(building);
   const facade = byBuilding.get(building);
-  if (!mesh || !facade) return null;
-  const a = mesh.geometry.attributes.position.array;
-  let W = 0, nx = 0, nz = 0, cx = 0, cz = 0, n = 0;
-  let y0 = Infinity, y1 = -Infinity;
-  for (let i = 0; i < a.length; i += 18) {
-    const px = a[i], pz = a[i + 2], qx = a[i + 3], qz = a[i + 5];
-    const len = Math.hypot(qx - px, qz - pz);
-    W += len;
-    nx += (qz - pz); nz += -(qx - px);
-    cx += (px + qx) / 2 * len; cz += (pz + qz) / 2 * len; n += len;
-    y0 = Math.min(y0, a[i + 1]); y1 = Math.max(y1, a[i + 7]);
-  }
-  const l = Math.hypot(nx, nz) || 1;
-  const wo = window.__debug.world;
-  let N = [nx / l, nz / l];
-  const C = [cx / n, cz / n];
-  // normal hacia fuera: del lado donde no hay edificio
-  if (wo.buildingAt(C[0] + N[0] * 1.5, C[1] + N[1] * 1.5) && !wo.buildingAt(C[0] - N[0] * 1.5, C[1] - N[1] * 1.5)) N = [-N[0], -N[1]];
-  const H = y1 - y0;
-  return { building, facade, mesh, W, H, N, C, y0, y1, stretch: W / H / facade.widthOverHeight };
+  if (!model || !facade) return null;
+  return { building, facade, ...model, stretch: model.W / model.H / facade.widthOverHeight };
 }
 
 export function report() {

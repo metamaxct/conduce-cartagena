@@ -304,10 +304,13 @@ export function pitched(roofMesh, wallMesh, ring, a, b, base, eave, ridge, roofC
   });
 }
 
-// Tapa plana de un contorno.
-export function cap(m, ring, y, col) {
-  const faces = THREE.ShapeUtils.triangulateShape(ring.map(([x, z]) => new THREE.Vector2(x, z)), []);
-  for (const [i, j, k] of faces) m.tri([ring[i][0], y, ring[i][1]], [ring[j][0], y, ring[j][1]], [ring[k][0], y, ring[k][1]], col);
+// Tapa plana de un contorno, con huecos para los patios.
+export function cap(m, ring, y, col, holes = []) {
+  const vectors = (outline) => outline.map(([x, z]) => new THREE.Vector2(x, z));
+  const points = holes.length ? ring.concat(...holes) : ring;
+  const at = (i) => [points[i][0], y, points[i][1]];
+  const faces = THREE.ShapeUtils.triangulateShape(vectors(ring), holes.map(vectors));
+  for (const [i, j, k] of faces) m.tri(at(i), at(j), at(k), col);
 }
 
 // Ruido determinista en [0, 1).

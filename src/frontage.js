@@ -1,4 +1,4 @@
-// Decide en qué lado de cada edificio va su foto de fachada. Sin gráficos.
+// Sitúa cada alzado en el tramo del edificio que aparece en su fotografía de referencia.
 import { pointInRing, SEA_LIMIT } from './world.js';
 
 const normalize = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -115,14 +115,14 @@ export function chooseFrontage(world, building, height, facade) {
   return best && facade.at != null ? clipped(best, facade.at, photoSpan(world, building, facade) * facade.widthOverHeight) : best;
 }
 
-// Marca qué lados llevan foto, para que no les crezcan balcones ni cornisas encima,
-// y ajusta la altura del edificio a las plantas que se ven en la foto.
+// Reserva los lados modelados para evitar balcones o cornisas genéricos encima.
+// Ajusta también la altura a las plantas que se ven en la referencia.
 export function planFacades(world, facades, measured = {}) {
   const plan = [];
   const edges = new Set();
   for (const facade of facades) {
     const building = world.data.buildings[facade.building];
-    if (!building) continue;
+    if (!building || building.gone) continue;
     // La foto enseña cuántas plantas hay como mínimo; en palacios e iglesias son más altas.
     if (facade.floors > 0) {
       const monumental = /Consistorial|Palacio|Casino|Iglesia|Basílica|Catedral/i.test(facade.subject ?? '');

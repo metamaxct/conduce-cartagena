@@ -3,6 +3,7 @@ import * as THREE from '../vendor/three.module.js';
 import { THEATRE, theatrePoint, theatreLevels, blockTheatre } from './theatre.js';
 import { buildPeral } from './peral.js';
 import { monumentTurn } from './map-edits.js';
+import { buildStationMonuments } from './station-monuments.js';
 
 function builder() {
   const position = [];
@@ -207,6 +208,6 @@ export function buildMonuments(world) {
     object.rotation.y = monumentTurn(world, name, object.rotation.y);
     return object;
   });
-  group.add(theatre(world), fountains(world), buildPeral(world), ...named);
+  group.add(theatre(world), fountains(world), buildPeral(world), ...buildStationMonuments(world), ...named);
   return group;
 }

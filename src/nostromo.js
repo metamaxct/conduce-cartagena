@@ -4,6 +4,7 @@ import { pointInRing } from './world.js';
 import { area, box, centroid, disc, edgesOf, frame, mesher, noise, pitched, quad, textures, wall } from './landmarks-kit.js';
 import { BLOCK_PARTS } from './nostromo-plan.js';
 import { RIPOLL_PARTS } from './ripoll-plan.js';
+import { AMERICA_PARTS } from './america-plan.js';
 
 const ID = 'w336676902';
 const GROUND = 6.96;
@@ -17,9 +18,10 @@ const GLASS = ['#556775', '#687981', '#879395', '#a8a99d'];
 const STREET = frame([648.06, -737.45], [0.098, 0.995], [-0.995, 0.098]);
 const RIPOLL_STYLE = {
   w336676904: { name: 'Capitanes Ripoll · tramo de Carlos III', front: [-1, 0], base: 8.65, brick: ['#bf9c78', '#b57c63', '#c4aa85'], floor: '#dac6a8', plinth: '#938a81' },
-  w256169828: { name: 'Capitanes Ripoll · bloques del 2 al 8', front: [-1, 0], base: 9.65, brick: ['#d3b99a', '#c4a683', '#ccb593'], floor: '#dbcaad', plinth: '#776e66' },
+  w256169828: { name: 'Capitanes Ripoll · bloques del 2 al 8', front: [-1, 0], america: [0.40, 0.92], base: 9.65, brick: ['#d3b99a', '#c4a683', '#ccb593'], floor: '#dbcaad', plinth: '#776e66' },
   w336676909: { name: 'Capitanes Ripoll 1, 3 y 5', front: [0.8, 0.6], base: 13.45, brick: ['#e4d3bd'], floor: '#dac4aa', plinth: '#ad6c66', old: true },
-  w256170983: { name: 'Viviendas frente a Bastarreche', front: [-0.4, -0.92], base: 10.7, brick: ['#aa6851', '#b16f51', '#b98b74', '#a65349'], floor: '#decbb6', plinth: '#aa9784' },
+  w256170983: { name: 'Viviendas frente a Bastarreche', front: [-0.4, -0.92], america: [-0.4, -0.92], base: 10.7, brick: ['#aa6851', '#b16f51', '#b98b74', '#a65349'], floor: '#decbb6', plinth: '#aa9784' },
+  w256169823: { name: 'Avenida de América · bloques junto a la estación', front: [0.38, 0.92], america: [0.38, 0.92], base: 8.3, brick: ['#bb846a', '#c18e75', '#cfab8f', '#b87d66'], floor: '#ded3c1', plinth: '#766b63' },
 };
 
 export function nostromoBuildings(world) {
@@ -29,6 +31,10 @@ export function nostromoBuildings(world) {
 
 export function ripollBuildings(world) {
   return world.data.buildings.flatMap((b, i) => !b.gone && Object.hasOwn(RIPOLL_PARTS, b.id) ? [i] : []);
+}
+
+export function americaBuildings(world) {
+  return world.data.buildings.flatMap((b, i) => !b.gone && Object.hasOwn(AMERICA_PARTS, b.id) ? [i] : []);
 }
 
 function contains(part, x, z) {
@@ -354,16 +360,17 @@ function ripollShop(m, f, x, width, low, high, seed, style) {
   if (seed > 0.76 && width > 2.7) awning(m, f, a, b, high - 0.30, 0.61);
 }
 
-function ripollBalcony(m, f, x, width, y, style, closed) {
+function ripollBalcony(m, f, x, width, y, style, closed, avenue = false) {
   const a = x - width / 2;
   const b = x + width / 2;
-  const reach = 0.76;
+  const reach = avenue ? 1.03 : 0.76;
   box(m, f, a, b, y + 0.09, y + 0.26, -0.02, reach, style.floor);
-  box(m, f, a, b, y + 0.26, y + 0.67, reach - 0.085, reach, style.floor);
+  if (!avenue) box(m, f, a, b, y + 0.26, y + 0.67, reach - 0.085, reach, style.floor);
   const bar = closed ? '#8b9b9e' : '#bab9a6';
-  for (let i = 0; i < 5; i++) {
-    const s = a + (b - a) * i / 4;
-    wall(m, f, s, s + 0.035, y + 0.67, y + 1.15, bar, reach + 0.013);
+  const pickets = avenue ? Math.max(3, Math.ceil(width / 0.98)) : 5;
+  for (let i = 0; i < pickets; i++) {
+    const s = a + (b - a) * i / (pickets - 1);
+    wall(m, f, s, s + 0.035, y + (avenue ? 0.29 : 0.67), y + 1.15, bar, reach + 0.013);
   }
   wall(m, f, a, b + 0.035, y + 1.1, y + 1.15, bar, reach + 0.017);
   if (closed) {
@@ -398,7 +405,9 @@ function ripollPart(world, m, brick, part, parts, style, firstFloor) {
       const [x, , z] = f.at(len / 2, 0, 0.37);
       const outside = Math.max(style.base, ...parts.filter((other) => other !== part && contains(other, x, z)).map((other) => other.top));
       const foot = Math.min(style.base - 1.5, world.heightAt(x, z) - 0.6);
-      const front = exterior && out[0] * style.front[0] + out[1] * style.front[1] > 0.57;
+      const facing = (direction) => out[0] * direction[0] + out[1] * direction[1] > 0.57;
+      const avenue = exterior && style.america && Math.abs(z + x * 0.414 + 184) < 28.5 && facing(style.america);
+      const front = exterior && (avenue || facing(style.front));
       wall(style.old ? m : brick, f, 0, len, foot, top, tone);
       if (outside >= top - 0.08) continue;
       wall(m, f, 0, len, Math.max(top - 0.22, outside), top, style.floor, 0.027);
@@ -421,6 +430,9 @@ function ripollPart(world, m, brick, part, parts, style, firstFloor) {
         const y = firstFloor + (floor - 1) * FLOOR;
         if (y + 0.81 < outside) continue;
         if (front) wall(m, f, 0, len, y + 0.014, y + 0.14, style.floor, 0.04);
+        if (avenue && len > 8 && parcel % 3 !== 2) {
+          ripollBalcony(m, f, len / 2, len - 0.16, y, style, floor % 3 === 0, true);
+        }
         for (let k = 0; k < bayCount; k++) {
           const center = (k + 0.5) * bay;
           const seed = noise(x + k * 10.5, z + floor * 7.9);
@@ -433,9 +445,9 @@ function ripollPart(world, m, brick, part, parts, style, firstFloor) {
           } else {
             wall(m, f, center - width / 2, center + width / 2, y + 0.85, y + 2.05, GLASS[k % GLASS.length], 0.042);
           }
-          if (front && !style.old && bay > 2.5 && k % 3 !== 2) {
-            ripollBalcony(m, f, center, width + 0.34, y, style, seed > 0.42);
-            if (seed > 0.81) awning(m, f, center - width / 2, center + width / 2, y + 2.43, seed);
+          if (front && !style.old && bay > 2.5 && (avenue ? len <= 8 || parcel % 3 === 2 : k % 3 !== 2)) {
+            ripollBalcony(m, f, center, width + 0.34, y, style, seed > 0.42, avenue);
+            if (!avenue && seed > 0.81) awning(m, f, center - width / 2, center + width / 2, y + 2.43, seed);
           }
         }
       }
@@ -453,7 +465,8 @@ export function buildRipoll(world, indexes = ripollBuildings(world)) {
     const building = world.data.buildings[index];
     const style = RIPOLL_STYLE[building.id];
     const first = style.base + (style.old ? 3.2 : 3.7);
-    const parts = volumes(world, RIPOLL_PARTS[building.id], first).filter((part) => Math.abs(area(part.ring)) > 0.07);
+    const parts = volumes(world, RIPOLL_PARTS[building.id] ?? AMERICA_PARTS[building.id], first)
+      .filter((part) => Math.abs(area(part.ring)) > 0.07);
     const plain = mesher();
     const brick = mesher(1.65);
     for (const part of parts) ripollPart(world, plain, brick, part, parts, style, first);

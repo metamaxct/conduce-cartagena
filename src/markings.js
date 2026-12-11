@@ -42,7 +42,7 @@ export function laneLayout(road) {
   const w = road.w;
   const edge = w / 2 - 0.2;
   if (road.o) {
-    const n = w < 7 ? 1 : Math.round(w / 3.3);
+    const n = Number.isInteger(road.lanes) && road.lanes > 0 ? road.lanes : w < 7 ? 1 : Math.round(w / 3.3);
     const width = (w - 0.4) / n;
     const centres = n === 1 ? [w / 8] : Array.from({ length: n }, (_, i) => -edge + width * (i + 0.5));
     const dividers = Array.from({ length: n - 1 }, (_, i) => -edge + width * (i + 1));

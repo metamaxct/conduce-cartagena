@@ -8,6 +8,7 @@ import { memorialSites, MEMORIAL_IDS } from '../src/memorials.js';
 import { monumentSites } from '../src/details.js';
 import { MONUMENT_MODEL_SLOTS } from '../src/models.js';
 import { PERAL } from '../src/peral.js';
+import { prepareStationMap, STATION_MONUMENTS } from '../src/station-plan.js';
 
 const $ = (id) => document.getElementById(id);
 const labelFor = { building: 'Edificio', monument: 'Monumento', street: 'Calle', place: 'Lugar' };
@@ -34,6 +35,7 @@ function monumentsOf(world, detail) {
     ...(detail ? monumentSites(world, detail).filter(({ id }) => !MEMORIAL_IDS.has(id) && !STATUE_IDS.has(id)) : []),
     ...Object.entries(MONUMENT_MODEL_SLOTS).map(([id, slot]) => ({ id, ...slot, turn: 0 })),
     { id: 'peral', x: PERAL.x, z: PERAL.z, name: 'Submarino Peral (rotonda)', fixed: true },
+    ...STATION_MONUMENTS,
   ];
   return available.map((site) => ({
     ...site,
@@ -61,6 +63,7 @@ function setup(data, detail, edits) {
   if (!Number.isInteger(edits.revision) || !edits.headings || !Array.isArray(edits.requests)) {
     throw new Error('El archivo de cambios tiene un formato inesperado.');
   }
+  prepareStationMap(data);
   const world = createWorld(data);
   const buildings = data.buildings.filter((b) => !b.gone).map((building) => {
     const [x, z] = centroid(building.p);

@@ -1,6 +1,8 @@
 import * as THREE from '../vendor/three.module.js';
 import { buildCamposTerraces } from './campos-terraces.js';
-import { beam, box, frame, lathe, mesher, noise, xz } from './landmarks-kit.js';
+import { CENTRAL_STREET_OBJECTS, PUERTA_SERRETA_GARDEN } from './casco-central-plan.js';
+import { AMERICA_MEDIANS } from './america-plan.js';
+import { beam, box, cap, frame, lathe, mesher, noise, quad, xz } from './landmarks-kit.js';
 import { ALFONSO_XIII_PLANTING, isTrafficStreet, STREET_TREES } from './street-plan.js';
 import { byTile } from './tiles.js';
 import { SEA_LIMIT } from './world.js';
@@ -211,6 +213,22 @@ function inCarriageway(world, plan, x, z, margin) {
   return hit && isTrafficStreet(hit.road) && hit.d < plan.halfLane(hit.road) + margin;
 }
 
+function puertaSerretaGarden(m, world) {
+  const ring = PUERTA_SERRETA_GARDEN;
+  const base = world.heightAt(0, -475);
+  cap(m, ring, base + 0.22, '#718057');
+  for (const [i, a] of ring.entries()) {
+    const b = ring[(i + 1) % ring.length];
+    const point = ([x, z], y) => [x, y, z];
+    quad(m, point(a, world.heightAt(...a) - 0.03), point(b, world.heightAt(...b) - 0.03),
+      point(b, base + 0.30), point(a, base + 0.30), STONE);
+  }
+  for (const [i, [x, z]] of [[-8.6, -472.5], [-6.6, -482.7], [-2.9, -484.0], [1.4, -483.2],
+    [6.8, -480.1], [10.4, -475.7], [9.6, -472.0], [3.7, -469.4], [-1.6, -468.3]].entries()) {
+    foliage(m, x, base + 0.50, z, 0.65, i + 5);
+  }
+}
+
 export function buildStreetObjects(world, plan, mapped = []) {
   const group = new THREE.Group();
   group.name = 'Mobiliario urbano y pérgolas';
@@ -230,6 +248,31 @@ export function buildStreetObjects(world, plan, mapped = []) {
   const campos = mesher();
   buildCamposTerraces(campos, world);
   add('Terrazas y jardineras de Campos y San Francisco', campos);
+  const serreta = mesher();
+  puertaSerretaGarden(serreta, world);
+  add('Parterre de Puerta de la Serreta', serreta);
+  const america = mesher();
+  for (const [a, b, half] of AMERICA_MEDIANS) {
+    const { f, len } = frameBetween(a, b);
+    for (let s = 0; s < len; s += 3) {
+      const end = Math.min(len, s + 3);
+      const level = (s, t) => {
+        const [x, z] = xz(f.at(s, 0, t));
+        return world.groundAt(x, z);
+      };
+      for (const t of [-half, half]) {
+        const y0 = level(s, t), y1 = level(end, t);
+        const rise = (p) => Math.min(p / 1.4, (len - p) / 1.4, 1) * 0.50 + 0.19;
+        quad(america, f.at(s, y0 - 0.08, t), f.at(end, y1 - 0.08, t),
+          f.at(end, y1 + rise(end), t), f.at(s, y0 + rise(s), t), '#c9b6a1');
+      }
+      const [x, z] = xz(f.at((s + end) / 2, 0));
+      const h = (p, t) => f.at(p, level(p, t) + 0.46, t);
+      quad(america, h(s, -half), h(end, -half), h(end, half), h(s, half), '#747354');
+      foliage(america, x, level((s + end) / 2, 0) + 0.48, z, 0.47, x, true);
+    }
+  }
+  add('Jardineras de la avenida de América', america);
 
   const tiles = byTile(mesher);
   for (const [a, b] of ALFONSO_XIII_PLANTING) {
@@ -243,6 +286,7 @@ export function buildStreetObjects(world, plan, mapped = []) {
   const occupied = [];
   const records = [
     ...mapped,
+    ...CENTRAL_STREET_OBJECTS,
     ...[...PHOTO_SEATS, ...PHOTO_PLANTERS].map(([x, z, kind]) => [kind, x, z]),
   ];
   for (const [kind, x, z, , style = {}] of records) {
