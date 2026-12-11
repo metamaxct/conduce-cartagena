@@ -84,7 +84,7 @@ function facadesOf(parts) {
 }
 
 export function prepareAxisElevations(world, ownShells = new Set(), {
-  fronts = AXIS_FRONTS, appearances = AXIS_APPEARANCES, replacedBuildings = [304],
+  fronts = AXIS_FRONTS, appearances = AXIS_APPEARANCES, replacedBuildings = [304], skipBuildings = new Set(),
 } = {}) {
   const facades = [];
   const replaced = new Set(replacedBuildings);
@@ -92,7 +92,7 @@ export function prepareAxisElevations(world, ownShells = new Set(), {
   const edgeKeys = new Set();
   for (const [i, building] of world.data.buildings.entries()) {
     const plan = fronts[building.id];
-    if (!plan || building.gone) continue;
+    if (!plan || building.gone || skipBuildings.has(i)) continue;
     const { low, top } = buildingSpan(world, building);
     const parts = segments(building, plan.edges);
     for (const part of parts) {
