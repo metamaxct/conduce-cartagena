@@ -29,7 +29,7 @@ function rosell(mesh, group, p, y, top) {
     wall(mesh, f, 0, len, y - 0.38, top, '#ccc9bd');
     wall(mesh, f, 0, len, y - 0.27, y + 2.82, stone, 0.04);
     if (len < 6) continue;
-    const front = i === 6 || i === 8;
+    const front = i === 7;
     const levels = Math.floor((top - y - 3.2) / 2.7);
     for (let level = 0; level < levels; level++) {
       const base = y + 3.65 + level * 2.72;
@@ -46,11 +46,12 @@ function rosell(mesh, group, p, y, top) {
         }
       }
     }
-    if (i === 8) {
+    if (front) {
       const center = len * 0.47;
       glazing(mesh, f, center - 3.4, center + 3.4, y + 0.5, y + 2.75);
       box(mesh, f, center - 3.75, center + 3.75, y + 2.78, y + 3.15, 0, 1.75, '#3e788f');
-      drawSign(group, f, center, y + 3.48, 9.8, 'SANTA MARÍA DEL ROSELL', '#2a4d64', { height: 0.48 });
+      drawSign(group, f, center, y + 2.98, 7.3, 'SANTA MARÍA DEL ROSELL', WHITE, { height: 0.26, depth: 1.76 });
+      drawSign(group, f, len / 2, top + 0.41, len * 0.85, 'HOSPITAL UNIVERSITARIO SANTA MARÍA DEL ROSELL', '#293d52', { height: 0.8 });
       for (let step = 0; step < 3; step++) {
         box(mesh, f, center - 3.65, center + 3.65, y, y + (step + 1) * 0.15, 0, 1.62 - step * 0.48, '#bbb8ac');
       }
