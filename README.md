@@ -1,7 +1,7 @@
 # Cartagena Ciudad (prototipo)
 
-Conducción libre por Cartagena, en el navegador, con datos reales: del Faro de Navidad y el de la
-Curra y Cala Cortina hasta el escudo del final de la Alameda de San Antón (unos 2,8 x 3,9 km).
+Conducción libre por Cartagena en el navegador. El mapa incluye los faros de Navidad y La Curra,
+Cala Cortina, el escudo del final de la Alameda de San Antón y el Hospital de la Caridad (Los Pinos).
 
 ## Jugar
 
@@ -32,6 +32,9 @@ N abre el mapa (arrastrar, zoom con rueda o pellizco): se busca un monumento, mu
 toca un punto de una calle, y «Ir» calcula la ruta. Se pinta con flechas cian sobre la calzada, con una
 columna de luz en el destino y también en el minimapa; X la cancela. En el mando, Select abre el mapa y LB
 cancela la ruta.
+
+Al acercarte en un vehículo de tierra a la Sala Isaac Peral del Museo Naval, aparece el botón
+«Ver el submarino Peral». Puedes volver al vehículo con el mismo botón o con Escape.
 
 Con mando (disposición Xbox/PlayStation): stick izquierdo o cruceta para girar, RT acelera,
 LT frena o da marcha atrás, A freno de mano, Y cámara, B o Start recoloca. El navegador solo

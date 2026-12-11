@@ -173,6 +173,74 @@ export function letterSlots() {
 
 // ---------- la rotonda ----------
 
+// Geometría común de la réplica de la rotonda y del original expuesto.
+function addHull(solid, bx, bz, y0, H) {
+  const TURN = Math.PI * 2;
+  const R = H.diameter / 2;
+  const axisY = y0 + H.axis;
+  const L = H.length;
+  const zOf = (u) => bz + L / 2 - u; // u: distancia a la proa, que mira al sur
+  const radiusAt = (u) => {
+    const t = u / L;
+    const tm = 0.42;
+    if (t < tm) return R * Math.sqrt(Math.max(0, 1 - ((tm - t) / tm) ** 2.2));
+    return Math.max(R * 0.13, R * Math.max(0, 1 - ((t - tm) / (1 - tm)) ** 1.7) ** 0.8);
+  };
+  const profile = [new THREE.Vector2(0, 0)];
+  for (let i = 1; i <= 28; i++) profile.push(new THREE.Vector2(radiusAt((i / 28) * L), (i / 28) * L));
+  profile.push(new THREE.Vector2(0, L));
+  const hullGeometry = new THREE.LatheGeometry(profile, 22);
+  solid.add(hullGeometry, matrix(bx, axisY, bz + L / 2, -Math.PI / 2, 0, 0), COLOR.hull);
+
+  // Torreta con su ventana y el tubo del periscopio.
+  const uT = H.tower * L;
+  box(solid, bx, axisY + radiusAt(uT) + 0.12, zOf(uT), 0.55, 0.42, 0.95, COLOR.hull);
+  box(solid, bx, axisY + radiusAt(uT) + 0.36, zOf(uT) + 0.05, 0.45, 0.07, 0.8, COLOR.hullDark);
+  solid.add(new THREE.CylinderGeometry(0.06, 0.07, 0.6, 8), matrix(bx, axisY + radiusAt(uT) + 0.6, zOf(uT) + 0.3), COLOR.hullDark);
+  // Remaches: una hilera a cada lado del casco.
+  for (let i = 0; i < 14; i++) for (const s of [-1, 1]) solid.add(new THREE.SphereGeometry(0.035, 4, 3), matrix(bx + s * radiusAt((0.1 + i * 0.058) * L) * 0.98, axisY + 0.25, zOf((0.1 + i * 0.058) * L)), COLOR.hullDark);
+
+  // Timones: dos placas, una arriba y otra abajo, cada una dentro de su marco tubular.
+  const uR = L - 0.7;
+  const rr = radiusAt(uR);
+  for (const s of [1, -1]) {
+    const yMid = axisY + s * (rr + 0.38);
+    const zMid = zOf(uR);
+    box(solid, bx, yMid, zMid, 0.04, 0.5, 0.62, COLOR.hullDark);
+    for (const [dy, dz, h, d] of [[0.31, 0, 0.07, 0.8], [-0.31, 0, 0.07, 0.8], [0, 0.4, 0.62, 0.07], [0, -0.4, 0.62, 0.07]]) box(solid, bx, yMid + dy, zMid + dz, 0.07, h, d, COLOR.hull);
+  }
+  // Dos ejes de hélice a los lados de la popa, con hélice dorada de tres palas.
+  for (const s of [-1, 1]) {
+    const shaftX = bx + s * 0.34;
+    solid.add(new THREE.CylinderGeometry(0.04, 0.04, 3.4, 6), matrix(shaftX, axisY - 0.05, zOf(L - 1.35) - 0.05, Math.PI / 2, 0, 0), COLOR.hull);
+    solid.add(new THREE.CylinderGeometry(0.07, 0.07, 0.2, 6), matrix(shaftX, axisY - 0.05, zOf(L + 0.3), Math.PI / 2, 0, 0), COLOR.hull);
+    for (let k = 0; k < 3; k++) {
+      const a = (k * TURN) / 3 + 0.4;
+      const m = matrix(shaftX, axisY - 0.05, zOf(L + 0.42), 0, 0, a).multiply(matrix(0, 0.21, 0, 0, 0.5, 0, 0.13, 0.4, 0.04));
+      solid.add(BOX, m, COLOR.gold);
+    }
+  }
+  // Apoyos: cuatro pilares oscuros sobre el fondo del estanque.
+  for (const u of [0.29 * L, 0.72 * L]) {
+    for (const s of [-1, 1]) {
+      const top = axisY - radiusAt(u) * 0.8;
+      solid.add(new THREE.CylinderGeometry(0.15, 0.24, top - (y0 + 0.13), 6), matrix(bx + s * 0.38, (top + y0 + 0.13) / 2, zOf(u)), COLOR.pylon);
+    }
+  }
+  return { x: bx, z: bz, y: axisY, length: L, diameter: H.diameter, radiusAt };
+}
+
+export function buildPeralExhibit(x, y, z, heading) {
+  const solid = mesher();
+  addHull(solid, 0, 0, 0, { ...PERAL.hull, axis: 1.24 });
+  const result = solid.mesh(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+  result.name = 'Submarino Peral original · Sala Isaac Peral';
+  result.scale.setScalar(22 / PERAL.hull.length);
+  result.position.set(x, y, z);
+  result.rotation.y = heading;
+  return result;
+}
+
 export function buildPeral(world) {
   const group = new THREE.Group();
   group.name = 'peral';
@@ -306,58 +374,7 @@ export function buildPeral(world) {
   }
 
   // ---------- el submarino ----------
-  const H = PERAL.hull;
-  const R = H.diameter / 2;
-  const axisY = y0 + H.axis;
-  const L = H.length;
-  const zOf = (u) => bz + L / 2 - u; // u: distancia a la proa, que mira al sur
-  const radiusAt = (u) => {
-    const t = u / L;
-    const tm = 0.42;
-    if (t < tm) return R * Math.sqrt(Math.max(0, 1 - ((tm - t) / tm) ** 2.2));
-    return Math.max(R * 0.13, R * Math.max(0, 1 - ((t - tm) / (1 - tm)) ** 1.7) ** 0.8);
-  };
-  const profile = [new THREE.Vector2(0, 0)];
-  for (let i = 1; i <= 28; i++) profile.push(new THREE.Vector2(radiusAt((i / 28) * L), (i / 28) * L));
-  profile.push(new THREE.Vector2(0, L));
-  const hullGeometry = new THREE.LatheGeometry(profile, 22);
-  solid.add(hullGeometry, matrix(bx, axisY, bz + L / 2, -Math.PI / 2, 0, 0), COLOR.hull);
-
-  // Torreta con su ventana y el tubo del periscopio.
-  const uT = H.tower * L;
-  box(solid, bx, axisY + radiusAt(uT) + 0.12, zOf(uT), 0.55, 0.42, 0.95, COLOR.hull);
-  box(solid, bx, axisY + radiusAt(uT) + 0.36, zOf(uT) + 0.05, 0.45, 0.07, 0.8, COLOR.hullDark);
-  solid.add(new THREE.CylinderGeometry(0.06, 0.07, 0.6, 8), matrix(bx, axisY + radiusAt(uT) + 0.6, zOf(uT) + 0.3), COLOR.hullDark);
-  // Remaches: una hilera a cada lado del casco.
-  for (let i = 0; i < 14; i++) for (const s of [-1, 1]) solid.add(new THREE.SphereGeometry(0.035, 4, 3), matrix(bx + s * radiusAt((0.1 + i * 0.058) * L) * 0.98, axisY + 0.25, zOf((0.1 + i * 0.058) * L)), COLOR.hullDark);
-
-  // Timones: dos placas, una arriba y otra abajo, cada una dentro de su marco tubular.
-  const uR = L - 0.7;
-  const rr = radiusAt(uR);
-  for (const s of [1, -1]) {
-    const yMid = axisY + s * (rr + 0.38);
-    const zMid = zOf(uR);
-    box(solid, bx, yMid, zMid, 0.04, 0.5, 0.62, COLOR.hullDark);
-    for (const [dy, dz, h, d] of [[0.31, 0, 0.07, 0.8], [-0.31, 0, 0.07, 0.8], [0, 0.4, 0.62, 0.07], [0, -0.4, 0.62, 0.07]]) box(solid, bx, yMid + dy, zMid + dz, 0.07, h, d, COLOR.hull);
-  }
-  // Dos ejes de hélice a los lados de la popa, con hélice dorada de tres palas.
-  for (const s of [-1, 1]) {
-    const shaftX = bx + s * 0.34;
-    solid.add(new THREE.CylinderGeometry(0.04, 0.04, 3.4, 6), matrix(shaftX, axisY - 0.05, zOf(L - 1.35) - 0.05, Math.PI / 2, 0, 0), COLOR.hull);
-    solid.add(new THREE.CylinderGeometry(0.07, 0.07, 0.2, 6), matrix(shaftX, axisY - 0.05, zOf(L + 0.3), Math.PI / 2, 0, 0), COLOR.hull);
-    for (let k = 0; k < 3; k++) {
-      const a = (k * TURN) / 3 + 0.4;
-      const m = matrix(shaftX, axisY - 0.05, zOf(L + 0.42), 0, 0, a).multiply(matrix(0, 0.21, 0, 0, 0.5, 0, 0.13, 0.4, 0.04));
-      solid.add(BOX, m, COLOR.gold);
-    }
-  }
-  // Apoyos: cuatro pilares oscuros sobre el fondo del estanque.
-  for (const u of [0.29 * L, 0.72 * L]) {
-    for (const s of [-1, 1]) {
-      const top = axisY - radiusAt(u) * 0.8;
-      solid.add(new THREE.CylinderGeometry(0.15, 0.24, top - (y0 + 0.13), 6), matrix(bx + s * 0.38, (top + y0 + 0.13) / 2, zOf(u)), COLOR.pylon);
-    }
-  }
+  const sub = addHull(solid, bx, bz, y0, PERAL.hull);
 
   // ---------- las letras CARTAGENA: blancas, de pie sobre una base azul ----------
   const L2 = PERAL.letters;
@@ -383,7 +400,7 @@ export function buildPeral(world) {
   const jetMesh = jets.mesh(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide }));
   jetMesh.name = 'peral-jets';
   group.add(solidMesh, waterMesh, jetMesh);
-  group.userData = { y0, triangles: solid.triangles() + water.triangles() + jets.triangles(), letters: letterSlots(), sub: { x: bx, z: bz, y: axisY, length: L, diameter: H.diameter, radiusAt } };
+  group.userData = { y0, triangles: solid.triangles() + water.triangles() + jets.triangles(), letters: letterSlots(), sub };
 
   // La isleta entera es un obstáculo: el bordillo la separa de la calzada y nadie sube con el coche al césped.
   world.addObstacle(cx, cz, 13.2);

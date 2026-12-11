@@ -6,6 +6,11 @@ import { mesher, quad, fan, frame, box, lathe } from './landmarks-kit.js';
 const QUAY = [[-12.1, 518.8], [570, 480.6]];
 // Cantil norte de La Curra. Atraques aproximados sobre la ortofoto PNOA.
 const CURRA_QUAY = [[826.1, 1176.1], [225.2, 1157.7]];
+const FISHING_QUAYS = [
+  [[790.6,218.7],[789.5,124.5]],
+  [[865.1,337.9],[810.5,289.4]],
+  [[966.8,330.9],[991.4,301.7]],
+];
 const PONTOON_WIDTH = 2.6;
 const PONTOON_HEIGHT = 0.82;
 const WHITE = '#f2eee4';
@@ -111,6 +116,18 @@ function planHarbour(world) {
       ships.push(boat);
     }
   }
+  const fishing = [];
+  for (const [i, endpoints] of FISHING_QUAYS.entries()) {
+    const pier = dock(...endpoints);
+    for (let s = 7; s < pier.length - 6; s += 11.6) {
+      const spec = { kind: 'lancha', length: 8.6, beam: 2.85, freeboard: 1.18, color: i === 1 ? '#456c80' : '#908459' };
+      const boat = vessel(spec, toXZ(pier.at(s, 0, 3.0)), pier.along);
+      if (!afloat(hullPoints(boat))) continue;
+      moorToQuay(world, boat, pier, s, 2.3);
+      if (boat.lines.some(([, [x, , z]]) => world.heightAt(x,z) <= SEA_LIMIT)) continue;
+      fishing.push(boat);
+    }
+  }
   const curra = [];
   const berth = dock(...CURRA_QUAY);
   for (const spec of CURRA_SHIPS) {
@@ -119,7 +136,7 @@ function planHarbour(world) {
     moorToQuay(world, ship, berth, spec.berth, 14, 2.2);
     curra.push(ship);
   }
-  return { pontoons, ships, curra };
+  return { pontoons, ships, curra, fishing };
 }
 
 function hull(m, ship) {
@@ -413,7 +430,7 @@ function vesselTopAt(ships, x, z) {
 }
 
 export function buildHarbour(world) {
-  const { pontoons, ships, curra } = planHarbour(world);
+  const { pontoons, ships, curra, fishing } = planHarbour(world);
   const port = new THREE.Group();
   port.name = 'puerto-deportivo-y-cruceros';
   const material = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
@@ -436,11 +453,13 @@ export function buildHarbour(world) {
   add(marina, 'Embarcaciones amarradas y pantalanes');
   const logistics = mesher();
   for (const ship of curra) cargoShip(logistics, ship);
+  for (const ship of fishing) smallBoat(logistics, ship);
   add(logistics, 'Ysabel y El Camino Español · La Curra');
   if (curra.length && typeof document !== 'undefined') port.add(shipNames(curra));
-  port.userData.plan = { pontoons, ships, curra };
+  port.userData.plan = { pontoons, ships, curra, fishing };
   world.mooredTopAt = (x, z) => {
     if (x >= -32 && x <= 682 && z >= 263 && z <= 565) return vesselTopAt(ships, x, z);
+    if (x >= 780 && x <= 1010 && z >= 104 && z <= 360) return vesselTopAt(fishing, x, z);
     if (x >= 240 && x <= 640 && z >= 1110 && z <= 1178) return vesselTopAt(curra, x, z);
     return undefined;
   };

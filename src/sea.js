@@ -45,12 +45,18 @@ void main() {
   float crest = smoothstep(0.77, 0.96, slow * 0.84 + ripple * 0.16);
   crest *= (0.27 + detail * 0.73) * smoothstep(0.05, 0.74, crossWave + 0.32);
   float beachFoam = (1.0 - smoothstep(0.08, 0.32, shore));
+  // Dentro de la dársena hay cantiles, sin una lengua de arena ni rompiente continua.
+  float harbour = smoothstep(-420.0, -320.0, p.x) * (1.0 - smoothstep(1040.0, 1200.0, p.x))
+    * smoothstep(240.0, 292.0, p.y) * (1.0 - smoothstep(1190.0, 1260.0, p.y));
+  float fishingBasin = smoothstep(700.0, 788.0, p.x) * (1.0 - smoothstep(1056.0, 1140.0, p.x))
+    * smoothstep(96.0, 119.0, p.y) * (1.0 - smoothstep(434.0, 499.0, p.y));
+  harbour = max(harbour, fishingBasin);
   float wash = sin(shore * 41.0 + elapsed * 2.1 + 1.8 * drift + slow);
-  beachFoam *= smoothstep(0.40, 0.94, wash + 0.22 * ripple) * (0.48 + 0.52 * detail);
+  beachFoam *= smoothstep(0.40, 0.94, wash + 0.22 * ripple) * (0.48 + 0.52 * detail) * (1.0 - harbour * 0.98);
 
   vec3 deep = mix(vec3(0.009, 0.027, 0.052), vec3(0.021, 0.192, 0.286), day);
   vec3 shallow = mix(vec3(0.017, 0.064, 0.083), vec3(0.051, 0.360, 0.401), day);
-  vec3 water = mix(shallow, deep, smoothstep(0.08, 0.66, shore));
+  vec3 water = mix(shallow, deep, max(harbour * 0.88, smoothstep(0.08, 0.66, shore)));
   water *= 0.88 + 0.27 * swell + 0.051 * ripple * detail;
 
   vec3 normal = normalize(vec3(0.11 * crossWave + 0.058 * ripple, 1.0, 0.12 * slow + 0.076 * ripple));
@@ -61,7 +67,7 @@ void main() {
   water += sunTint * glint * (0.26 + 0.41 * swell);
   water += vec3(0.34, 0.50, 0.84) * moonGlint * (0.18 + 0.30 * swell);
   vec3 foam = mix(vec3(0.13, 0.25, 0.37), vec3(0.65, 0.91, 0.94), day);
-  water = mix(water, foam, min(0.75, crest * 0.25 + beachFoam * 0.48));
+  water = mix(water, foam, min(0.75, crest * mix(0.25, 0.07, harbour) + beachFoam * 0.48));
 
   float air = smoothstep(330.0, 1490.0, distanceToEye);
   float grazing = pow(1.0 - clamp(abs(view.y), 0.0, 1.0), 5.0) * 0.16;

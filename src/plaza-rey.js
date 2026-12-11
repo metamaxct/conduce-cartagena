@@ -118,19 +118,22 @@ function gardenBorder(m, world, run) {
     const along = [(b[0] - a[0]) / len, (b[1] - a[1]) / len];
     const f = frame(a, along, [-along[1], along[0]]);
     const grade = (s) => world.heightAt(a[0] + along[0] * s, a[1] + along[1] * s);
-    const top = (s) => grade(s) + 1.20;
+    // El jardín queda más alto que la calle. Desde la acera se ve el zócalo de
+    // contención completo y, sobre él, la balaustrada de piedra.
+    const side = Math.abs(along[1]) > 0.6;
+    const top = (s) => grade(s) + (side ? 2.45 : 2.20);
     const parts = Math.ceil(len / 2.1);
     for (let j = 0; j < parts; j++) {
       const s = j * len / parts, end = (j + 1) * len / parts;
-      for (const t of [-0.19, 0.19]) {
+      for (const t of [-0.24, 0.24]) {
         quad(m, f.at(s, grade(s) - 0.23, t), f.at(end, grade(end) - 0.23, t),
           f.at(end, top(end), t), f.at(s, top(s), t), STONE);
-        for (const h of [0.35, 0.77]) {
+        for (const h of [0.35, 0.77, 1.18, 1.61, 2.02]) {
           quad(m, f.at(s, grade(s) + h, t * 1.02), f.at(end, grade(end) + h, t * 1.02),
             f.at(end, grade(end) + h + 0.028, t * 1.02), f.at(s, grade(s) + h + 0.028, t * 1.02), '#aaa394');
         }
       }
-      quad(m, f.at(s, top(s), -0.21), f.at(end, top(end), -0.21), f.at(end, top(end), 0.21), f.at(s, top(s), 0.21), '#e3daca');
+      quad(m, f.at(s, top(s), -0.27), f.at(end, top(end), -0.27), f.at(end, top(end), 0.27), f.at(s, top(s), 0.27), '#e3daca');
       const mid = (s + end) / 2;
       const [x, , z] = f.at(mid, 0);
       world.addObstacle(x, z, (end - s) * 0.55);
@@ -150,7 +153,7 @@ function gardenBorder(m, world, run) {
     }
     if (i !== 0 && len < 4) continue;
     const y = top(0);
-    box(m, f, -0.24, 0.24, y - 0.76, y + 0.92, -0.25, 0.25, '#d6cbb7');
+    box(m, f, -0.24, 0.24, grade(0) - 0.12, y + 0.92, -0.30, 0.30, '#d6cbb7');
     box(m, f, -0.29, 0.29, y + 0.92, y + 1.06, -0.31, 0.31, '#e3d7c4');
   }
 }
@@ -168,15 +171,24 @@ function raisedBed(m, world, ring, h, soil, skirt) {
 function capitaniaGarden(m, world) {
   // Los tramos de los jardines miran al exterior desde detrás del pretil.
   for (const run of REY_BALUSTRADE) gardenBorder(m, world, run);
-  const entrance = [[-302.9, -113.6], [-301.0, -107.6]];
+  const entrance = [[-302.9, -113.6], [-298.6, -100.4]];
   const [[ax, az], [bx, bz]] = entrance;
   const length = Math.hypot(bx - ax, bz - az);
   const along = [(bx - ax) / length, (bz - az) / length];
   const gate = frame(entrance[0], along, [-along[1], along[0]]);
   const y = world.heightAt((ax + bx) / 2, (az + bz) / 2);
-  for (const s of [0.06, length / 2, length - 0.06]) box(m, gate, s - 0.055, s + 0.055, y - 0.2, y + 2.05, -0.061, 0.061, IRON);
-  for (const h of [0.3, 0.65, 1.92]) box(m, gate, 0, length, y + h, y + h + 0.058, -0.036, 0.036, IRON);
-  for (let s = 0.24; s < length; s += 0.19) box(m, gate, s - 0.014, s + 0.014, y + 0.21, y + 2.0, -0.018, 0.018, IRON);
+  const gateWidth = 6.05, from = (length - gateWidth) / 2, to = from + gateWidth;
+  for (const [a, b] of [[0,from],[to,length]]) {
+    box(m, gate, a,b,y-0.42,y+2.42,-0.25,0.25,STONE);
+    box(m, gate, a,b,y+2.42,y+2.57,-0.31,0.31,'#dfd2bd');
+  }
+  for (const s of [from, to]) {
+    box(m, gate,s-0.34,s+0.34,y-0.30,y+3.33,-0.36,0.36,STONE);
+    box(m, gate,s-0.41,s+0.41,y+3.29,y+3.46,-0.44,0.44,'#e3d6c2');
+  }
+  for (const s of [from, length / 2, to]) box(m, gate, s - 0.055, s + 0.055, y - 0.2, y + 2.88, -0.061, 0.061, IRON);
+  for (const h of [0.3, 0.65, 2.67]) box(m, gate, from, to, y + h, y + h + 0.058, -0.036, 0.036, IRON);
+  for (let s = from + 0.19; s < to; s += 0.19) box(m, gate, s - 0.014, s + 0.014, y + 0.21, y + 2.84, -0.018, 0.018, IRON);
   for (let s = 0; s < length; s += 0.75) {
     const [x, , z] = gate.at(s, 0);
     world.addObstacle(x, z, 0.44);

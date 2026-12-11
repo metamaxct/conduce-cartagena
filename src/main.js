@@ -30,6 +30,10 @@ import { REINA_FRONTS, SALIDA_FRONTS } from './ensanche-plan.js';
 import { GATE } from './arsenal-plan.js';
 import { createModelStreaming } from './models.js';
 import { loadJson } from './resources.js';
+import { extendMap } from './map-extension.js';
+import { buildDetailedCoast, coastGround, coastTrees, prepareCoast } from './costa.js';
+import { buildDistricts, districtBuildings, SALA_PERAL } from './distritos.js';
+import { prepareRondas } from './rondas.js';
 import { buildSeamarks } from './seamarks.js';
 import { buildHarbour } from './harbour.js';
 import { buildPortPlaza, portPlazaGround, preparePortPlaza } from './port-plaza.js';
@@ -125,21 +129,24 @@ async function start() {
   const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.5, 1600);
 
   const optional = (url) => loadJson(url, { optional: true });
-  const [map, extras, measured, listed, detail, rooftops, sports, roofs, marks, manifest, edits, urbanObjects] = await Promise.all([
+  const [map, extras, measured, listed, detail, rooftops, sports, roofs, marks, manifest, edits, urbanObjects, extension, rondasPlan] = await Promise.all([
     loadJson('data/cartagena.json').catch((cause) => {
       throw new Error('No se pudo cargar el mapa de Cartagena. Recarga la página para volver a intentarlo.', { cause });
     }),
     optional('data/extras.json'), optional('data/heights.json'), optional('data/facades.json'), optional('data/detail.json'),
     optional('data/rooftops.json'), optional('data/sports.json'), optional('data/roofs.json'), optional('data/marks.json'),
     optional('assets/models/manifest.json'), optional('data/map-edits.json'), optional('data/street-objects.json'),
+    loadJson('data/avance-costa.json'), loadJson('data/alzados-rondas.json'),
   ]);
+  extendMap(map, extension);
   applyHeights(map.buildings, measured?.heights);
   prepareAlamedaMap(map);
   prepareStationMap(map);
   preparePortPlaza(map);
   prepareWaterfront(map);
+  prepareCoast(map);
   const world = createWorld({ ...map, extras }, {
-    groundOverlay: (x, z, y) => waterfrontGround(x, z, portPlazaGround(x, z, y)),
+    groundOverlay: (x, z, y) => coastGround(x, z, waterfrontGround(x, z, portPlazaGround(x, z, y))),
   });
   const sea = createSea(world, daylight.state);
   scene.add(sea.mesh);
@@ -183,11 +190,12 @@ async function start() {
   const alamedaLandmarks = alamedaBuildings(world);
   const paseoLandmarks = paseoBuildingIndices(world);
   const ensancheLandmarks = ensancheBuildings(world);
+  const districtLandmarks = districtBuildings(world);
   const customBuildings = [
     ...landmarkBuildings(world), ...placeBuildings(world), ...fortBuildings(world), ...civicBuildings(world),
     ...ancientBuildings(world), ...outerBuildings(world), ...historicBuildings(world), ...sportsBuildings(world, sports),
     ...nostromo, ...railFacilities, ...reyKiosks, ...sanFrancisco, ...alamedaLandmarks, ...paseoLandmarks,
-    ...ensancheLandmarks,
+    ...ensancheLandmarks, ...districtLandmarks,
   ];
   const sites = siteBuildings(world);
   // photoFree también descarta recortes que apuntan a otro inmueble, como la iglesia del Carmen.
@@ -206,6 +214,8 @@ async function start() {
   const reina = prepareAxisElevations(world, ownShells, { ...options, fronts: REINA_FRONTS });
   const salida = prepareAxisElevations(world, ownShells, { ...options, fronts: SALIDA_FRONTS });
   const axes = [axis, alameda, paseo, reina, salida];
+  const rondas = prepareRondas(world, rondasPlan, ownShells, axes);
+  axes.push(rondas);
   const replacedFacades = new Set(axes.flatMap(({ replaced }) => [...replaced]));
   for (const key of world.photoEdges) {
     const i = Number(key.split(':')[0]);
@@ -240,7 +250,9 @@ async function start() {
     buildElevations(world, paseo.facades, { name: 'Paseo de Alfonso XIII', tileSize: 112 }),
     buildElevations(world, reina.facades, { name: 'Avenida Reina Victoria Eugenia', tileSize: 112 }),
     buildElevations(world, salida.facades, { name: 'Alfonso XIII y subida a la A-30', tileSize: 112 }),
+    buildElevations(world, rondas.facades, { name: 'Ronda, Jorge Juan, Ramón y Cajal y Santa Lucía', tileSize: 112 }),
     buildEnsancheBuildings(world, ensancheLandmarks),
+    buildDistricts(world, districtLandmarks),
     buildAlamedaBuildings(world, alamedaLandmarks),
     buildPaseoBuildings(world, paseoLandmarks),
     buildLandmarks(world), rooftopModels, monuments, seamarks, buildTunnels(world), buildBridges(world), buildGisbert(world), buildLiftArea(world), buildSites(world), buildPlaces(world), buildForts(world), buildCivic(world), buildAncient(world), buildOuter(world), buildHistoric(world), buildDetails(world, detail), buildStatues(world, detail), buildMemorials(world, detail),
@@ -249,17 +261,31 @@ async function start() {
   const furniture = buildProps(world, {
     trees: [...portTrees.trees,
       ...streetVegetation(world, streets).filter(({ x, z }) => !portTrees.manages(x, z) && !stationIslandsManageTrees(x, z) && !reyManagesTrees(x, z)),
-      ...SAN_JOSE_TREES.map(([x, z]) => ({ x, z, kind: 'fan', palm: true, scale: 0.56 })), ...reyTrees()],
+      ...SAN_JOSE_TREES.map(([x, z]) => ({ x, z, kind: 'fan', palm: true, scale: 0.56 })), ...reyTrees(), ...coastTrees()],
     manages: (x, z) => portTrees.manages(x, z) || streets.managesTrees(x, z) || stationIslandsManageTrees(x, z) || reyManagesTrees(x, z),
     halfLane: streets.halfLane,
   });
   scene.add(furniture, buildSports(world, sports));
-  scene.add(buildMarkings(world, marks), buildHarbour(world), buildNostromo(world), buildRipoll(world, ripoll), portPlaza, waterfront);
+  scene.add(buildMarkings(world, marks), buildHarbour(world), buildNostromo(world), buildRipoll(world, ripoll), portPlaza, waterfront, buildDetailedCoast(world));
   scene.add(buildStreetPaving(world, streets), buildStreetObjects(world, streets, urbanObjects ?? []), buildRailStation(world), reyCourt);
   const modelStreaming = createModelStreaming(world, monuments, manifest, { onLoaded: creditModel });
 
   const car = createCar(world.data.start);
   resetCar(world, car);
+  const peralButton = document.getElementById('peral-visit');
+  let museumView = false;
+  const peralNearby = () => !car.air && Math.hypot(car.x - SALA_PERAL.entrance[0], car.z - SALA_PERAL.entrance[1]) < 42;
+  function visitPeral(visit) {
+    if (visit && !peralNearby()) return;
+    museumView = visit;
+    car.speed = 0;
+    if (visit) sound.update(vehicle, 0, 0, car.spec.top);
+    peralButton.textContent = visit ? 'Volver a la calle' : 'Ver el submarino Peral';
+  }
+  peralButton.addEventListener('click', () => visitPeral(!museumView));
+  addEventListener('keydown', (event) => {
+    if (museumView && event.key === 'Escape') visitPeral(false);
+  });
   const traffic = createTraffic(world);
   const people = createPedestrians(world);
   scene.add(traffic.group, people.group);
@@ -525,6 +551,15 @@ async function start() {
     daylight.update(visualDt);
     sea.update(visualDt);
     portPlaza.userData.update(visualDt);
+    peralButton.hidden = !museumView && !peralNearby();
+    if (museumView) {
+      const [x,z] = SALA_PERAL.camera;
+      const y = world.heightAt(x,z) + 2.4;
+      camera.position.set(x,y,z);
+      camera.up.set(0,1,0);
+      camera.lookAt(SALA_PERAL.look[0],y+0.18,SALA_PERAL.look[1]);
+      return;
+    }
     const drive = input();
     if (car.air) stepDrone(world, car, drive, dt);
     else stepCar(world, car, drive, dt);

@@ -2,6 +2,7 @@ import { createBasemap, fitView, toScreen, toWorld, zoomAt } from '../src/navmap
 import { createWorld } from '../src/world.js';
 import { centroid } from '../src/landmarks-kit.js';
 import { loadJson } from '../src/resources.js';
+import { extendMap } from '../src/map-extension.js';
 import { headingFromTurn } from '../src/map-edits.js';
 import { statueSites, STATUE_IDS } from '../src/statues.js';
 import { memorialSites, MEMORIAL_IDS } from '../src/memorials.js';
@@ -596,10 +597,11 @@ function setup(data, detail, edits) {
 }
 
 try {
-  const [data, detail, edits] = await Promise.all([
+  const [data, detail, edits, extension] = await Promise.all([
     loadJson('../data/cartagena.json'), loadJson('../data/detail.json', { optional: true }), loadJson('../data/map-edits.json'),
+    loadJson('../data/avance-costa.json'),
   ]);
-  setup(data, detail, edits);
+  setup(extendMap(data, extension), detail, edits);
 } catch (error) {
   status(`No se pudo abrir el editor. ${error.message}`, true);
   console.error(error);

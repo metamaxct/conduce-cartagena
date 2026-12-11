@@ -26,6 +26,7 @@
     #credits-dialog form { float: right; }
     #credits-dialog li { margin-bottom: 6px; }
     #status { top: 45%; left: 50%; transform: translate(-50%, -50%); }
+    #peral-visit { position: fixed; left: 50%; bottom: 116px; transform: translateX(-50%); z-index: 4; color: #fff; padding: 8px 14px; border: 1px solid #6b8190; border-radius: 9px; background: #172a37; cursor: pointer; }
     #vehicles { left: 50%; bottom: 34px; transform: translateX(-50%); display: flex; gap: 6px; padding: 6px; white-space: nowrap; }
     #vehicles button { border: 1px solid transparent; border-radius: 7px; padding: 6px 10px; background: none; color: #b8c7d3; font: inherit; cursor: pointer; }
     #vehicles button[aria-pressed="true"] { border-color: #ffd966; color: #ffd966; }
@@ -132,6 +133,7 @@
   <canvas id="minimap" width="200" height="200"></canvas>
   <div class="panel" id="dash"><span id="turbo-mode" role="status" hidden>Dron turbo<br></span><span id="speed">0</span> km/h<br><span id="altitude">Altitud <b id="alt">0</b> m<br></span><button type="button" id="day-clock" title="Pasar al siguiente momento del día">09:30</button> <button type="button" id="mute">🔊 Sonido</button></div>
   <div class="panel" id="status" role="status">Cargando Cartagena…</div>
+  <button type="button" id="peral-visit" hidden>Ver el submarino Peral</button>
   <div class="panel" id="vehicles" role="group" aria-label="Vehículo">
     <button type="button" data-vehicle="coche">1 Coche</button>
     <button type="button" data-vehicle="tuktuk">2 Tuk-tuk</button>
