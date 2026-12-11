@@ -44,7 +44,7 @@ export const PASEO13_APPEARANCES = {
   }],
   8043901: [10, '#c0a888', '#e5d7bd', 'qqqq/qqqq/qqqq/qqqq/qqqq/qqqq/qqqq/qqqq/wwww', 'xxdx', { base: '#6e6255' }],
   8043902: [13, '#c8a16a', '#e9d7ad', 'ggg/ggg/ggg/ggg/ggg/ggg/ggg/ggg/ggg/ggg/ggg/ww', 'xxd', { base: '#72604b' }],
-  8043902low: [1, '#d4c39f', '#ead9b5', 'v', 'p', { height: 3.7, base: '#a18a62' }],
+  '8043902low': [1, '#d4c39f', '#ead9b5', 'v', 'p', { height: 3.7, base: '#a18a62' }],
   8043903: [3, '#d5c1a8', '#eee2cf', 'bb/gg/gg', 'xxd', { base: '#807363' }],
   8043904: [3, '#c9b7a0', '#e6d9c6', 'gg/gg/gg', 'xxd', { base: '#796b5e' }],
   8043905: [3, '#d9c6aa', '#f0e4d2', 'bb/gg/gg', 'xxd', { base: '#81705d' }],
