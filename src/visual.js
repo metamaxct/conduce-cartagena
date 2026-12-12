@@ -2,10 +2,30 @@ import * as THREE from '../vendor/three.module.js';
 import { buildElevations } from './elevations.js';
 
 // Las fachadas detalladas se superponen a los volúmenes base de city.js.
-export function facadeDistricts(world, plans) {
+function collectTileResources(root, resources = new Set()) {
+  root.traverse((object) => {
+    if (object.geometry) resources.add(object.geometry);
+    const materials = Array.isArray(object.material) ? object.material : object.material ? [object.material] : [];
+    for (const material of materials) {
+      resources.add(material);
+      for (const value of Object.values(material)) if (value?.isTexture) resources.add(value);
+    }
+  });
+  return resources;
+}
+
+export function disposeTileResources(root, retained = new Set()) {
+  for (const resource of collectTileResources(root)) if (!retained.has(resource)) resource.dispose?.();
+}
+
+export function facadeDistricts(world, plans, { maxTiles, buildTile = buildElevations } = {}) {
   const tiles = new Map();
   const group = new THREE.Group();
   group.name = 'Fachadas por barrios';
+  if (!Number.isFinite(maxTiles)) {
+    maxTiles = typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches ? 32 : 72;
+  }
+  let pending = false;
   for (const plan of plans) {
     for (const entry of plan) {
       const [x,z] = entry.building.p[0];
@@ -24,13 +44,49 @@ export function facadeDistricts(world, plans) {
     }
     queue.sort((a,b) => a.distance - b.distance);
     for (const tile of queue) {
-      tile.mesh = buildElevations(world, tile.entries, { tileSize: 112 });
+      tile.mesh = buildTile(world, tile.entries, { tileSize: 112 });
       group.add(tile.mesh);
       if (!initial) break;
     }
+    pending = !initial && queue.length > 1;
+    const resident = [...tiles.values()].filter((tile) => tile.mesh);
+    if (resident.length > maxTiles) {
+      const candidates = resident.filter((tile) => tile.distance > radius + 160).sort((a, b) => b.distance - a.distance);
+      const evicted = [];
+      while (resident.length - evicted.length > maxTiles && candidates.length) evicted.push(candidates.shift());
+      if (evicted.length) {
+        const victims = new Set(evicted);
+        const retained = new Set();
+        const released = new Set();
+        for (const tile of resident) {
+          if (victims.has(tile)) collectTileResources(tile.mesh, released);
+          else collectTileResources(tile.mesh, retained);
+        }
+        for (const tile of evicted) {
+          group.remove(tile.mesh);
+          tile.mesh = undefined;
+        }
+        for (const resource of released) if (!retained.has(resource)) resource.dispose?.();
+      }
+    }
   }
   update(world.data.start, 180, true);
-  return { group, update };
+  return { group, update, get hasPending() { return pending; } };
+}
+
+// Limita las búsquedas de teselas: el mapa no necesita recalcular visibilidad
+// en cada fotograma si la cámara apenas se ha movido.
+export function createSpatialThrottle(interval = 0.22, minDistance = 36) {
+  let elapsed = interval;
+  let previous = null;
+  return (dt, position) => {
+    elapsed += Math.max(0, dt);
+    const moved = !previous || position.distanceToSquared(previous) >= minDistance * minDistance;
+    if (elapsed + 1e-6 < interval && !moved) return false;
+    elapsed = 0;
+    previous = position.clone();
+    return true;
+  };
 }
 
 function rainfall() {
@@ -78,6 +134,7 @@ export function createVisual({ renderer, scene, camera, daylight, city, furnitur
   const roads = city.userData.roads;
   const windows = city.userData.windows;
   let quality = 'auto', weather = 'clear', time = 0, count = 0, level, distance, slow = 0;
+  const districtTick = createSpatialThrottle();
   const mobile = matchMedia('(pointer:coarse)').matches;
   function apply(value) {
     level = value;
@@ -125,11 +182,13 @@ export function createVisual({ renderer, scene, camera, daylight, city, furnitur
       slow = 0.16;
       for (const mesh of vegetation) {
         const sphere = mesh.boundingSphere;
-        mesh.visible = pos.distanceTo(sphere.center) < sphere.radius + distance * 0.6;
+        const reach = sphere.radius + distance * 0.6;
+        mesh.visible = pos.distanceToSquared(sphere.center) < reach * reach;
       }
       if (level === 2) renderer.shadowMap.needsUpdate = true;
     }
-    districts.update(pos, [250, 410, 620][level]);
+    const spatialDue = districtTick(dt, pos);
+    if (spatialDue || districts.hasPending) districts.update(pos, [250, 410, 620][level]);
     if (level === 2) {
       sun.target.position.copy(pos);
       sun.position.copy(daylight.state.sunDirection).multiplyScalar(400).add(pos);

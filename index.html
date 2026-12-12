@@ -6,6 +6,7 @@
   <title>Cartagena Virtual</title>
   <link rel="preload" href="./assets/puerto-cartagena.webp" as="image">
   <link rel="stylesheet" href="./src/explore.css">
+  <link rel="stylesheet" href="./src/welcome.css">
   <link rel="manifest" href="./manifest.webmanifest">
   <meta name="theme-color" content="#102331">
   <link rel="icon" href="data:,">
@@ -150,6 +151,31 @@
 </head>
 <body>
   <button id="explore" aria-haspopup="dialog">Explorar</button>
+  <dialog id="welcome" aria-labelledby="welcome-title">
+    <form id="departure">
+      <section>
+        <h1 id="welcome-title">Cartagena <em>Virtual</em> <small>2.0</small></h1>
+        <div id="showcase">
+          <button type="button" id="previous">‹</button>
+          <img id="preview" alt="">
+          <button type="button" id="next">›</button>
+        </div>
+        <strong id="vehicle-name" aria-live="polite"></strong>
+        <div id="fleet"></div>
+      </section>
+      <div id="settings">
+        <h2 data-copy="title"></h2>
+        <label><span data-copy="language"></span><select id="start-language"></select></label>
+        <label><span data-copy="quality"></span><select id="start-quality"></select></label>
+        <label><span data-copy="weather"></span><select id="start-weather"></select></label>
+        <label><span data-copy="time"></span><input id="start-time" type="time" required></label>
+        <label id="volume"><span data-copy="sound"></span><input id="start-sound" type="checkbox"></label>
+        <button id="play" autofocus></button>
+        <button type="button" id="resume" data-copy="load" hidden></button>
+        <span id="load-error" role="alert" hidden data-copy="error"></span>
+      </div>
+    </form>
+  </dialog>
   <dialog id="options" aria-labelledby="options-title">
     <header><h2 id="options-title">Cartagena Virtual</h2><button id="return-game">Volver</button></header>
     <label for="destination">Viaje rápido</label>
@@ -157,6 +183,7 @@
     <div class="pair"><button id="walk">Bajar del vehículo</button><button id="cockpit">Cámara interior</button></div>
     <div class="pair"><button id="photo">Fotografía libre</button><button id="fullscreen">Pantalla completa</button></div>
     <div class="pair"><button id="save-game">Guardar partida</button><button id="load-game">Recuperar partida</button></div>
+    <button id="home">Menú principal</button>
     <label>Calidad gráfica<select id="quality"><option value="auto">Automática</option><option value="low">Ahorro</option><option value="medium">Media</option><option value="high">Alta con sombras</option></select></label>
     <label>Tiempo<select id="weather"><option value="clear">Despejado</option><option value="cloud">Nublado</option><option value="rain">Lluvia</option><option value="fog">Niebla</option></select></label>
     <label><input id="realism" type="checkbox"> Avisar de infracciones</label>

@@ -17,6 +17,7 @@ import { buildRooftops } from './rooftops.js';
 import { americaBuildings, buildNostromo, buildRipoll, nostromoBuildings, ripollBuildings } from './nostromo.js';
 import { planFacades } from './frontage.js';
 import { createExplorer } from './explore.js';
+import { createWelcome } from './welcome.js';
 import { createVisual, facadeDistricts } from './visual.js';
 import { applyBuildingEdits, applyRoadEdits, buildEditorObjects } from './editor-runtime.js';
 import { normalizeMapEdits } from './map-edits.js';
@@ -508,13 +509,22 @@ async function start() {
     try { localStorage.setItem('silencio', sound.muted ? 'si' : 'no'); } catch { /* sin almacenamiento */ }
   }
   showMute();
+  const welcome = createWelcome({ current: () => vehicle, choose, daylight, sound, toggleSound, explorer });
+  document.getElementById('home').onclick = () => {
+    document.getElementById('options').close();
+    keys.clear();
+    vehicleShortcuts.cancel();
+    welcome.open(true);
+  };
   muteButton.addEventListener('click', () => { toggleSound(); muteButton.blur(); });
   const ring = () => { if (vehicle === 'bici') sound.bell(); };
   // El navegador exige una pulsación antes de dejar sonar nada.
-  for (const type of ['keydown', 'pointerdown']) addEventListener(type, () => sound.unlock());
+  for (const type of ['keydown', 'pointerdown']) addEventListener(type, () => {
+    if (!welcome.visible) sound.unlock();
+  });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) sound.context?.suspend();
-    else sound.context?.resume();
+    else if (!welcome.visible) sound.context?.resume();
   });
   // Interfaz oculta: solo la calle (y los créditos, que han de verse). Se recuerda entre visitas.
   const setClean = (on) => {
@@ -794,7 +804,12 @@ async function start() {
   function frame(now) {
     const elapsed = Math.max(0, (now - last) / 1000);
     last = now;
-    guide.pause(nav.open || explorer.paused || explorer.photo || museumView || document.hidden);
+    guide.pause(welcome.visible || nav.open || explorer.paused || explorer.photo || museumView || document.hidden);
+    if (welcome.visible || document.hidden) {
+      if (!document.hidden) welcome.poll();
+      requestAnimationFrame(frame);
+      return;
+    }
     if (nav.open || explorer.paused) {
       if (nav.open) pad.read();
       sound.update(car.air ? 'dron' : vehicle, 0, 0, car.spec.top);
@@ -825,6 +840,7 @@ async function start() {
   renderer.render(scene, camera);
   await paintStage(100, 'Listo');
   status.remove();
+  welcome.open();
   last = performance.now();
   requestAnimationFrame(frame);
 

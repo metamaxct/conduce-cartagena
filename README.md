@@ -5,6 +5,15 @@ Cala Cortina, el escudo del final de la Alameda de San Antón y el Hospital de l
 
 ## Jugar
 
+En la versión 2.0 en desarrollo, el menú inicial permite elegir vehículo, idioma
+del menú y de la audioguía, hora, clima, calidad gráfica y sonido. Usa las flechas
+izquierda y derecha o la cruceta del mando para cambiar de vehículo. Pulsa Intro
+con el botón de inicio seleccionado o A en el mando para empezar.
+
+Durante el juego, abre **Explorar → Menú principal** para cambiar los ajustes.
+Si eliges **Recuperar partida**, prevalecen el vehículo, la posición, la hora y
+el clima guardados en ese navegador. La interfaz de conducción sigue en español.
+
 [Jugar a Cartagena Virtual en el navegador](https://metamaxct.github.io/cartagena-virtual/).
 
 En Windows, doble clic en `jugar.cmd`: arranca el servidor y abre el juego. A mano, desde esta carpeta:

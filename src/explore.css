@@ -16,14 +16,19 @@
 body:has(#dashboard:not([hidden])) #audioguide { bottom:max(165px,21vh); }
 body.clean #camera-buttons, body.clean #audioguide { display:none; }
 @media (max-width:950px),(pointer:coarse) {
-  #camera-buttons {left:105px;}
+  #camera-buttons {left:92px;}
   #camera-buttons button, #audioguide button { font-size:12px; padding:7px; }
-  body #ui-toggle {left:auto; right:152px; transform:none;}
-  #audioguide,body:has(#dashboard:not([hidden])) #audioguide { bottom:200px; width:min(390px,94vw); padding:8px; font-size:13px; }
+  body #ui-toggle {left:auto; right:8px; transform:none;}
+  #audioguide,body:has(#dashboard:not([hidden])) #audioguide {
+    bottom:264px; left:12px; transform:none; width:calc(100vw - 24px); max-width:440px;
+    padding:9px 11px; font-size:13px;
+  }
 }
 @media (max-width:600px) {
-  #camera-buttons {top:48px;left:8px}
-  body:has(#camera-buttons) #title {top:87px; max-height:62px; overflow:hidden}
+  #camera-buttons {top:8px;left:92px}
+  body #title {top:52px; max-width:calc(100vw - 16px);}
+  body:has(#camera-buttons) #title {max-height:76px; overflow:hidden}
+  body #title #place {max-height:2.6em; overflow:hidden}
 }
 @media (max-height:560px) {
   #audioguide, body:has(#dashboard:not([hidden])) #audioguide {bottom:58px; width:min(360px,48vw); font-size:12px; padding:7px;}
@@ -96,9 +101,46 @@ body.photograph > canvas:first-child { touch-action: none; cursor: grab; }
   body #title #place { max-height: 2.8em; overflow: hidden; }
 }
 @media (pointer: coarse) and (max-height: 530px) {
-  body #title, body #dash #speed, body #dash #day-clock { display: none; }
-  body #vehicles { top: 48px; max-width: calc(100vw - 195px); left: 10px; transform: none; }
+  body #title { display:none; }
+  body #dash #speed, body #dash #day-clock { display:none; }
+  body #vehicles { top:48px; max-width:calc(54vw - 60px); left:10px; transform:none; }
   body #dash { bottom: 44px; right: 96px; font-size: 0; }
-  body #drive-info { bottom: 108px; }
-  body #mirror { top: 105px; }
+  body #drive-info { bottom: 112px; }
+  body #mirror { top: 94px; }
+  body #camera-buttons {top:8px;left:92px}
+  body #audioguide,body:has(#dashboard:not([hidden])) #audioguide {
+    top:48px; right:8px; bottom:auto; left:auto; transform:none;
+    width:min(42vw,340px); max-width:calc(46vw - 16px); padding:7px 9px;
+  }
+  body #guide-caption {display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; margin:4px 0 7px}
+  body #audioguide div {gap:4px; flex-wrap:wrap}
+  body #audioguide button {padding:5px 7px; min-height:32px}
+  body #guide-time {margin-left:auto}
+}
+
+/* En vertical, el reproductor queda encima del tablero y entre éste y los mandos. */
+@media (pointer:coarse) and (orientation:portrait) {
+  body #minimap {top:48px; right:8px; width:min(28vw,112px); height:min(28vw,112px)}
+  body #vehicles {top:174px; left:8px; right:8px; width:auto; max-width:none; transform:none; justify-content:flex-start}
+  body #vehicles button {flex:0 0 auto; padding:6px 8px}
+  body #audioguide,body:has(#dashboard:not([hidden])) #audioguide {top:234px; bottom:auto; left:12px; right:12px; width:auto; max-width:440px; margin:auto}
+  body #audioguide div {flex-wrap:wrap}
+  body #touch button {width:min(16vw,60px); height:min(16vw,60px)}
+  body #touch button:nth-child(2) {left:min(22vw,78px)!important}
+  body #touch button:nth-child(6) {left:min(22vw,78px)!important}
+  body #map-open {left:50%; transform:translateX(-50%); bottom:44px}
+}
+
+@media (pointer:coarse) and (orientation:landscape) {
+  body #minimap {top:48px;right:8px;width: min(15vw,108px);height:min(15vw,108px)}
+  body:has(#audioguide:not([hidden])) #vehicles {max-width:calc(44vw - 42px)}
+  body #vehicles {top:48px; left:10px; right:auto; bottom:auto; width:auto; max-width:calc(54vw - 60px); transform:none; justify-content:flex-start; flex-wrap:nowrap; overflow-x:auto}
+  body #audioguide,body:has(#dashboard:not([hidden])) #audioguide {
+    top:48px; right:calc(min(15vw,108px) + 22px); bottom:auto; left:auto; transform:none; width:min(41vw,340px);
+  }
+  body #title {display:none}
+  body #touch button {width:min(12vh,56px);height:min(12vh,56px)}
+  body #touch button:nth-child(2), body #touch button:nth-child(6) {left:calc(min(12vh,56px) + 32px)!important}
+  body #dash {right:calc(min(12vh,56px) + 48px); bottom:44px}
+  body #map-open {left:50%;transform:translateX(-50%);bottom:38px;width:56px;height:56px}
 }

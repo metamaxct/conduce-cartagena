@@ -194,18 +194,22 @@ export function createExplorer({ world, scene, camera, renderer, daylight, car, 
       feedback.textContent = walking ? 'Partida guardada junto al vehículo.' : 'Partida guardada en este navegador.';
     } catch { feedback.textContent = 'El navegador ha bloqueado el guardado.'; }
   };
-  byId('load-game').onclick = () => {
+  byId('load-game').onclick = loadGame;
+  function loadGame() {
     try {
       const { position, id, hour, weather } = JSON.parse(localStorage.getItem(slot));
-      if (![position.x, position.z, position.heading, hour].every(Number.isFinite) ||
+      if (![...byId('weather').options].some(option => option.value === weather) ||
+          ![position.x, position.z, position.heading, hour].every(Number.isFinite) ||
           !(Object.hasOwn(VEHICLES, id) || id === TURBO_DRONE.id) ||
           !world.data.limits.some(([a,b,c,d]) => position.x >= a && position.x <= b && position.z >= c && position.z <= d)) throw Error();
       daylight.setHour(hour);
       byId('weather').value = weather;
       visual.setWeather(weather);
       moveTo(position, id);
-    } catch { feedback.textContent = 'No hay una partida válida guardada.'; }
-  };
+      if (id === 'tuktuk') auto.start(car);
+      return true;
+    } catch { feedback.textContent = 'No hay una partida válida guardada.'; return false; }
+  }
 
   function setPhoto(value) {
     photo = value;
@@ -318,7 +322,9 @@ export function createExplorer({ world, scene, camera, renderer, daylight, car, 
     warning = reason;
     info.textContent = [limit && limit + ' km/h', redTime ? 'Semáforo en rojo' : reason, 'Infracciones ' + violations].filter(Boolean).join(' · ');
   }
-  return { open, leaveModes, stepWalk, walkView, toggleView, capture, check, view, flyCamera, stopWalking,
+  return { open, loadGame, hasSave() {
+      try { return !!localStorage.getItem(slot); } catch { return false; }
+    }, leaveModes, stepWalk, walkView, toggleView, capture, check, view, flyCamera, stopWalking,
     get paused() { return panel.open; }, get photo() { return photo; },
     get walking() { return walking; }, get interior() { return interior; },
     exitPhoto: () => setPhoto(false) };
