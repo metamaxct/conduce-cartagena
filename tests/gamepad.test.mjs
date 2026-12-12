@@ -40,6 +40,18 @@ test('cámara y recolocar se disparan una vez por pulsación', () => {
   assert.equal(messages.at(-1), '');
 });
 
+test('Y alterna primera persona y pulsar stick derecho hace una foto, una vez por pulsación', () => {
+  let first = 0, photos = 0;
+  const pad = createPad({
+    onFirstPerson: () => first++, onPhoto: () => photos++,
+    onCamera() {}, onReset() {}, onStatus() {},
+    source: () => [fakePad({ 3: 1, 11: 1 })],
+  });
+  pad.read();
+  pad.read();
+  assert.deepEqual([first, photos], [1, 1]);
+});
+
 test('el teclado y el mando conviven', () => {
   const keyboard = { throttle: 0, steer: 1, handbrake: false };
   assert.deepEqual(mergeInput(keyboard, { throttle: 0.5, steer: -0.2, handbrake: true }), { throttle: 0.5, steer: 1, handbrake: true });

@@ -99,6 +99,16 @@ test('los destinos: monumentos, museos, iglesias, castillos, faros, estatuas, pl
   assert.ok(Math.hypot(museum.x - replica.x, museum.z - replica.z) > 500);
 });
 
+test('el modo a pie usa calles peatonales que el GPS de coche excluye', () => {
+  const destination = nav.pois.find((p) => p.name === 'Palacio Consistorial');
+  const driver = { ...world.data.start, spec: {} };
+  const carRoute = nav.preview(destination, driver);
+  const footRoute = nav.preview(destination, { ...driver, spec: { walking: true } });
+  assert.ok(carRoute && carRoute.roads.every((road) => road.k !== 'pedestrian'));
+  assert.ok(footRoute && footRoute.roads.some((road) => road.k === 'pedestrian'));
+  assert.ok(footRoute.speeds.every((speed) => speed <= 1.4));
+});
+
 test('hay ruta en coche entre los seis sitios, en los 30 sentidos, y no es más corta que la línea recta', () => {
   const ids = Object.keys(PLACES);
   for (const a of ids) {

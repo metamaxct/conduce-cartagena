@@ -59,6 +59,18 @@ export const SIGHTS = [
   { id: 'ciega', name: 'Torre Ciega', building: 'w56061935',
     fact: 'La Torre Ciega es una tumba romana del siglo I antes de Cristo.',
     source: 'https://es.wikipedia.org/wiki/Torre_Ciega' },
+  { id: 'augusteum', cat: 'museo', name: 'Augusteum', at: [162.6,-237.8],
+    fact: 'El Augusteum acogía a los sacerdotes que rendían culto al emperador Augusto.',
+    source: 'https://puertodeculturas.cartagena.es/ficha_augusteum.asp' },
+  { id: 'fortuna', cat: 'museo', name: 'Casa de la Fortuna', at: [250.9,-247.1],
+    fact: 'Una inscripción de bienvenida en el suelo dio nombre a esta vivienda romana.',
+    source: 'https://puertodeculturas.cartagena.es/ficha_casa_fortuna.asp' },
+  { id: 'refugio', cat: 'museo', name: 'Museo-Refugio de la Guerra Civil', at: [370.4,-17.4],
+    fact: 'En 1937 empezaron a excavarse los refugios de la calle Gisbert bajo el cerro de la Concepción.',
+    source: 'https://puertodeculturas.cartagena.es/ficha_refugios.asp' },
+  { id: 'molinete', cat: 'museo', name: 'Museo Foro Romano Molinete', at: [68.5,-310],
+    fact: 'El barrio del foro conserva unas termas y un santuario dedicado a la diosa Isis.',
+    source: 'https://puertodeculturas.cartagena.es/ficha_barrio_foro.asp' },
 ];
 
 // Dónde esperan los pasajeros (se ajusta a la calzada libre más cercana).
@@ -74,7 +86,9 @@ export const PICKUPS = [
 // ---------- red de calles ----------
 
 // Las mismas calles que se pueden conducir, con los túneles y sin los accesos privados (verjas).
-export const tourRoad = (road) => (isDrivable(road) || Boolean(road.y)) && road.k !== 'service';
+const privateAccess = new Set(['no', 'private', 'destination', 'delivery', 'customers', 'permit']);
+export const tourRoad = (road) => (isDrivable(road) || Boolean(road.y))
+  && !['service', 'pedestrian'].includes(road.k) && !privateAccess.has(road.access);
 
 // Para elegir camino, las peatonales y pistas «cuestan» el triple: solo se usan si no hay otra cosa.
 const weightOf = (road) => (road.k === 'pedestrian' || road.k === 'track' ? 3 : 1);

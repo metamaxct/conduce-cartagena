@@ -21,7 +21,17 @@ uniform vec3 sunDirection;
 uniform vec3 moonDirection;
 uniform float sunGlow;
 uniform float night;
+uniform float cloudCover;
+uniform float cloudTime;
 varying vec3 vRay;
+
+float cloudNoise(vec2 p) {
+  vec2 s = floor(p);
+  vec2 t = smoothstep(vec2(0.), vec2(1.), fract(p));
+  vec4 v = dot(s, vec2(41., 289.)) + vec4(0., 41., 289., 330.);
+  vec4 k = fract(sin(v) * 43758.5);
+  return mix(mix(k.x, k.y, t.x), mix(k.z, k.w, t.x), t.y);
+}
 
 float starField(vec3 ray) {
   vec2 grid = vec2(atan(ray.z, ray.x) * 55.0, ray.y * 115.0);
@@ -61,6 +71,12 @@ void main() {
       color = mix(color, disc, (1.0 - smoothstep(0.91, 1.0, length(p))) * aboveHorizon);
     }
   }
+  if (cloudCover > 0.0 && ray.y > 0.0) {
+    vec2 p = ray.xz * 3.2 / (ray.y + 0.15) + cloudTime * vec2(0.018, 0.007);
+    float noiseValue = cloudNoise(p) * 0.6 + cloudNoise(p*2.7)*0.28 + cloudNoise(p*7.1)*0.12;
+    float amount = smoothstep(0.78-cloudCover*0.68, 0.94-cloudCover*0.55, noiseValue);
+    color = mix(color, horizon * (0.65 + noiseValue * 0.55), amount * smoothstep(0.0,0.12,ray.y));
+  }
   gl_FragColor = vec4(color, 1.0);
   #include <colorspace_fragment>
 }`;
@@ -81,6 +97,7 @@ export function createDaylight(scene) {
     horizon: { value: horizon }, zenith: { value: zenith },
     sunDirection: { value: sunDirection }, moonDirection: { value: moonDirection },
     sunGlow: { value: 1 }, night: { value: 0 },
+    cloudCover: { value: 0 }, cloudTime: { value: 0 },
   };
   const sky = new THREE.Mesh(new THREE.SphereGeometry(80, 24, 14), new THREE.ShaderMaterial({
     uniforms, vertexShader: SKY_VERTEX, fragmentShader: SKY_FRAGMENT,

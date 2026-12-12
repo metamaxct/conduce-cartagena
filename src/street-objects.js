@@ -208,6 +208,11 @@ function planter(m, f, x, y, z, kind) {
   }
 }
 
+export function addEditorFurniture(mesh, frame, kind, x, y, z) {
+  if (kind === 'bench') bench(mesh, frame, y, { half: 0.92, backrest: true, concrete: false });
+  if (kind === 'planter') planter(mesh, frame, x, y, z, 'planter');
+}
+
 function inCarriageway(world, plan, x, z, margin) {
   const hit = world.nearestRoad(x, z, 0);
   return hit && isTrafficStreet(hit.road) && hit.d < plan.halfLane(hit.road) + margin;

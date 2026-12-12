@@ -56,6 +56,8 @@ function surveyedTwoWay(edge, asphalt, [forward, backward, shared]) {
     .filter((i) => i < backward || i > backward + shared).map(at);
   return {
     n, oneWay: false, edge, width, centres: [], dividers, separators,
+    forward: Array.from({ length: forward }, (_, i) => at(n - i - 0.5)),
+    backward: Array.from({ length: backward }, (_, i) => -at(i + 0.5)),
     centre: asphalt >= 5.5, double: !shared && forward > 1 && backward > 1,
     drive: at(n - 0.5),
   };
@@ -94,6 +96,14 @@ export function laneLayout(road) {
 
 // A qué distancia del eje, a la derecha, circula un coche por su carril.
 export const driveOffset = (road) => laneLayout(road).drive;
+
+// Ordenados desde el carril de la derecha hacia el interior, en el sentido de marcha.
+export function travelLanes(road, dir = 1) {
+  const layout = laneLayout(road);
+  if (layout.oneWay) return [...layout.centres].reverse();
+  if (layout.forward) return dir > 0 ? layout.forward : layout.backward;
+  return layout.n === 4 ? [layout.drive, layout.drive - layout.width] : [layout.drive];
+}
 
 // ---------- datos de OpenStreetMap (marks.json) ----------
 

@@ -22,8 +22,8 @@ function full() {
   return w;
 }
 
-test('hay ocho vehículos en este orden y la Vespa ya no está', () => {
-  assert.deepEqual(Object.keys(VEHICLES), ['coche', 'tuktuk', 'moto', 'tesla', 'bici', 'camioneta', 'dron', 'lancha']);
+test('hay siete vehículos en este orden y la Vespa y la furgoneta ya no están', () => {
+  assert.deepEqual(Object.keys(VEHICLES), ['coche', 'tuktuk', 'moto', 'tesla', 'bici', 'dron', 'lancha']);
   assert.equal(Object.hasOwn(VEHICLES, 'vespa'), false);
   for (const spec of Object.values(VEHICLES)) assert.match(spec.name, /^[^V]|^V(?!espa)/);
 });
@@ -51,9 +51,9 @@ test('dos pulsaciones de 2 activan el turbo sin seleccionar el tuk-tuk entre med
   t.mock.timers.tick(500);
   assert.equal(choices.at(-1), 'tuktuk');
   shortcuts.keydown({ code: 'Digit2' });
-  shortcuts.keydown({ code: 'Digit7' });
+  shortcuts.keydown({ code: 'Digit6' });
   t.mock.timers.tick(500);
-  shortcuts.keydown({ code: 'Digit8' });
+  shortcuts.keydown({ code: 'Digit7' });
   assert.deepEqual(choices, [TURBO_DRONE.id, 'tuktuk', 'dron', 'lancha']);
 });
 
@@ -83,26 +83,10 @@ test('cada vehículo de suelo arranca, respeta su velocidad máxima y no se mete
   }
 });
 
-test('la moto es más ágil y rápida que el coche; la camioneta, más pesada', () => {
-  const [car, moto, van] = [VEHICLES.coche, VEHICLES.moto, VEHICLES.camioneta];
+test('la moto es más ágil y rápida que el coche', () => {
+  const [car, moto] = [VEHICLES.coche, VEHICLES.moto];
   assert.ok(moto.top > car.top * 0.75 && moto.accel > car.accel && moto.turn > car.turn);
   assert.ok(moto.half[0] < car.half[0] && moto.half[1] < car.half[1]);
-  assert.ok(van.accel < car.accel * 0.6 && van.turn < car.turn && van.brake < car.brake && van.grip < car.grip);
-  assert.ok(van.half[1] > car.half[1] && van.half[0] > car.half[0]);
-  // Radio de giro a 10 m/s, como lo calcula stepCar.
-  const radius = ({ turn }) => 10 / ((6 / 6) * turn / (1 + 10 / 45));
-  assert.ok(radius(van) > radius(car) * 1.2);
-});
-
-test('la camioneta mide unos 5,2 x 2 x 2,75 m y su modelo lo cumple', () => {
-  const van = VEHICLES.camioneta;
-  assert.ok(Math.abs(van.half[1] * 2 - 5.2) < 0.05 && Math.abs(van.half[0] * 2 - 2) < 0.05);
-  const box = new THREE.Box3().setFromObject(vehicleModel('camioneta'));
-  const size = box.getSize(new THREE.Vector3());
-  assert.ok(size.z > 5.0 && size.z < 5.5, `largo ${size.z}`);
-  assert.ok(size.x > 1.9 && size.x < 2.4, `ancho ${size.x}`);
-  assert.ok(size.y > 2.6 && size.y < 2.9, `alto ${size.y}`);
-  assert.ok(size.y < TUNNEL_HEIGHT - 2, 'no cabe en los túneles');
 });
 
 const near = (x, z, a, b) => {
@@ -111,10 +95,11 @@ const near = (x, z, a, b) => {
   return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t);
 };
 
-test('la camioneta pasa por debajo de todos los puentes y del viaducto', () => {
+test('el tuk-tuk pasa por debajo de todos los puentes y del viaducto', () => {
   const ground = world.data.roads.filter((r) => !r.t && !r.span);
-  const van = VEHICLES.camioneta;
-  const need = (van.height ?? 2.75) + 0.2;
+  const tuk = VEHICLES.tuktuk;
+  const need = new THREE.Box3().setFromObject(vehicleModel('tuktuk')).getSize(new THREE.Vector3()).y + 0.2;
+  assert.ok(need < TUNNEL_HEIGHT);
   let checked = 0;
   for (const road of world.data.roads) {
     if (!road.span) continue;
@@ -144,10 +129,10 @@ test('la camioneta pasa por debajo de todos los puentes y del viaducto', () => {
   assert.ok(checked > 5, `solo se miraron ${checked} puntos`);
 });
 
-test('la camioneta cabe en las calles normales y se queda sin sitio solo en las muy estrechas', () => {
-  const van = VEHICLES.camioneta;
+test('el tuk-tuk cabe en las calles normales y se queda sin sitio solo en las muy estrechas', () => {
+  const tuk = VEHICLES.tuktuk;
   const car = VEHICLES.coche;
-  const bad = { van: 0, car: 0, n: 0 };
+  const bad = { tuk: 0, car: 0, n: 0 };
   for (const road of world.data.roads) {
     // Calles de más de 6 m de calzada, a ras de suelo.
     if (road.t || road.span || road.w < 6 || !['primary', 'secondary', 'tertiary', 'residential', 'unclassified'].includes(road.k)) continue;
@@ -160,26 +145,26 @@ test('la camioneta cabe en las calles normales y se queda sin sitio solo en las 
       const z = (a[1] + b[1]) / 2;
       bad.n++;
       if (carBlocked(world, x, z, heading, car.half)) bad.car++;
-      else if (carBlocked(world, x, z, heading, van.half)) bad.van++;
+      else if (carBlocked(world, x, z, heading, tuk.half)) bad.tuk++;
     }
   }
   assert.ok(bad.n > 300);
-  // Donde cabe el coche, la camioneta casi siempre cabe también.
-  assert.ok(bad.van / bad.n < 0.03, `no cabe en ${bad.van} de ${bad.n} tramos donde sí cabe el coche`);
+  // Donde cabe el coche, el tuk-tuk casi siempre cabe también.
+  assert.ok(bad.tuk / bad.n < 0.03, `no cabe en ${bad.tuk} de ${bad.n} tramos donde sí cabe el coche`);
 });
 
-test('la camioneta atraviesa los dos túneles y respeta sus paredes', () => {
+test('el tuk-tuk atraviesa los dos túneles y respeta sus paredes', () => {
   const w = full();
-  const van = VEHICLES.camioneta;
+  const tuk = VEHICLES.tuktuk;
   assert.ok(w.tunnels.length >= 2);
   for (const tunnel of w.tunnels) {
-    assert.ok(tunnel.half * 2 > van.half[0] * 2 + 0.8, `${tunnel.n} es muy estrecho para la camioneta`);
+    assert.ok(tunnel.half * 2 > tuk.half[0] * 2 + 0.8, `${tunnel.n} es muy estrecho para el tuk-tuk`);
     // Entra por la boca, en el sentido del túnel, con el piloto automático centrado.
     const heading = Math.atan2(tunnel.u[0], tunnel.u[1]);
     const start = [tunnel.a[0] - tunnel.u[0] * 14, tunnel.a[1] - tunnel.u[1] * 14];
-    const car = createCar({ x: start[0], z: start[1], heading }, van);
-    if (carBlocked(w, car.x, car.z, car.heading, van.half)) resetCar(w, car);
-    // Una vez dentro se mantiene centrada; fuera, con el eje del túnel.
+    const car = createCar({ x: start[0], z: start[1], heading }, tuk);
+    if (carBlocked(w, car.x, car.z, car.heading, tuk.half)) resetCar(w, car);
+    // Una vez dentro se mantiene centrado; fuera, con el eje del túnel.
     let seen = false;
     for (let i = 0; i < 60 * 40 && !(seen && !car.tunnel); i++) {
       const frame = tunnelFrame(tunnel, car.x, car.z);

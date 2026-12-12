@@ -349,8 +349,8 @@ export function createNavMap(doc, nav) {
     textEl.textContent = selected.poi?.fact ? `${kind}. ${selected.poi.fact}` : kind;
     goEl.hidden = false;
     goEl.disabled = !preview;
-    if (!preview) routeEl.textContent = nav.car?.spec?.water ? 'El mapa muestra rutas por carretera. Elige un vehículo de tierra para calcularlas.' :
-      nav.car ? 'No hay camino en coche hasta allí.' : '';
+    if (!preview) routeEl.textContent = nav.car?.spec?.water || nav.car?.spec?.fly ? 'El mapa muestra rutas por carretera. Elige un vehículo de tierra para calcularlas.' :
+      nav.car ? 'No hay itinerario hasta allí con el modo actual.' : '';
     else {
       const away = preview.goal.d > 60 ? ` La calzada acaba a ${nav.fmtDistance(preview.goal.d)}.` : '';
       routeEl.textContent = `${nav.fmtDistance(preview.distance)} · ${nav.fmtTime(preview.seconds)}.${away}`;

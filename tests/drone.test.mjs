@@ -43,7 +43,7 @@ test('el dron existe como vehículo que vuela y no usa los datos de calzada', ()
   assert.equal(VEHICLES.dron.fly, true);
   assert.equal(spec.top, 18);
   assert.ok(spec.ceiling >= 150 && spec.floor === 1.5);
-  assert.ok(!VEHICLES.coche.fly && !VEHICLES.camioneta.fly && !VEHICLES.moto.fly);
+  assert.ok(!VEHICLES.coche.fly && !VEHICLES.moto.fly);
 });
 
 test('despega a 1,5 m o más sobre el suelo y no se hunde por mucho que baje', () => {
@@ -253,7 +253,7 @@ test('al volver al suelo queda en un sitio donde cabe cada vehículo', () => {
   // Sobre el mar y sobre un edificio también.
   const roofs = world.data.buildings.filter((b) => !b.gone).slice(100, 140).map((b) => b.p[0]);
   for (const p of [...places, ...roofs]) {
-    for (const id of ['coche', 'camioneta', 'moto', 'tuktuk', 'bici', 'tesla']) {
+    for (const id of ['coche', 'moto', 'tuktuk', 'bici', 'tesla']) {
       const car = drone(p[0], p[1]);
       fly(car, { ...nothing, rise: 1 }, 1);
       car.spec = VEHICLES[id];

@@ -117,6 +117,25 @@ test('se para detrás del jugador detenido, y el que viene detrás, también', (
   assert.equal(player.x, at.x);
 });
 
+test('la IA se detiene antes del paso con el semáforo en rojo y arranca en verde', () => {
+  const marks = JSON.parse(readFileSync(new URL('../data/marks.json', import.meta.url), 'utf8'));
+  const traffic = createTraffic(world, { spawn: false, marks, random: seeded(9) });
+  const player = parked(data.start.x, data.start.z, 0, 1000);
+  traffic.update(1 / 60, player);
+  const signal = traffic.signals.find((s) => s.state === 0 && s.stopAt > 17 && traffic.usable(s.edge));
+  assert.ok(signal);
+  Object.assign(player, { x: signal.x, z: signal.z });
+  const car = traffic.place(signal.edge, signal.dir, signal.stopAt - 15);
+  for (let i = 0; i < 240; i++) traffic.update(1 / 60, player);
+  assert.equal(signal.state, 0);
+  assert.ok(car.redWait && car.v < 0.1);
+  assert.ok(Math.abs(car.s + AI_HALF[1] - signal.stopAt) < 0.3);
+  for (let i = 0; i < 1800 && signal.state !== 2; i++) traffic.update(1 / 60, player);
+  assert.equal(signal.state, 2);
+  for (let i = 0; i < 40; i++) traffic.update(1 / 60, player);
+  assert.ok(car.v > 0.5);
+});
+
 test('con el jugador aparcado en la salida, el tráfico no acaba todo atascado', () => {
   for (const seed of [99, 5]) {
     const traffic = createTraffic(world, { random: seeded(seed) });

@@ -14,6 +14,11 @@
     </div>
     <div class="top-actions">
       <span id="status" role="status">Cargando el mapa…</span>
+      <button id="undo" type="button" disabled>Deshacer</button>
+      <button id="redo" type="button" disabled>Rehacer</button>
+      <button id="import" type="button" disabled>Importar JSON</button>
+      <input id="import-file" type="file" accept=".json,application/json" hidden>
+      <button id="export" type="button" disabled>Exportar JSON</button>
       <a class="button" href="../">Jugar en 3D</a>
       <button class="primary" id="save" type="button" disabled>Guardar cambios</button>
     </div>
@@ -33,6 +38,10 @@
         <button id="pick" type="button" aria-pressed="true">Seleccionar</button>
         <button id="area" type="button" aria-pressed="false">Área</button>
         <button id="cells" type="button" aria-pressed="false">Celdas</button>
+        <button id="streets" type="button" aria-pressed="false">Calles</button>
+        <button id="objects" type="button" aria-pressed="false">Colocar</button>
+        <button id="ortho" type="button" aria-pressed="false">Ortofoto</button>
+        <button id="preview" type="button" disabled>Vista 3D</button>
         <label class="grid-setting" for="grid">Cuadrícula</label>
         <select id="grid"><option value="auto">Auto</option><option value="25">25 m</option><option value="50">50 m</option><option value="100">100 m</option><option value="250">250 m</option><option value="0">Oculta</option></select>
       </div>
@@ -44,6 +53,7 @@
       </div>
       <div class="map-footer">
         <span id="map-help">Clic para seleccionar · Mayús para añadir · Arrastra para mover</span>
+        <span id="ortho-credit" hidden></span>
         <span id="coordinates" aria-hidden="true">X 0 · Z 0</span>
       </div>
     </section>
@@ -53,6 +63,10 @@
         <label class="section-title" for="search">Buscar en el mapa</label>
         <input id="search" type="search" placeholder="Calle, lugar, edificio o monumento" autocomplete="off" disabled>
         <div id="results" class="results" hidden></div>
+        <div class="split">
+          <button id="generic-overlay" type="button" aria-pressed="false" disabled>Resaltar edificios genéricos</button>
+          <span id="reconstruction-count" class="hint" hidden></span>
+        </div>
       </section>
 
       <section class="panel selection">
@@ -60,6 +74,37 @@
         <p id="selection-empty" class="hint">Usa Celdas para marcar dónde quieres colocar algo, o Área para seleccionar varios edificios.</p>
         <p id="selection-name" class="selection-name" hidden></p>
         <p id="selection-meta" class="hint" hidden></p>
+        <form id="road-settings" hidden>
+          <label for="road-scope">Aplicar a</label>
+          <select id="road-scope"><option value="segment">Tramo seleccionado</option><option value="street">Calle completa</option></select>
+          <p id="road-help" class="hint"></p>
+          <div class="field-pair">
+            <label for="forward">En sentido de la flecha guía</label>
+            <input id="forward" type="number" min="0" max="12" step="1" required>
+            <label for="backward">En sentido contrario</label>
+            <input id="backward" type="number" min="0" max="12" step="1" required>
+          </div>
+          <p class="hint">Indica 0 para un sentido sin carriles.</p>
+          <div class="split"><button type="submit">Aplicar carriles</button><button class="quiet" id="reset-road" type="button">Restaurar carriles</button></div>
+        </form>
+        <form id="building-settings" hidden>
+          <p id="building-type" class="hint"></p>
+          <label for="reconstruction-color">Color de reconstrucción</label>
+          <div class="split"><input id="reconstruction-color" type="color" value="#e7ae68"> <button id="set-color" type="button">Aplicar color</button></div>
+          <div class="split"><button id="mark-building" type="button">Marcar para reconstruir</button><button class="quiet" id="reset-building" type="button">Quitar marcas y color</button></div>
+        </form>
+        <form id="object-settings" hidden>
+          <label for="object-kind">Elemento</label>
+          <select id="object-kind">
+            <option value="tree">Árbol</option><option value="bench">Banco</option><option value="lamp">Farola</option><option value="planter">Jardinera</option>
+          </select>
+          <label for="object-heading">Orientación (° desde el norte)</label>
+          <input id="object-heading" type="number" min="0" max="359" step="1" value="0" required>
+          <p id="object-help" class="hint">Elige un elemento y haz clic en el mapa para colocarlo.</p>
+          <div class="split" id="object-actions" hidden>
+            <button type="submit">Aplicar cambios</button><button id="move-object" type="button" aria-pressed="false">Mover</button><button class="quiet" id="remove-object" type="button">Eliminar</button>
+          </div>
+        </form>
         <div id="rotate" class="rotate" hidden>
           <label for="heading">Orientación</label>
           <div class="heading-controls">
@@ -85,6 +130,11 @@
       </section>
     </aside>
   </main>
+  <dialog id="preview-dialog" aria-labelledby="preview-title">
+    <div class="section-line"><h2 id="preview-title">Vista previa 3D</h2><button id="close-preview" type="button">Cerrar</button></div>
+    <p class="preview-message hint" role="status"></p>
+    <div class="preview-stage"></div>
+  </dialog>
   <script>
     {
       const showStartupHelp = (message) => {

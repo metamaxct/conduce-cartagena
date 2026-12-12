@@ -19,6 +19,8 @@ export const MANDARACHE_MONOLITH = [-19.75,-1764.4];
 export function preparePlazaDestinations(map) {
   for (const [n,[x,z]] of [
     ['Plaza del Risueño',[229.8,-255.6]],
+    ['Casa Moreno · Carthagineses y Romanos',[194.5,-269.8]],
+    ['Decumano · Plaza de los Tres Reyes',[-104,-188]],
     ['Rotonda del Mandarache · Plaza Severo Ochoa',MANDARACHE_MONOLITH],
   ]) if (!map.landmarks.some((p) => p.n===n)) map.landmarks.push({ n, x, z, label: false });
 }

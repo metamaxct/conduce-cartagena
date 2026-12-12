@@ -35,6 +35,30 @@ test('la descarga informa del progreso y conserva el UTF-8 dividido entre bloque
   assert.equal(updates[2], 1);
 });
 
+test('reintenta una respuesta temporal y luego devuelve el JSON', async (t) => {
+  let calls = 0;
+  t.mock.method(globalThis, 'fetch', async () => {
+    calls++;
+    return calls === 1 ? new Response(null, { status: 503 }) : Response.json({ ok: true });
+  });
+  assert.deepEqual(await loadJson('transitorio', { retryDelayMs: 0 }), { ok: true });
+  assert.equal(calls, 2);
+});
+
+test('un recurso bloqueado por la red vence el tiempo límite y admite modo opcional', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  t.mock.method(globalThis, 'fetch', (_url, { signal }) => new Promise((resolve, reject) => {
+    signal.addEventListener('abort', () => reject(new DOMException('Abortado', 'AbortError')), { once: true });
+  }));
+  await assert.rejects(loadJson('lento', { timeoutMs: 5, retries: 0 }), { name: 'TimeoutError' });
+  assert.equal(await loadJson('lento', { timeoutMs: 5, retries: 0, optional: true }), undefined);
+});
+
+test('parseJson usa el fallback local si los workers no están disponibles', async () => {
+  const { parseJson } = await import('../src/resources.js');
+  assert.deepEqual(await parseJson('{"ok":true}', { useWorker: true }), { ok: true });
+});
+
 test('si WebGL no está disponible, el arranque muestra el error en pantalla', async (t) => {
   const status = { textContent: 'Cargando Cartagena…' };
   globalThis.document = {

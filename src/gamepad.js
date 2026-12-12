@@ -32,9 +32,10 @@ export function flightInput(keyboard, pad) {
 }
 
 // Gatillos para acelerar y frenar, stick izquierdo o cruceta para girar,
-// A freno de mano, X cambia de vehículo, Y cámara, B o Start recolocar, RB timbre de la bici,
+// A freno de mano, X cambia de vehículo, Y vista interior, B o Start recolocar, RB timbre de la bici,
+// pulsar stick derecho hace una foto,
 // Select (Back) abre y cierra el mapa con destinos, LB cancela la ruta.
-export function createPad({ onCamera, onReset, onVehicle, onHorn, onMap, onRoute, onStatus, source = () => navigator.getGamepads?.() ?? [] }) {
+export function createPad({ onCamera, onFirstPerson, onPhoto, onReset, onVehicle, onHorn, onMap, onRoute, onStatus, source = () => navigator.getGamepads?.() ?? [] }) {
   let previous = [];
   let connected = false;
   return {
@@ -44,7 +45,7 @@ export function createPad({ onCamera, onReset, onVehicle, onHorn, onMap, onRoute
       if (Boolean(pad) !== connected) {
         connected = Boolean(pad);
         previous = [];
-        onStatus(connected ? 'Mando conectado · RT acelera, LT frena, A freno de mano, X vehículo, Y cámara, B recoloca, Select mapa, LB cancela la ruta · dron: stick o cruceta adelante y atrás, RT sube, LT baja' : '');
+        onStatus(connected ? 'Mando conectado · RT acelera, LT frena, A freno, X vehículo, Y primera persona, stick derecho foto, B recoloca, Select mapa, LB ruta · dron: stick o cruceta, RT sube, LT baja' : '');
       }
       if (!pad) return null;
       const down = (i) => Boolean(pad.buttons[i]?.pressed);
@@ -54,7 +55,8 @@ export function createPad({ onCamera, onReset, onVehicle, onHorn, onMap, onRoute
       if (pressed(5)) onHorn?.();
       if (pressed(8)) onMap?.();
       if (pressed(4)) onRoute?.();
-      if (pressed(3)) onCamera();
+      if (pressed(3)) (onFirstPerson ?? onCamera)?.();
+      if (pressed(11)) onPhoto?.();
       if (pressed(1) || pressed(9)) onReset();
       previous = pad.buttons.map((b) => b.pressed);
       const cross = (down(14) ? 1 : 0) - (down(15) ? 1 : 0);

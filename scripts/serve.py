@@ -39,7 +39,7 @@ def lock_map_edits():
 
 def valid_target(target):
     return (isinstance(target, dict) and target.keys() == {'type', 'id', 'name', 'at'}
-            and target['type'] in ('building', 'monument')
+            and target['type'] in ('building', 'monument', 'street')
             and isinstance(target['id'], str) and MAP_ID.fullmatch(target['id'])
             and isinstance(target['name'], str)
             and isinstance(target['at'], list) and len(target['at']) == 2
@@ -65,14 +65,43 @@ def valid_request(request):
             and bool(request['targets'] or cells))
 
 
+def valid_road_edit(edit):
+    return (isinstance(edit, dict) and edit.keys() == {'forward', 'backward'}
+            and all(type(value) is int and 0 <= value <= 12 for value in edit.values())
+            and 1 <= sum(edit.values()) <= 12)
+
+
+def valid_building_edit(edit):
+    return (isinstance(edit, dict) and edit.keys() - {'color'} == {'reconstruct'}
+            and type(edit['reconstruct']) is bool
+            and ('color' not in edit or isinstance(edit['color'], str) and re.fullmatch(r'#[A-Fa-f0-9]{6}', edit['color'])))
+
+
+def valid_object_edit(edit):
+    return (isinstance(edit, dict) and edit.keys() == {'id', 'kind', 'x', 'z', 'heading'}
+            and isinstance(edit['id'], str) and MAP_ID.fullmatch(edit['id'])
+            and edit['kind'] in ('tree', 'bench', 'lamp', 'planter')
+            and all(type(edit[axis]) in (int, float) and abs(edit[axis]) <= 1e6 for axis in ('x', 'z'))
+            and type(edit['heading']) is int and 0 <= edit['heading'] < 360)
+
+
+def valid_edit_dict(value, validate):
+    return isinstance(value, dict) and all(MAP_ID.fullmatch(key) and validate(edit) for key, edit in value.items())
+
+
+def valid_edit_list(value, validate):
+    return (isinstance(value, list) and all(validate(edit) for edit in value)
+            and len({edit['id'] for edit in value}) == len(value))
+
+
 def valid_map_edits(edits):
-    return (isinstance(edits, dict) and edits.keys() == {'revision', 'headings', 'requests'}
+    return (isinstance(edits, dict) and edits.keys() - {'roads', 'buildings', 'objects'} == {'revision', 'headings', 'requests'}
             and type(edits['revision']) is int and edits['revision'] >= 0
-            and isinstance(edits['headings'], dict)
-            and all(MAP_ID.fullmatch(key) and type(value) is int and 0 <= value < 360
-                    for key, value in edits['headings'].items())
-            and isinstance(edits['requests'], list) and all(valid_request(request) for request in edits['requests'])
-            and len({request['id'] for request in edits['requests']}) == len(edits['requests']))
+            and valid_edit_dict(edits['headings'], lambda heading: type(heading) is int and 0 <= heading < 360)
+            and valid_edit_list(edits['requests'], valid_request)
+            and valid_edit_dict(edits.get('roads', {}), valid_road_edit)
+            and valid_edit_dict(edits.get('buildings', {}), valid_building_edit)
+            and valid_edit_list(edits.get('objects', []), valid_object_edit))
 
 
 class Handler(SimpleHTTPRequestHandler):

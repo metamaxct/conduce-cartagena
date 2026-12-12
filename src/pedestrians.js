@@ -9,6 +9,8 @@ import { buildGraph, lanePoint, pickNear, mergeParts, instances, HIDDEN } from '
 const FOOT = { footway: 0.1, pedestrian: 0.14, path: 0.08 };
 const PAVEMENT = new Set(['primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'living_street']);
 const SHIRTS = ['#c8463c', '#2f6f9f', '#e0b13a', '#3d8b5f', '#eeeae0', '#7a4f9a', '#d97a2b', '#445064', '#d46a86', '#5aa6a6'];
+const SKIN = ['#f2cfac', '#d9a77c', '#b57c58', '#8e593c', '#603d2e'];
+const CLOTH = ['#364153', '#756657', '#292d34', '#6b796e', '#51586a', '#8f6e54'];
 const HIP = 0.85;
 
 // En el mapa hay sendas peatonales trazadas encima de una calle: por esas no se anda.
@@ -61,7 +63,7 @@ function markOverAsphalt(graph, roads) {
 // options: random, max, near/far (anillo donde aparecen), drop (a qué distancia se reciclan),
 // spawn: false para colocarlos a mano (pruebas).
 export function createPedestrians(world, options = {}) {
-  const { random = Math.random, max = 70, near = 45, far = 170, drop = 200, spawn = true } = options;
+  const { random = Math.random, max = 78, near = 45, far = 170, drop = 200, spawn = true } = options;
   const theatre = world.data.extras?.theatre;
   const walkable = (road) => {
     if (road.t) return false;
@@ -91,10 +93,10 @@ export function createPedestrians(world, options = {}) {
     [box(0.09, 0.56, 0.11, 0.25, 1.15, 0), '#ffffff'],
   ]), max);
   const head = instances(mergeParts([
-    [box(0.22, 0.23, 0.22, 0, 1.59, 0), '#d9a77c'],
-    [box(0.24, 0.08, 0.24, 0, 1.73, -0.01), '#3a2a1e'],
+    [box(0.22, 0.23, 0.22, 0, 1.59, 0), '#ffffff'],
+    [box(0.24, 0.08, 0.24, 0, 1.73, -0.01), '#5a4833'],
   ]), max);
-  const legs = instances(mergeParts([[box(0.13, HIP, 0.15, 0, -HIP / 2, 0), '#34405a']]), max * 2);
+  const legs = instances(mergeParts([[box(0.13, HIP, 0.15, 0, -HIP / 2, 0), '#ffffff']]), max * 2);
   group.add(torso, head, legs);
 
   const offsetOf = (w, edge) => (Object.hasOwn(FOOT, edge.road.k)
@@ -117,11 +119,16 @@ export function createPedestrians(world, options = {}) {
     if (!foot && Math.abs(level - own) > 1.2) return null;
     Object.assign(w, {
       active: true, x: target.x, z: target.z, level, y: level, lift: foot ? FOOT[edge.road.k] : 0.05,
-      speed: 1 + random() * 0.6, phase: random() * 6, swing: 0, wait: 0, flips: 0, dodging: false,
+      speed: 0.9 + random() * 0.8, phase: random() * 6, swing: 0, wait: 0, flips: 0, dodging: false,
+      heightScale: 0.8 + (w.id * 83 % 101) / 305, widthScale: 0.82 + (w.id * 61 % 101) / 255,
       heading: Math.atan2(dir * (edge.pts[1][0] - edge.pts[0][0]), dir * (edge.pts[1][1] - edge.pts[0][1])),
     });
     torso.setColorAt(w.id, new THREE.Color(SHIRTS[Math.floor(random() * SHIRTS.length)]));
-    torso.instanceColor.needsUpdate = true;
+    head.setColorAt(w.id, new THREE.Color(SKIN[w.id % SKIN.length]));
+    const trousers = new THREE.Color(CLOTH[(w.id * 11) % CLOTH.length]);
+    legs.setColorAt(w.id * 2, trousers);
+    legs.setColorAt(w.id * 2 + 1, trousers);
+    for (const mesh of [torso, head, legs]) mesh.instanceColor.needsUpdate = true;
     return w;
   }
 
@@ -328,6 +335,9 @@ export function createPedestrians(world, options = {}) {
   function trySpawn(car, w, first) {
     const from = first ? 8 : near;
     if (!pickNear(graph, random, car.x, car.z, from, far, spot)) return false;
+    // Pesa más los paseos y calles peatonales que una acera corriente.
+    const centre = Math.hypot(car.x, car.z) < 1100;
+    if (centre && !Object.hasOwn(FOOT, spot.edge.road.k) && random() < 0.48) return false;
     const dir = random() < 0.5 ? 1 : -1;
     if (!place(spot.edge, dir, dir > 0 ? spot.s : spot.edge.len - spot.s, random() < 0.5 ? 1 : -1, w)) return false;
     const dx = w.x - car.x;
@@ -336,6 +346,10 @@ export function createPedestrians(world, options = {}) {
     const ahead = !first && d < 90 && dx * Math.sin(car.heading) + dz * Math.cos(car.heading) > d * 0.55;
     // Una acera no aparece en mitad de otra calzada.
     if (d < from || d > far || ahead || (!Object.hasOwn(FOOT, w.edge.road.k) && world.onRoad(w.x, w.z))) {
+      w.active = false;
+      return false;
+    }
+    if (walkers.some((other) => other !== w && other.active && Math.abs(other.x - w.x) < 0.65 && Math.abs(other.z - w.z) < 0.65)) {
       w.active = false;
       return false;
     }
@@ -349,6 +363,7 @@ export function createPedestrians(world, options = {}) {
     const a = moving ? Math.sin(w.swing) * 0.55 : 0;
     dummy.position.set(w.x, Math.max(w.y, SEA_LIMIT) + w.lift + (moving ? Math.abs(Math.cos(w.swing)) * 0.04 : 0), w.z);
     dummy.rotation.y = w.heading;
+    dummy.scale.set(w.widthScale, w.heightScale, w.widthScale);
     dummy.updateMatrix();
     torso.setMatrixAt(w.id, dummy.matrix);
     head.setMatrixAt(w.id, dummy.matrix);
@@ -360,13 +375,15 @@ export function createPedestrians(world, options = {}) {
 
   let first = true;
   let cursor = 0;
+  let density = 1;
   // vehicles (opcional): traffic.cars, para no meterse delante de ellos.
   function update(dt, car, vehicles) {
     readPlayer(car);
     if (spawn) {
+      const target = Math.round(max * density);
       if (first) {
         let n = 0;
-        for (let i = 0; i < max * 60 && n < max; i++) {
+        for (let i = 0; i < max * 60 && n < target; i++) {
           const w = walkers.find((o) => !o.active);
           if (!w) break;
           if (trySpawn(car, w, true)) {
@@ -374,7 +391,7 @@ export function createPedestrians(world, options = {}) {
             else n++;
           }
         }
-      } else {
+      } else if (walkers.filter((walker) => walker.active).length < target) {
         for (let i = 0; i < max; i++) {
           const w = walkers[(cursor + i) % max];
           if (w.active) continue;
@@ -403,5 +420,8 @@ export function createPedestrians(world, options = {}) {
     for (const mesh of [torso, head, legs]) mesh.instanceMatrix.needsUpdate = true;
   }
 
-  return { group, update, walkers, graph, free, place, remove, ejected };
+  return {
+    group, update, walkers, graph, free, place, remove, ejected,
+    setDensity(fraction) { density = Math.max(0, Math.min(1, fraction)); },
+  };
 }

@@ -125,10 +125,11 @@ function terrainMesh(world) {
   const corner = new THREE.Vector3();
   // Con relieve lejano (data.far), la primera fila y columna las dibuja él: la zona fina empieza en la segunda.
   const first = data.far ? 1 : 0;
-  const patch = world.terrainPatch;
+  const terrainCuts = [world.terrainPatch, world.forumTerrainPatch].filter(Boolean);
   for (let iz = first; iz < nz - 1; iz++) {
+    const cuts = terrainCuts.filter(p => iz >= p.iz0 && iz < p.iz1);
     for (let ix = first; ix < nx - 1; ix++) {
-      if (patch && ix >= patch.ix0 && ix < patch.ix1 && iz >= patch.iz0 && iz < patch.iz1) continue;
+      if (cuts.length && cuts.some(p => ix >= p.ix0 && ix < p.ix1)) continue;
       const a = iz * nx + ix;
       const b = a + 1;
       const d = a + nx;
@@ -289,7 +290,7 @@ function roadMeshes(world, replacesRoad, halfLane) {
       }
     }
   }
-  const material = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  const material = new THREE.MeshPhongMaterial({ vertexColors: true, side: THREE.DoubleSide, specular: 0x000000 });
   return tiles.values().map((out) => out.mesh(material));
 }
 
@@ -428,9 +429,9 @@ function buildingMeshes(world) {
     const base = low - 0.5;
     const split = Math.min(low + GROUND_FLOOR, top);
     const shell = world.axisShells?.get(n);
-    const wall = new THREE.Color(TINTS[n] ?? WALLS[(n * 7 + building.p.length) % WALLS.length]);
+    const wall = new THREE.Color(building.editorColor ?? TINTS[n] ?? WALLS[(n * 7 + building.p.length) % WALLS.length]);
     // Un poco más claro o más oscuro de uno a otro, para que no se repitan tanto.
-    if (!TINTS[n]) wall.multiplyScalar(0.9 + (((n * 37) % 11) / 10) * 0.17);
+    if (!building.editorColor && !TINTS[n]) wall.multiplyScalar(0.9 + (((n * 37) % 11) / 10) * 0.17);
     const trim = wall.clone().lerp(new THREE.Color('#ffffff'), 0.55);
     const real = roofTable.get(n);
     const roof = real ? roofColor(real[2], n) : new THREE.Color(ROOFS[(n * 3) % ROOFS.length]);
@@ -519,6 +520,15 @@ function buildingMeshes(world) {
   const facade = (map) => new THREE.MeshLambertMaterial({ vertexColors: true, map, side: THREE.DoubleSide });
   const ground = facade(stripTexture(groundFloor));
   const upper = facade(stripTexture(upperFloor));
+  upper.emissive.set('#ffbb65');
+  upper.emissiveIntensity = 0;
+  upper.emissiveMap = stripTexture((g, bay) => {
+    rect(g, '#000', 0, 0, 128, 128);
+    if (bay === 0 || bay === 2) {
+      for (const x of [40, 66]) rect(g, '#fff', x, bay ? 61 : 55, 22, bay ? 51 : 57);
+    }
+  });
+  upper.userData.windows = true;
   const flat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   const dummy = new THREE.Object3D();
   return tiles.values().flatMap(({ shops, walls, roofs, balconies }) => {
@@ -557,7 +567,13 @@ function label(text) {
 
 export function buildCity(world, replacesRoad, halfLane = (road) => road.w / 2) {
   const group = new THREE.Group();
-  group.add(...terrainMesh(world), ...roadMeshes(world, replacesRoad, halfLane), ...buildingMeshes(world), ...chimneys(world));
+  const roads = roadMeshes(world, replacesRoad, halfLane);
+  const buildings = buildingMeshes(world);
+  group.userData.roads = roads[0].material;
+  group.userData.windows = buildings.find(mesh => mesh.material.userData.windows).material;
+  for (const mesh of buildings) mesh.castShadow = true;
+  group.add(...terrainMesh(world), ...roads, ...buildings, ...chimneys(world));
+  for (const mesh of group.children) mesh.receiveShadow = true;
   for (const mark of world.data.landmarks) {
     if (mark.label === false) continue;
     const sprite = label(mark.n);

@@ -3,9 +3,11 @@
 // (navmap.js). La red, la ruta y los puntos no necesitan navegador: el panel y el mapa solo se crean si
 // hay documento, y la geometría 3D no toca el renderizador.
 import * as THREE from '../vendor/three.module.js';
-import { SEA_LIMIT, tunnelFrame, tunnelFloor, TUNNEL_HEIGHT } from './world.js';
+import { SEA_LIMIT, tunnelFrame, tunnelFloor, TUNNEL_HEIGHT, isBikeway, isDrivable } from './world.js';
 import { tourRoad, SIGHTS } from './tours.js';
 import { createNavMap } from './navmap.js';
+import { laneLayout, travelLanes } from './markings.js';
+import { BUS_ROUTES } from './transport-data.js';
 
 // ---------- utilidades ----------
 
@@ -87,8 +89,19 @@ export function surfaceY(world, road, x, z) {
 // a la misma altura sin compartir vértice. Los túneles, los puentes y lo que pasa por encima de ellos nunca se
 // unen a lo que cruzan. Respeta los sentidos únicos (road.o === 1, en el orden de road.p) y solo deja la red
 // desde la que se puede ir a cualquier otro sitio y volver (la que contiene la salida).
-export function createNavGraph(world) {
-  const roads = world.data.roads.filter(tourRoad);
+const roadForBike = (road) => !['no', 'private'].includes(road.cycleAccess)
+  && !['motorway', 'motorway_link'].includes(road.k)
+  && (tourRoad(road) || isBikeway(road) || (!road.t && (road.k === 'cycleway' ||
+    (['pedestrian', 'path', 'footway'].includes(road.k) && ['yes', 'designated', 'permissive'].includes(road.cycleAccess)))));
+const WALK_PATHS = new Set(['footway', 'pedestrian', 'path', 'steps']);
+const roadForWalk = (road) => !road.t && !['no', 'private'].includes(road.footAccess ?? road.access)
+  && !/^(motorway|trunk)(?:_link)?$/.test(road.k)
+  && (WALK_PATHS.has(road.k) || isBikeway(road) || isDrivable(road));
+const navigationMode = (car) => car?.spec?.water || car?.spec?.fly || car?.air ? null
+  : car?.spec?.walking ? 'walk' : car?.spec?.bike ? 'bike' : 'motor';
+
+export function createNavGraph(world, { mode = 'motor' } = {}) {
+  const roads = world.data.roads.filter(mode === 'walk' ? roadForWalk : mode === 'bike' ? roadForBike : tourRoad);
   const ids = new Map();
   const X = [];
   const Z = [];
@@ -191,7 +204,11 @@ export function createNavGraph(world) {
     if (a === b) return;
     const len = Math.hypot(X[b] - X[a], Z[b] - Z[a]);
     const [weight, speed] = classOf(road);
-    edges.push({ id: edges.length, a, b, len, road, oneway: Boolean(road.o), cost: len * weight, speed, link: false });
+    const walking = mode === 'walk';
+    const footway = WALK_PATHS.has(road.k);
+    edges.push({ id: edges.length, a, b, len, road, oneway: !walking && Boolean(road.o),
+      cost: len * (walking ? (footway ? 1 : 1.65) : weight),
+      speed: walking ? 1.4 : mode === 'bike' ? Math.min(speed, 25 / 3.6) : speed, link: false });
     return edges.at(-1);
   };
   for (const s of segs) {
@@ -363,7 +380,7 @@ export function findRoute(graph, from, to, { heading } = {}) {
   let best = Infinity;
   let end = -2;
   if (se === ge) {
-    if (G.t >= S.t - 1e-9) [best, end] = [(G.t - S.t) * se.cost, -1];
+    if (G.t >= S.t - 1e-9) [best, end] = [(G.t - S.t) * se.cost + against(true), -1];
     else if (!se.oneway) [best, end] = [(S.t - G.t) * se.cost + against(false), -1];
   }
 
@@ -385,12 +402,14 @@ export function findRoute(graph, from, to, { heading } = {}) {
   for (let v = end; v >= 0; v = prev[v]) nodes.unshift(v);
   const points = [[S.x, S.z]];
   const roads = [];
+  const directions = [];
   const speeds = [];
   const push = (x, z, edge) => {
     const last = points.at(-1);
     if (Math.hypot(x - last[0], z - last[1]) < 0.05) return;
     points.push([x, z]);
     roads.push(edge.road);
+    directions.push((x - last[0]) * (X[edge.b] - X[edge.a]) + (z - last[1]) * (Z[edge.b] - Z[edge.a]) >= 0 ? 1 : -1);
     speeds.push(edge.speed);
   };
   if (end === -1) {
@@ -400,10 +419,10 @@ export function findRoute(graph, from, to, { heading } = {}) {
     for (let i = 1; i < nodes.length; i++) push(X[nodes[i]], Z[nodes[i]], all[via[nodes[i]]]);
     push(G.x, G.z, ge);
   }
-  return makeRoute(points, roads, speeds, best, G);
+  return makeRoute(points, roads, directions, speeds, best, G);
 }
 
-function makeRoute(points, roads, speeds, cost, goal) {
+function makeRoute(points, roads, directions, speeds, cost, goal) {
   const cum = new Float64Array(points.length);
   let seconds = 0;
   for (let i = 1; i < points.length; i++) {
@@ -411,7 +430,7 @@ function makeRoute(points, roads, speeds, cost, goal) {
     cum[i] = cum[i - 1] + len;
     seconds += len / speeds[i - 1];
   }
-  return { points, roads, speeds, cum, distance: cum.at(-1), seconds, cost, goal: { x: goal.x, z: goal.z, d: goal.d, road: goal.edge.road } };
+  return { points, roads, directions, speeds, cum, distance: cum.at(-1), seconds, cost, goal: { x: goal.x, z: goal.z, d: goal.d, road: goal.edge.road } };
 }
 
 // Punto de la ruta a s metros de su principio.
@@ -458,7 +477,9 @@ export function timeLeft(route, s, top = Infinity) {
 
 // ---------- puntos de interés ----------
 
+import { FORT_STOPS, EXTRA_GUIDE_STOPS, GUIDE_APPROACHES } from './guide-text.js';
 export const CATS = {
+  audio: { name: 'Audioguía', color: '#62e8c7', glyph: '♫', rank: 1 },
   museo: { name: 'Museos', color: '#b07cff', glyph: 'M', rank: 3 },
   iglesia: { name: 'Iglesias', color: '#f2c230', glyph: 'I', rank: 3 },
   castillo: { name: 'Castillos y fuertes', color: '#e8743b', glyph: 'C', rank: 3 },
@@ -470,6 +491,7 @@ export const CATS = {
   parque: { name: 'Parques y monte', color: '#4fbf6b', glyph: 'V', rank: 2 },
   plaza: { name: 'Plazas', color: '#c9cfd6', glyph: 'P', rank: 0 },
   lugar: { name: 'Otros lugares', color: '#ffffff', glyph: '·', rank: 1 },
+  bus: { name: 'Paradas de autobús', color: '#72c7f7', glyph: 'B', rank: 0 },
   calle: { name: 'Calles', color: '#c9cfd6', glyph: '·', rank: 0 },
 };
 
@@ -492,7 +514,7 @@ function catOfName(name, tags = {}) {
 
 // Los destinos que se pueden elegir. Cada uno: { id, name, cat, x, z, fact?, rank }. Las fuentes van por orden de
 // prioridad y se descarta lo que ya está (mismo nombre cerca, o mismo sitio con alguna palabra en común).
-export function buildPois(world, detail) {
+export function buildPois(world, detail, guideStops = []) {
   const pois = [];
   const add = (item) => {
     const poi = { rank: CATS[item.cat].rank, ...item };
@@ -517,11 +539,11 @@ export function buildPois(world, detail) {
       const ring = buildings.find((b) => b.id === sight.building)?.p;
       at = ring && centre(ring);
     }
-    if (at) add({ id: `sight:${sight.id}`, name: sight.name, cat: SIGHT_CATS[sight.id] ?? 'lugar', x: at[0], z: at[1], fact: sight.fact, source: sight.source });
+    if (at) add({ id: `sight:${sight.id}`, name: sight.name, cat: sight.cat ?? SIGHT_CATS[sight.id] ?? 'lugar', x: at[0], z: at[1], fact: sight.fact, source: sight.source });
   }
   for (const m of world.data.landmarks) {
     const cat = /Faro/i.test(m.n) ? 'faro' : /Estadio|Polideportivo/i.test(m.n) ? 'deporte' : /^Parque de|Roldán/i.test(m.n) ? 'parque' : /Fuerte|Castillo/i.test(m.n) ? 'castillo' : /Escudo|Héroes/i.test(m.n) ? 'estatua' : /Teatro/i.test(m.n) ? 'ruinas' : /Cala|^Acceso /i.test(m.n) ? 'lugar' : 'edificio';
-    add({ id: `mark:${m.n}`, name: m.n, cat, x: m.x, z: m.z });
+    add({ id: `mark:${m.n}`, name: m.n, cat: /^Decumano/.test(m.n) ? 'ruinas' : cat, x: m.x, z: m.z });
   }
   // El portillo de la senda de bici al Roldán: a él se llega en coche; de ahí se sube en bici (tecla 5).
   const senda = world.data.roads.find((r) => r.bike);
@@ -547,6 +569,17 @@ export function buildPois(world, detail) {
     const mean = [0, 1].map((k) => list.reduce((sum, p) => sum + p[k], 0) / list.length);
     const p = list.reduce((a, b) => (Math.hypot(b[0] - mean[0], b[1] - mean[1]) < Math.hypot(a[0] - mean[0], a[1] - mean[1]) ? b : a));
     add({ id: `plaza:${name}`, name, cat: 'plaza', x: p[0], z: p[1] });
+  }
+  const stops = new Map();
+  for (const route of BUS_ROUTES) for (const stop of route.stops) stops.set(stop.id, { ...stop, line: route.line });
+  for (const { id, name, p: [x, z], line } of stops.values()) {
+    if (!world.data.limits?.some(([west, east, north, south]) => x >= west && x <= east && z >= north && z <= south)) continue;
+    pois.push({ id: `bus:${id}`, name: `${name} (autobús ${line})`, cat: 'bus', x, z, rank: CATS.bus.rank,
+      source: `https://www.openstreetmap.org/node/${id}` });
+  }
+  for (const p of guideStops.length ? [...guideStops, ...FORT_STOPS, ...EXTRA_GUIDE_STOPS] : []) {
+    const {x,z} = GUIDE_APPROACHES[p.id] ?? p;
+    pois.push({ id:'audio:'+p.id, name:'Audioguía · '+p.name, x,z, cat:'audio',rank:CATS.audio.rank });
   }
   return pois;
 }
@@ -587,17 +620,20 @@ export function buildChevrons(world, route) {
     const norm = Math.hypot(tx, tz) || 1;
     tx /= norm;
     tz /= norm;
-    const nx = tz;
-    const nz = -tx;
-    const wide = Math.max(0.8, Math.min(RIBBON.half, road.w * 0.32));
+    const nx = -tz;
+    const nz = tx;
+    const footPath = isBikeway(road) || ['cycleway', 'path', 'footway', 'pedestrian', 'steps'].includes(road.k);
+    const walking = route.mode === 'walk';
+    const offset = footPath ? 0 : walking ? road.w / 2 + 0.65 : travelLanes(road, route.directions?.[here.seg])[0];
+    const wide = Math.max(0.25, Math.min(walking ? 0.45 : 1.05, (footPath ? road.w : laneLayout(road).width) * 0.35));
     const { length: L, thick: T } = RIBBON;
     const spots = [
       [-L / 2, wide], [L / 2, 0], [-L / 2, -wide], // exterior: izquierda, punta, derecha
       [-L / 2 - T, wide], [L / 2 - T * 1.35, 0], [-L / 2 - T, -wide], // interior
     ];
     for (const [along, side] of spots) {
-      const x = here.x + tx * along + nx * side;
-      const z = here.z + tz * along + nz * side;
+      const x = here.x + tx * along - here.tz * offset + nx * side;
+      const z = here.z + tz * along + here.tx * offset + nz * side;
       positions.push(x, surfaceY(world, road, x, z) + (PAVING[road.k] ?? 0.22) + RIBBON.lift, z);
     }
     marks.push(s);
@@ -648,9 +684,13 @@ const ARRIVED = 25; // m
 const REPLAN_EVERY = 1; // s
 
 // options: doc (null en las pruebas: sin panel, tecla ni mapa), detail (data/detail.json).
-export function createNavigation(world, { detail, doc = globalThis.document } = {}) {
+export function createNavigation(world, { detail, doc = globalThis.document, guideStops = [] } = {}) {
   const graph = createNavGraph(world);
-  const pois = buildPois(world, detail);
+  let bikeGraph;
+  let walkGraph;
+  const graphFor = (mode) => mode === 'walk' ? (walkGraph ??= createNavGraph(world, { mode }))
+    : mode === 'bike' ? (bikeGraph ??= createNavGraph(world, { mode })) : graph;
+  const pois = buildPois(world, detail, guideStops);
   const streets = buildStreets(world);
 
   const group = new THREE.Group();
@@ -680,15 +720,19 @@ export function createNavigation(world, { detail, doc = globalThis.document } = 
   let hud = null;
   let screen = null;
 
-  const snapCar = (car) => graph.nearest(car.x, car.z, { tunnel: Boolean(car.tunnel), level: car.level });
+  const snapCar = (net, car) => net.nearest(car.x, car.z, { tunnel: Boolean(car.tunnel), level: car.level });
   const heading = (car) => (Math.abs(car.speed ?? 0) > 1 ? car.heading : undefined);
 
   // Una ruta sin cambiar nada: para ver el recorrido en el mapa antes de aceptar.
   function preview(target, car = lastCar) {
-    if (!car || car.spec?.water) return null;
-    const goal = graph.nearest(target.x, target.z);
-    const start = snapCar(car);
-    return goal && start ? findRoute(graph, start, goal, { heading: heading(car) }) : null;
+    const mode = navigationMode(car);
+    if (!car || !mode) return null;
+    const net = graphFor(mode);
+    const goal = net.nearest(target.x, target.z);
+    const start = snapCar(net, car);
+    const result = goal && start ? findRoute(net, start, goal, { heading: heading(car) }) : null;
+    if (result) result.mode = mode;
+    return result;
   }
 
   function setRoute(next, car) {
@@ -706,6 +750,7 @@ export function createNavigation(world, { detail, doc = globalThis.document } = 
     if (gap > 3) {
       route.points.unshift([car.x, car.z]);
       route.roads.unshift(null);
+      route.directions.unshift(0);
       route.speeds.unshift(3);
       route.cum = Float64Array.from([0, ...route.cum.map((v) => v + gap)]);
       route.distance += gap;
@@ -742,7 +787,7 @@ export function createNavigation(world, { detail, doc = globalThis.document } = 
     if (!car) return false;
     const found = preview(target, car);
     if (!found) {
-      notice = { text: `No hay camino en coche hasta ${target.name}.`, left: 5 };
+      notice = { text: `No hay itinerario hasta ${target.name} con el modo actual.`, left: 5 };
       refresh();
       return false;
     }
@@ -766,9 +811,7 @@ export function createNavigation(world, { detail, doc = globalThis.document } = 
 
   function replan(car) {
     nextPlan = clock + REPLAN_EVERY;
-    const start = snapCar(car);
-    const goal = graph.nearest(dest.x, dest.z);
-    const found = start && goal && findRoute(graph, start, goal, { heading: heading(car) });
+    const found = preview(dest, car);
     if (!found) {
       cancel('Se ha perdido la ruta: no hay camino desde aquí.');
       return;
@@ -809,6 +852,11 @@ export function createNavigation(world, { detail, doc = globalThis.document } = 
       refresh();
     }
     if (!dest || !route) return;
+    if (route.mode !== navigationMode(car)) {
+      replan(car);
+      refresh();
+      return;
+    }
     let here = locate(route, car.x, car.z, Math.max(0, seg - 3), along - route.cum[Math.max(0, seg - 3)] + 150);
     if (!here || here.d > OFF_ROUTE) here = locate(route, car.x, car.z);
     if (!here || here.d > OFF_ROUTE) {
@@ -867,7 +915,7 @@ export function createNavigation(world, { detail, doc = globalThis.document } = 
     group, graph, pois, streets, cats: CATS, update, drawMinimap, preview, go, cancel, fmtDistance, fmtTime,
     // Punto de la red para un clic cualquiera sobre el mapa, con el nombre de su calle.
     snap(x, z, within = Infinity) {
-      const hit = graph.nearest(x, z, { within });
+      const hit = graphFor(navigationMode(lastCar)).nearest(x, z, { within });
       return hit && { x: hit.x, z: hit.z, d: hit.d, name: hit.edge.road.n ?? null, road: hit.edge.road };
     },
     toggleMap() { return screen ? screen.toggle() : false; },

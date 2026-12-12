@@ -15,19 +15,48 @@ python scripts/serve.py 8794
 
 y abrir http://127.0.0.1:8794. No funciona abriendo `index.html` con doble clic.
 
-WASD o flechas para conducir, Espacio freno de mano, C cambia la cámara, R recoloca el coche.
-Con 1–8 (o los botones de abajo) se elige vehículo: coche, tuk-tuk (45 km/h), moto de reparto (97 km/h),
-Tesla (180 km/h), bici eléctrica (25 km/h), camioneta de reparto (108 km/h), dron y lancha (65 km/h).
-Con mando, X pasa al siguiente. Son formas propias y sin logotipos.
+WASD o flechas para conducir, Espacio freno de mano, C cambia la cámara externa, V alterna
+primera y tercera persona, R recoloca el vehículo. En primera persona, F captura una foto.
+
+### Explorar la ciudad
+
+Pulsa **P** o toca **Explorar**. Desde un vehículo terrestre puedes bajar a pie, volver al
+vehículo aparcado o activar la vista interior con retrovisor. También puedes viajar a un
+monumento y guardar la partida en este navegador. Si guardas a pie, volverás al vehículo.
+
+- En **Fotografía libre**, arrastra para orientar la cámara, usa WASD para desplazarte y
+  Q/E para bajar y subir. Ajusta el zoom y pulsa **Guardar foto** para descargar un PNG.
+- Elige el tiempo atmosférico y la calidad gráfica. **Automática** adapta la resolución,
+  la distancia visible y la densidad de tráfico y peatones. **Alta** añade sombras solares.
+- Los avisos de conducción cuentan excesos de velocidad, sentidos contrarios y semáforos en rojo.
+  Los límites sin datos se estiman por tipo de calle. Las fases de los semáforos son simuladas.
+  Los autobuses usan trazados disponibles de las líneas 1 y 12, sin horarios en directo.
+- Activa las balizas y el sonido para escuchar la guía. Cada audio se descarga cuando
+  se necesita. Los mandos de pantalla completa dependen del dispositivo.
+
+En HTTPS puedes instalar el juego desde el menú de un navegador compatible. Deja terminar
+la carga con conexión antes de jugar sin red. Los recursos opcionales que todavía no se hayan
+descargado pueden faltar. El navegador puede liberar la caché si se queda sin espacio.
+
+### Vehículos
+Con 1–7 (o los botones de abajo) se elige vehículo: coche, tuk-tuk turístico, moto de reparto
+(97 km/h), Tesla (180 km/h), bici eléctrica (25 km/h), dron y lancha (65 km/h). La furgoneta
+de reparto se ha retirado. El tuk-tuk empieza un circuito turístico automático al seleccionarlo.
+Puedes mirar en tercera persona o cambiar a primera persona con V, Y en el mando o el botón de vista.
+Durante las paradas se ofrece una locución de unos 20–30 segundos. Elige español, inglés o francés
+antes de iniciar la ruta. Los puntos de escucha aparecen señalados en el mapa e incluyen castillos
+y fortalezas. Al viajar en coche, moto o dron, acércate a una baliza y detente para oír su historia.
+Si te alejas, la narración se interrumpe. Pulsa F o el stick derecho del mando para guardar una foto.
+Con mando, X pasa al siguiente vehículo. Son formas propias y sin logotipos.
 «Tesla» es una marca registrada de su propietario; este proyecto no tiene relación con ella.
 
-Dron (tecla 7): W/S avanzar y retroceder, A/D girar, Espacio o E subir, Shift o Q bajar, C cámara lejana,
+Dron (tecla 6): W/S avanzar y retroceder, A/D girar, Espacio o E subir, Shift o Q bajar, C cámara lejana,
 R recoloca. Con mando: stick izquierdo o cruceta, RT sube y LT baja. En pantallas táctiles aparecen los
 botones ⇧ y ⇩. Vuela entre 1,5 m sobre el suelo, el mar o la azotea y 150 m, a 18 m/s como máximo; no
 atraviesa edificios ni calzadas en alto, y sobrevuela el mar. La altitud se ve junto al velocímetro.
 Al volver a otro vehículo, este se posa donde cabe.
 
-Lancha (tecla 8). Sale junto al Puerto Deportivo. W o ↑ acelera, S o ↓ frena y da marcha atrás,
+Lancha (tecla 7). Sale junto al Puerto Deportivo. W o ↑ acelera, S o ↓ frena y da marcha atrás,
 A/D o ←/→ giran, y R o «Volver al puerto» recolocan la lancha. Con mando se usan los mismos
 controles de conducción. Al cambiar de vehículo vuelves al punto de tierra donde estabas.
 
@@ -127,9 +156,17 @@ o un monumento, y la rueda o los botones para acercarte.
 - Para girar un monumento compatible, selecciónalo y ajusta el rumbo, o pulsa **Apuntar en el mapa**
   y haz clic en la dirección deseada. Guarda y recarga el juego para ver el giro. Para piezas fijas
   como la rotonda del Peral o los santos en hornacinas, puedes dejar un encargo.
-- **Guardar cambios** escribe `data/map-edits.json`. Ahí quedan los giros y los encargos agrupados
+- Selecciona un tramo para editar carriles y sentido. Revisa las flechas antes de aplicar
+  un cambio a toda la calle, especialmente si tiene calzadas separadas.
+- Puedes resaltar edificios genéricos, cambiar colores y colocar bancos, jardineras, farolas
+  y árboles. Comprueba el entorno en la vista 3D simplificada o con la ortofoto PNOA.
+  Usa **Deshacer** y **Rehacer** para revisar los cambios.
+- Con el servidor local, **Guardar cambios** escribe `data/map-edits.json`. Ahí quedan los giros y los encargos agrupados
   con sus identificadores y coordenadas. En Codex, pide que procese los encargos del editor.
   **Copiar para Codex** también permite pegarlos directamente en el chat.
+- En GitHub Pages el guardado queda en el navegador. Recarga el juego en ese mismo sitio
+  para ver los cambios. Para llevarlos al proyecto, exporta el JSON, impórtalo en el editor
+  local y guarda. La publicación en GitHub es un paso separado.
 
 ## Modelos 3D de terceros
 
@@ -254,8 +291,19 @@ semáforos ni adelantamientos; un coche atascado mucho rato desaparece. A los pe
 
 ## Recorridos en tuk-tuk y sonido ambiente
 
-En el tuk-tuk, T (o el botón del panel) empieza los recorridos: recoge a los pasajeros y llévalos al
-monumento antes de que acabe el tiempo (`src/tours.js`). `src/ambient.js` añade rumor de calle y, cerca
+Selecciona el tuk-tuk con 2 o pulsa T. La ruta automática hace seis paradas panorámicas
+en unos cinco minutos. Pulsa T para pasar a conducción manual o retomar el circuito.
+Puedes cambiar de idioma en Explorar o con el selector de la baliza. La guía incluye
+31 lugares. Para San Julián se usa un mirador de la carretera de acceso.
+
+Las voces se generaron localmente con Piper a partir de [SHARVARD](https://datashare.ed.ac.uk/handle/10283/574)
+(español, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)),
+[LJ Speech](https://keithito.com/LJ-Speech-Dataset/) (inglés) y
+[SIWIS](https://datashare.ed.ac.uk/handle/10283/2353) (francés,
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). El audio sintetizado
+se ha normalizado y ajustado a la duración de las paradas.
+
+`src/ambient.js` añade rumor de calle y, cerca
 del puerto, agua y gaviotas, generados por el navegador. Hay dos paradas del Peral: el Museo Naval (el
 original está dentro, en la Sala Isaac Peral) y el monumento de la rotonda de Capitanes Ripoll, donde está
 la réplica dibujada en 3D (`src/peral.js`): unos 10 m, gris claro, sobre cuatro pilares en un estanque
@@ -319,7 +367,7 @@ parque Rafael de la Cerda, en Tentegorra.
 - Monumentos y Teatro Romano modelados de forma aproximada.
 - En la zona añadida predominan las fachadas genéricas. Los balcones y cornisas genéricos solo están en el centro
   (probados fuera del centro, subían un 40-57 % los triángulos).
-- El tráfico no tiene semáforos ni adelanta. Los sonidos de moto, camioneta y dron no se han oído.
+- El tráfico y los semáforos están simulados. Las voces y los sonidos se sintetizan en el navegador.
 - Los faros, el escudo, el estadio y el fuerte son aproximados.
 - En la bajada a Cala Cortina el cruce bajo la carretera está hecho a nivel.
 - La carretera del Espalmador puede estar cerrada al tráfico en la realidad.

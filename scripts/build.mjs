@@ -348,7 +348,22 @@ for (const el of osm.elements) {
     const shared = laneCount(tags['lanes:both_ways']);
     for (const piece of clipLines(reversed ? [...pts].reverse() : pts)) {
       if (!keepRoad(highway, piece, tags)) continue;
-      const road = { p: piece, w: r1(surveyed?.w ?? number(tags.width) ?? WIDTHS[highway] ?? 4), k: highway };
+      const nominal = WIDTHS[highway] ?? 4;
+      const count = lanes ?? ((forward ?? 0) + (backward ?? 0) + (shared ?? 0));
+      const width = surveyed?.w ?? number(tags.width) ?? Math.max(nominal, count >= 3 ? count * 2.85 + 0.4 : 0);
+      const road = { p: piece, w: r1(width), k: highway };
+      const access = tags.motor_vehicle ?? tags.vehicle ?? tags.access;
+      if (['no', 'private', 'destination', 'delivery', 'customers', 'permit'].includes(access)) road.access = access;
+      if (['yes', 'designated', 'permissive', 'no', 'private'].includes(tags.bicycle)) road.cycleAccess = tags.bicycle;
+      const foot = tags.foot ?? tags.access;
+      if (['yes', 'designated', 'permissive', 'no', 'private'].includes(foot)) road.footAccess = foot;
+      for (const side of ['left', 'right']) {
+        const parking = tags[`parking:${side}`] ?? tags['parking:both'];
+        if (parking !== 'street_side') continue;
+        const orientation = tags[`parking:${side}:orientation`] ?? tags['parking:both:orientation'];
+        const field = (side === 'left') !== reversed ? 'parkingLeft' : 'parkingRight';
+        road[field] = orientation === 'diagonal' ? 'd' : orientation === 'perpendicular' ? 'p' : 'l';
+      }
       if (tags.name) road.n = tags.name;
       if (oneway) road.o = 1;
       if (ring) road.r = 1;

@@ -4,7 +4,7 @@
 // de la Muralla Púnica no hay ninguna: es una suposición). Ninguna imagen va en el juego.
 // La Muralla del Deán y la de Carlos III ya las levanta details.js.
 import * as THREE from '../vendor/three.module.js';
-import { mesher, quad, edgesOf, inset, centroid, wall, box, slab, opening, cap, lathe, noise, textures } from './landmarks-kit.js';
+import { mesher, quad, edgesOf, inset, centroid, wall, box, slab, opening, cap, lathe, noise, textures, beam, arch } from './landmarks-kit.js';
 import { pointInRing, isDrivable } from './world.js';
 
 export const ANCIENT_IDS = {
@@ -12,13 +12,14 @@ export const ANCIENT_IDS = {
   macho: 'w1120838280', // torre del homenaje, «El Macho»
   attic: 'w1457537914', // el cuerpo de acero corten de encima
   canopy: 'w1456103878', // cubierta del Barrio del Foro Romano (building=roof)
+  forumMuseum: 'w222997534', // museo en los bajos del Centro de Salud Casco Antiguo
   punic: 'w303811415', // Centro de Interpretación de la Muralla Púnica
   mill: 'w226133428', // molino de San José
   hermitage: 'w226133438', // el otro molino del cerro (se supone el de San Cristóbal)
 };
 
 // El centro de la Muralla Púnica no se marca sólido: una calle muerde su esquina suroeste.
-const SOLID = ['castle', 'macho', 'attic', 'canopy', 'mill', 'hermitage'];
+const SOLID = ['castle', 'macho', 'attic', 'canopy', 'mill', 'hermitage', 'forumMuseum'];
 
 // Lienzos de data/detail.json (barrier=retaining_wall, wall y fence) que no dibuja nadie más.
 const CASTLE_WALLS = [
@@ -66,7 +67,9 @@ const FENCES = [
 ];
 const COLUMNS = [[-21.4, -256.7], [-24, -255.6], [-29, -256.7], [-22.5, -259.7]]; // historic=monument
 const MOSAIC = [[38.9, -277], [29.9, -272.1], [31.2, -269.8], [40.8, -274.4]];
-const DECUMANO = [[-105.4, -196.5], [-96.2, -196.6], [-96.4, -181.7], [-105.5, -181.7]];
+// Recinto OSM w48774712. La calzada peatonal moderna ocupa el borde occidental.
+const DECUMANO_GLASS = [[-102.3, -196.25], [-96.65, -196.3], [-96.8, -182.1], [-102.4, -182.1]];
+export const FORUM_ACCESS = { museo: [68.5, -310], tresReyes: [-104, -188] };
 const PARK = [
   [[-46.2, -359], [-108.4, -362.5], [-115.1, -358.7], [-125.7, -359], [-129.6, -350.9], [-131.8, -319.1], [-138, -302.8], [-133.4, -290.6], [-130.1, -283.9], [-116.2, -293.9], [-101.9, -281.2], [-99.2, -285.1], [-93.8, -298.7], [-86.1, -305.9], [-75.2, -311.8], [-59.5, -313.3], [-54.3, -313.9], [-28.2, -316.8]],
   [[-28.2, -316.8], [-19.2, -319.6], [-11.2, -318.2], [13.9, -332.8], [16.9, -336.4], [19.4, -342.6], [20.5, -347.6], [20.7, -352.6], [19.8, -357.7], [-15.4, -358.5], [-33.9, -358.9]],
@@ -199,6 +202,25 @@ export function solidAncient(world) {
   for (const { kind, a, b } of linePieces(world)) for (const p of along(a, b, 0.8)) add(p, Math.max(0.5, KINDS[kind].half + 0.25));
   for (const { p } of columns(world)) add(p, 0.55);
   for (const { p } of cypresses(world)) add(p, 0.8);
+  const { x0, z0, step } = world.data.terrain;
+  const column = (x) => (x - x0) / step;
+  const row = (z) => (z - z0) / step;
+  world.forumTerrainPatch = {
+    ix0: Math.floor(column(-103)), ix1: Math.ceil(column(-96)),
+    iz0: Math.floor(row(-197)), iz1: Math.ceil(row(-181.7)),
+  };
+  for (const { a, b } of edgesOf(DECUMANO_GLASS)) {
+    for (const p of along(a, b, 0.56)) add(p, 0.30);
+  }
+  for (let x = -102; x < -96.6; x += 0.8) {
+    for (let z = -195.9; z < -182; z += 0.8) add([x,z], 0.59);
+  }
+  const museum = buildingOf(world, 'forumMuseum');
+  if (museum) {
+    const gate = edgesOf(museum.p)[1];
+    const [x,,z] = gate.f.at(gate.len * 0.81 - 6.3, 0, 0.48);
+    add([x,z], 0.15);
+  }
 }
 
 // Prisma de un lienzo, con la coronación inclinada de y0 a y1.
@@ -241,6 +263,95 @@ function lines(world, meshes) {
 
 const RUBBLE = ['#a98d6c', '#997e62', '#b69b78', '#8d745c'];
 const STEEL = '#5b5650';
+const FORUM_SIGN = {
+  A: '010101111101101', C: '111100100100111', D: '110101101101110',
+  E: '111100110100111', F: '111100110100100', I: '111010010010111',
+  L: '100100100100111', M: '101111111101101', N: '101111111111101', O: '111101101101111',
+  R: '110101110101101', S: '111100111001111', T: '111010010010010', U: '101101101101111',
+};
+
+function forumSign(m, f, text, s, y, size, t) {
+  Array.from(text).forEach((letter, i) => {
+    const glyph = FORUM_SIGN[letter];
+    if (!glyph) return;
+    for (let row = 0; row < 5; row++) for (let col = 0; col < 3; col++) {
+      if (glyph[row * 3 + col] !== '1') continue;
+      const left = s + size * (col + 4 * i);
+      const base = y + size * (4 - row);
+      wall(m, f, left, left + size, base, base + size, '#fff3e7', t);
+    }
+  });
+}
+
+// El acceso del nº 6 se abre en el frente del centro de salud que mira al yacimiento.
+// Acero pintado, vidrio y rótulo granate, según la fotografía de la entrada y la ficha de obra.
+function forumMuseum(world, { plain, glass }, ring) {
+  const edges = edgesOf(ring);
+  const gate = edges[1];
+  const entrance = gate.len * 0.81;
+  const top = highest(world, ring) + 8.7;
+  const base = lowest(world, ring) - 0.6;
+  const [x, , z] = gate.f.at(entrance, 0, 0.7);
+  const level = world.heightAt(x, z) + 0.16;
+  const upperBase = level + 3.12;
+  const zinc = ['#b2b0a7', '#bdbab1', '#a8a69e', '#aba9a4'];
+  const dark = '#3a4242';
+  const red = '#a53639';
+  const jamb = entrance - 1.65;
+  const end = entrance + 1.65;
+  for (const { i, f, len } of edges) {
+    const panels = Math.max(1, Math.round(len / 1.65));
+    for (let row = 0; row < 5; row++) {
+      const step = (top - upperBase) / 5;
+      const low = top - step * (row + 1);
+      const high = low + step;
+      for (let n = 0; n < panels; n++) {
+        const a = len * n / panels;
+        const b = len * (n + 1) / panels;
+        const tone = pick(zinc, i + row * 17, n);
+        const window = row > 0 && row < 4 && n % 5 !== 0 && (i > 3 || a > 1);
+        if (window) {
+          wall(plain, f, a, b, low, high, tone);
+          box(plain, f, a + 0.09, b - 0.07, low + 0.41, high - 0.24, 0.01, 0.032, dark);
+          wall(plain, f, a + 0.13, b - 0.12, low + 0.48, high - 0.31, n % 3 ? '#536666' : '#697c7e', 0.037);
+          box(plain, f, a + (b - a) * 0.52, a + (b - a) * 0.52 + 0.035, low + 0.42, high - 0.27, 0.034, 0.056, '#a3a6a2');
+        } else {
+          wall(plain, f, a, b, low, high, tone);
+        }
+        wall(plain, f, a, a + 0.017, low, high, '#777d79', 0.014);
+      }
+      wall(plain, f, 0, len, low, low + 0.025, '#797c74', 0.02);
+    }
+    if (i !== gate.i) wall(plain, f, 0, len, base, upperBase, '#b4ada1');
+  }
+  cap(plain, ring, top - 0.21, '#9d9a8f');
+  for (const { f, len } of edges) box(plain, f, 0, len, top - 0.26, top + 0.06, -0.19, 0.03, '#a7a49a');
+  const { f, len } = gate;
+  // El vestíbulo se lee en profundidad desde la calle, detrás de la doble puerta.
+  wall(plain, f, 0, jamb, base, upperBase, '#a5a39a');
+  wall(plain, f, end, len, base, upperBase, '#a5a39a');
+  wall(plain, f, jamb, end, base, level, '#77776d');
+  const lintel = level + 2.85;
+  wall(plain, f, jamb, end, lintel, upperBase, '#777873');
+  box(plain, f, jamb, end, level - 0.15, level, -1.6, 0.38, '#b8ada0');
+  wall(plain, f, jamb, end, level, lintel, '#5d5750', -1.62);
+  for (const s of [jamb, entrance, end]) box(plain, f, s - 0.044, s + 0.044, level, lintel, -0.25, 0.045, dark);
+  box(plain, f, jamb, end, lintel - 0.11, lintel + 0.06, -0.3, 0.05, dark);
+  wall(glass, f, jamb + 0.05, end - 0.05, level + 0.07, lintel - 0.12, '#7baca7', -0.05);
+  for (const s of [entrance - 0.19, entrance + 0.18]) box(plain, f, s, s + 0.03, level + 0.88, level + 1.28, 0.013, 0.08, '#d4d7ce');
+  const sign = jamb - 3.9;
+  box(plain, f, sign, jamb - 0.22, level + 0.82, level + 2.85, 0.035, 0.12, red);
+  forumSign(plain, f, 'MUSEO FORO', sign + 0.27, level + 2.12, 0.078, 0.127);
+  forumSign(plain, f, 'ROMANO', sign + 0.27, level + 1.58, 0.092, 0.127);
+  forumSign(plain, f, 'MOLINETE', sign + 0.27, level + 1.1, 0.061, 0.127);
+  const flag = jamb - 4.65;
+  const [fx, , fz] = f.at(flag, 0, 0.48);
+  const flagBase = world.heightAt(fx, fz);
+  if (!world.onRoad(fx, fz)) {
+    box(plain, f, flag - 0.035, flag + 0.035, flagBase - 0.27, flagBase + 5.2, 0.445, 0.515, '#7e817d');
+    wall(plain, f, flag + 0.02, flag + 0.86, flagBase + 2.15, flagBase + 5.15, red, 0.48);
+  }
+}
 
 // Losa que sigue el terreno, subdividida para que no asome.
 function drape(m, world, f, s0, s1, t0, t1, lift, col) {
@@ -382,17 +493,116 @@ function forum(world, { rubble, plain, ashlar }, ring) {
   }
 }
 
+// El tramo de Tres Reyes se ve bajo la cúpula acristalada junto al Palacio Molina.
+function tresReyes(world, { plain, ashlar, rubble, glass }) {
+  const patch = world.forumTerrainPatch;
+  if (!patch) return;
+  const { x0, z0, step } = world.data.terrain;
+  const left = x0 + patch.ix0 * step;
+  const right = x0 + patch.ix1 * step;
+  const north = z0 + patch.iz0 * step;
+  const south = z0 + patch.iz1 * step;
+  const terrain = (p) => at(p, world.heightAt(...p) - 0.015);
+  const walls = edgesOf(DECUMANO_GLASS);
+  // Recorta cada triángulo de la rejilla original. Se mantiene la misma altura en
+  // toda la banda que conserva su pavimento y en las juntas con el terreno de la ciudad.
+  const clip = (polygon, { a, out }, facing) => {
+    const side = (p) => ((p[0] - a[0]) * out[0] + (p[1] - a[1]) * out[1]) * facing;
+    return polygon.flatMap((p, i) => {
+      const q = polygon[(i + 1) % polygon.length];
+      const s = side(p);
+      const t = side(q);
+      const crossing = (s < 0) !== (t < 0);
+      return [...(s >= 0 ? [p] : []), ...(crossing ? [mix(p, q, s / (s - t))] : [])];
+    });
+  };
+  for (let x = left; x < right - 0.001; x += step) for (let z = north; z < south - 0.001; z += step) {
+    const a = [x, z], b = [x + step, z], c = [x, z + step], d = [x + step, z + step];
+    for (let triangle of [[a, c, b], [b, c, d]]) {
+      for (const edge of walls) {
+        const outer = clip(triangle, edge, 1).map(terrain);
+        for (let i = 1; i < outer.length - 1; i++) plain.tri(outer[0], outer[i], outer[i + 1], '#beae93');
+        triangle = clip(triangle, edge, -1);
+        if (triangle.length < 3) break;
+      }
+    }
+  }
+  const ground = lowest(world, samples(DECUMANO_GLASS));
+  const floor = ground - 1.66;
+  cap(plain, DECUMANO_GLASS, floor, '#a3886a');
+  for (const e of walls) {
+    const [a, b] = [e.a, e.b];
+    const levels = [a, b].map((p) => world.heightAt(...p) + 0.1);
+    course(rubble, e.f, e.len, floor - 0.09, levels, 0.18, '#b2a08c', '#d2c3ad');
+  }
+
+  // Calzada E–O, grandes lajas no alineadas, rodadas y bordillo de piedra.
+  const f = frameOf([-102.15, -190.72], [-96.87, -190.65]);
+  const stone = ['#9a8f81', '#b0a290', '#8e8174', '#ada390', '#bcb09d', '#a69b90'];
+  for (let row = 0; row < 5; row++) for (let col = 0; col < 6; col++) {
+    const s = 0.1 + col * 0.84 + (row % 2) * 0.12;
+    const t = -1.68 + row * 0.67;
+    const y = floor + 0.06 + noise(col, row) * 0.04;
+    const verts = [[0.03, 0.1], [0.33, 0.025], [0.78, 0.09], [0.78, 0.56], [0.42, 0.65], [0.03, 0.59]];
+    const slab = verts.map(([x, z], i) => f.at(s + x + (noise(i, col) - 0.5) * 0.07, y, t + z + (noise(i, row) - 0.5) * 0.06));
+    const c = pick(stone, row, col);
+    for (let i = 1; i < slab.length - 1; i++) plain.tri(slab[0], slab[i], slab[i + 1], c);
+  }
+  for (const t of [-0.71, 0.68]) {
+    quad(plain, f.at(0.1, floor + 0.108, t), f.at(5.15, floor + 0.106, t + 0.12),
+      f.at(5.15, floor + 0.107, t + 0.145), f.at(0.1, floor + 0.109, t + 0.055), '#796d62');
+  }
+  for (const t of [-1.84, 1.84]) for (let s = 0.2; s < 4.9; s += 0.85) {
+    box(ashlar, f, s, s + 0.81, floor, floor + 0.21, t - 0.14, t + 0.14, '#b8a892');
+  }
+
+  // Arranques del pórtico, divisiones de tabernas y la pequeña estancia termal.
+  for (const x of [-101.5, -99.6, -97.65]) {
+    const p = [x, -193.25];
+    column(ashlar, p, floor, floor + 0.54 + noise(x, 6) * 0.65, 0.16, '#cab49b');
+    const q = [x + 0.14, -195.9];
+    course(rubble, frameOf(p, q), dist(p, q), floor, [floor + 0.61, floor + 0.46], 0.18, '#a8937a', '#bba58c');
+  }
+  const bath = frameOf([-100.2, -184.65], [-97.45, -184.65]);
+  arch(rubble, bath, 1.34, floor + 0.14, 0.36, 0.68, -0.46, 0.46, '#ad8d72', 9);
+  box(plain, bath, 0, 2.7, floor, floor + 0.13, -1.44, -0.52, '#b99486');
+  for (let s = 0.14; s < 2.68; s += 0.41) box(ashlar, bath, s, s + 0.17, floor, floor + 0.34, 0.58, 0.8, '#b08b73');
+
+  // La cubierta baja de vidrio protege el corte y permite mirar desde la plaza.
+  const roof = frameOf([-102.32, -196.1], [-102.4, -182.27]);
+  const length = 13.83;
+  const width = 5.44;
+  const profile = (s, i) => {
+    const angle = Math.PI * i / 8;
+    const t = -width * (1 - Math.cos(angle)) / 2;
+    const [x, , z] = roof.at(s, 0, t);
+    return [x, world.heightAt(x, z) + 0.4 + 0.88 * Math.sin(angle), z];
+  };
+  const metal = '#626b63';
+  for (let bay = 0; bay < 7; bay++) {
+    const a = length * bay / 7;
+    const b = length * (bay + 1) / 7;
+    for (let i = 0; i < 8; i++) {
+      const p = profile(a, i);
+      const q = profile(a, i + 1);
+      quad(glass, p, profile(b, i), profile(b, i + 1), q, '#93bec0');
+      beam(plain, p, q, 0.028, metal);
+      if (bay === 6) beam(plain, profile(b, i), profile(b, i + 1), 0.028, metal);
+      if (i % 2 === 0) beam(plain, p, profile(b, i), 0.019, metal);
+    }
+    beam(plain, profile(a, 8), profile(b, 8), 0.023, metal);
+    for (const i of [0, 8]) {
+      const p = profile(a, i);
+      const q = profile(b, i);
+      quad(glass, terrain([p[0], p[2]]), terrain([q[0], q[2]]), q, p, '#93bec0');
+    }
+  }
+}
+
 function openAir(world, { plain, ashlar }) {
   for (const { p, high } of columns(world)) {
     const y = world.heightAt(...p);
     column(ashlar, p, y - 0.8, y + high, 0.3, '#d3c3a2');
-  }
-  // El decumano: grandes losas irregulares.
-  for (let x = -105.2; x < -96.4; x += 1.15) {
-    for (let z = -196.3; z < -182; z += 1.05) {
-      if (!pointInRing(x + 0.55, z + 0.5, DECUMANO) || roadNear(world, [x + 0.55, z + 0.5], 1) || world.buildingAt(x + 0.55, z + 0.5)) continue;
-      drape(plain, world, { at: (s, y, t = 0) => [s, y, t] }, x, x + 1.05, z, z + 0.95, 0.12 + noise(x, z) * 0.05, pick(['#8f8b82', '#a29c90', '#7f7c75', '#aaa293'], x, z));
-    }
   }
   // Mosaico: teselas claras con una orla.
   const f = frameOf(MOSAIC[1], MOSAIC[0]);
@@ -661,11 +871,13 @@ function castle(world, { ashlar, plain, rubble }, outer, keep, attic) {
 
 export function buildAncient(world) {
   const maps = textures();
-  const m = { plain: mesher(1), ashlar: mesher(1.8), rubble: mesher(3) };
+  const m = { plain: mesher(1), ashlar: mesher(1.8), rubble: mesher(3), glass: mesher(1) };
   const group = new THREE.Group();
   group.name = 'ancient';
   const ring = (key) => buildingOf(world, key)?.p;
   if (ring('canopy')) forum(world, m, ring('canopy'));
+  if (ring('forumMuseum')) forumMuseum(world, m, ring('forumMuseum'));
+  tresReyes(world, m);
   openAir(world, m);
   lines(world, m);
   park(world, m);
@@ -675,7 +887,10 @@ export function buildAncient(world) {
   if (ring('castle') && ring('macho') && ring('attic')) castle(world, m, ring('castle'), ring('macho'), ring('attic'));
   for (const [key, out] of Object.entries(m)) {
     if (!out.triangles()) continue;
-    const material = new THREE.MeshLambertMaterial({ vertexColors: true, map: maps[key] ?? null, side: THREE.DoubleSide });
+    const material = new THREE.MeshLambertMaterial({
+      vertexColors: true, map: maps[key] ?? null, side: THREE.DoubleSide,
+      transparent: key === 'glass', opacity: key === 'glass' ? 0.23 : 1, depthWrite: key !== 'glass',
+    });
     group.add(Object.assign(new THREE.Mesh(out.geometry(), material), { name: key }));
   }
   return group;

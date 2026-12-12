@@ -22,6 +22,7 @@ const ringOf = (key) => world.data.buildings.find((b) => b.id === ANCIENT_IDS[ke
 // Dónde está cada sitio y hasta qué distancia puede llegar su geometría.
 const SITES = {
   molinete: [-45, -290, 130],
+  museoForo: [80, -319, 34],
   punica: [559, -453, 35],
   castillo: [256, -13, 120],
 };
@@ -68,7 +69,10 @@ test('con world.industrial no quedan remates de los edificios sustituidos', () =
 
 test('cada sitio tiene geometría en su lugar y dentro del presupuesto', () => {
   assert.equal(group.name, 'ancient');
-  assert.ok(group.children.length <= 3, `mallas: ${group.children.length}`);
+  assert.ok(group.children.filter(mesh => !mesh.material.transparent).length <= 3);
+  const glass = group.children.filter(mesh => mesh.material.transparent);
+  assert.equal(glass.length, 1);
+  assert.equal(glass[0].name, 'glass');
   assert.ok(vertices.every((v) => v.every(Number.isFinite)));
   const triangles = vertices.length / 3;
   assert.ok(triangles > 5000 && triangles < 60000, `triángulos: ${triangles}`);

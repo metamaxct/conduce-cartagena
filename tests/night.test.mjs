@@ -37,8 +37,10 @@ test('los vehículos de tierra encienden sus faros, la lancha sus luces de posic
     assert.equal(beam.intensity, 0);
   }
   const traffic = createTraffic(createWorld(data), { max: 1 });
-  const mesh = traffic.group.children[0];
-  assert.equal(traffic.group.children.length, 1);
+  // Semáforos, autobuses e intermitentes se dibujan aparte de las carrocerías.
+  const bodies = traffic.group.children.filter(child => child.isInstancedMesh && child.geometry.attributes.lampEmission);
+  assert.equal(bodies.length, 1);
+  const [mesh] = bodies;
   assert.equal(mesh.geometry.attributes.lampEmission.count, mesh.geometry.attributes.position.count);
   const shader = { uniforms: {}, vertexShader: '#include <color_vertex>', fragmentShader: '#include <emissivemap_fragment>' };
   mesh.material.onBeforeCompile(shader);

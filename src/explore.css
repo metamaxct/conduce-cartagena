@@ -1,0 +1,104 @@
+#explore, #options, #photo-tools, #drive-info {
+  color: #f1fbff;
+  background: #102331f5;
+  border: 1px solid #496273;
+  border-radius: 12px;
+  font: 14px system-ui, sans-serif;
+}
+#explore { position: fixed; top: 8px; left: calc(50% + 24px); padding: 8px 14px; cursor: pointer; z-index: 6; }
+#camera-buttons { position:fixed; top:8px; left:calc(50% + 123px); z-index:6; }
+#camera-buttons button, #audioguide button { border:1px solid #547783; color:white; background:#123141f5; font:600 13px system-ui; padding:8px 10px; border-radius:10px; cursor:pointer; }
+#audioguide { position:fixed; bottom:106px; left:50%; transform:translateX(-50%); width:min(440px,90vw); padding:12px 16px; box-sizing:border-box; z-index:5; border:1px solid #6baca8; border-radius:14px; color:white; background:#092431ed; }
+#audioguide div { display:flex; align-items:center; gap:7px; }
+#guide-time { margin-left:auto; color:#7deada; white-space:nowrap; }
+#guide-caption { margin:6px 0 10px; line-height:1.38; }
+#audioguide #guide-lang, #camera-buttons #snap { color:#82f4dc; }
+body:has(#dashboard:not([hidden])) #audioguide { bottom:max(165px,21vh); }
+body.clean #camera-buttons, body.clean #audioguide { display:none; }
+@media (max-width:950px),(pointer:coarse) {
+  #camera-buttons {left:105px;}
+  #camera-buttons button, #audioguide button { font-size:12px; padding:7px; }
+  body #ui-toggle {left:auto; right:152px; transform:none;}
+  #audioguide,body:has(#dashboard:not([hidden])) #audioguide { bottom:200px; width:min(390px,94vw); padding:8px; font-size:13px; }
+}
+@media (max-width:600px) {
+  #camera-buttons {top:48px;left:8px}
+  body:has(#camera-buttons) #title {top:87px; max-height:62px; overflow:hidden}
+}
+@media (max-height:560px) {
+  #audioguide, body:has(#dashboard:not([hidden])) #audioguide {bottom:58px; width:min(360px,48vw); font-size:12px; padding:7px;}
+  #audioguide div {gap:3px}
+}
+#options { width: min(390px, 86vw); padding: 18px; max-height: 84dvh; }
+#options::backdrop { background: #03141f80; }
+#options header, #options .pair, #options label { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+#options header { justify-content: space-between; }
+#options h2 { font-size: 19px; margin: 0; }
+#options button, #options select, #photo-tools button {
+  min-height: 42px; min-width: 0; padding: 7px 10px; border: 1px solid #446477;
+  border-radius: 8px; color: inherit; background: #193747; font: inherit; cursor: pointer;
+}
+#options button:hover, #photo-tools button:hover { background: #28536a; }
+#options button:disabled { opacity: .45; cursor: default; }
+#options .pair > * { flex: 1; }
+#options #destination { flex: 3; }
+#options #travel, #photo-tools #capture { background: #85e2d5; color: #062632; font-weight: bold; }
+#options label select { margin-left: auto; }
+#options input { width: 18px; height: 18px; accent-color: #85e2d5; }
+#feedback { color: #9ce6db; }
+#photo-tools, #drive-info { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); padding: 9px 14px; z-index: 7; }
+#photo-tools:not([hidden]) { display: flex; align-items: center; justify-content: center; gap: 8px; width: min(880px, 90vw); flex-wrap: wrap; }
+#photo-tools [data-key] { touch-action: none; }
+@media (pointer: fine) { #photo-tools [data-key] { display: none; } }
+#drive-info { bottom: 100px; color: #ffe192; text-align: center; pointer-events: none; }
+#dashboard { pointer-events: none; }
+#instruments::before {
+  content: ''; position: absolute; width: clamp(165px,21vw,310px); aspect-ratio: 1;
+  left: 25%; top: -34%; transform: translateX(-50%) rotate(var(--steering, 0rad)); border-radius: 50%;
+  border: 16px solid #182128; box-shadow: inset 0 2px 4px #060e15, 0 -2px 1px #52616a;
+  background: radial-gradient(circle,#22313b 0 23%,transparent 24%),
+    linear-gradient(transparent 44%, #182128 45% 54%, transparent 55%);
+}
+body:is([data-mode="moto"],[data-mode="bici"]) #instruments::before { display:none; }
+#mirror { position: fixed; left: 50%; top: 52px; transform: translateX(-50%); width: min(34vw,360px); border: 5px solid #13232b; border-radius: 14px; }
+#instruments { position: fixed; bottom: 0; left: 0; right: 0; height: max(130px,17vh); background: linear-gradient(#29333c,#080e14); border-radius: 50% 50% 0 0; text-align: center; padding-top: 12px; color: #99eee1; font: bold 22px system-ui; }
+body:has(#dashboard:not([hidden])) #drive-info { bottom: max(176px,23vh); }
+body:has(#dashboard:not([hidden])) #speed { display: none; }
+body:has(#dashboard:not([hidden])) #dash { font-size: 0; }
+body:has(#dashboard:not([hidden])) #title { max-width: 26vw; }
+body:has(#dashboard:not([hidden])) #title p, body.clean #dashboard, body.clean #drive-info,
+body.clean #explore, body.photograph #ui-toggle, body.photograph #credits, body.photograph #touch,
+body.photograph #peral-visit { display: none !important; }
+body.photograph > canvas:first-child { touch-action: none; cursor: grab; }
+@media (pointer: coarse), (max-width: 850px) {
+  #explore { top: 8px; left: 8px; }
+  body #title { top: 52px; }
+  body #title p:first-of-type { display: none; }
+  #photo-tools span { display: none; }
+  #photo-tools input { width: 100px; }
+  #drive-info { bottom: 185px; }
+  #instruments { height: 12vh; }
+}
+@media (pointer: coarse) {
+  #instruments::before { left: 18%; width: 130px; border-width: 10px; }
+  body #vehicles { top: 174px; flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; max-width: 94vw; }
+  body #vehicles button { min-height: 40px; }
+  body #touch button:active { background: #146a78; }
+  body #map-open { left: 50%; transform: translateX(-50%); bottom: 48px; }
+  body:has(#dashboard:not([hidden])) #map-open { bottom: 108px; }
+  body:has(#dashboard:not([hidden])) #instruments { height: 82px; padding-top: 16px; }
+  body:has(#dashboard:not([hidden])) #drive-info { bottom: 265px; }
+  body #touch button { width: min(15vw,64px); height: min(15vw,64px); }
+  body #touch button:nth-child(2), body #touch button:nth-child(6) { left: min(21vw,96px) !important; }
+  body #drive-info { bottom: 266px; }
+  body #credits { font-size: 9px; }
+  body #title { max-width: calc(100vw - 202px); }
+  body #title #place { max-height: 2.8em; overflow: hidden; }
+}
+@media (pointer: coarse) and (max-height: 530px) {
+  body #title, body #dash #speed, body #dash #day-clock { display: none; }
+  body #vehicles { top: 48px; max-width: calc(100vw - 195px); left: 10px; transform: none; }
+  body #dash { bottom: 44px; right: 96px; font-size: 0; }
+  body #drive-info { bottom: 108px; }
+  body #mirror { top: 105px; }
+}

@@ -75,8 +75,18 @@ test('la mezcla depende de la distancia al mar y a las calles', () => {
   assert.ok(ambientMix({ seaDistance: 5, speed: 20 }).water < quay.water);
 });
 
+test('las plazas y calles comerciales tienen ambientes propios y discretos', () => {
+  const square = ambientMix({ plazaDistance: 2 });
+  const shops = ambientMix({ commerceDistance: 2 });
+  const far = ambientMix({ plazaDistance: 300, commerceDistance: 300 });
+  assert.ok(square.plaza > 0 && square.commerce === 0);
+  assert.ok(shops.commerce > 0 && shops.plaza === 0);
+  assert.equal(far.plaza + far.commerce, 0);
+  assert.deepEqual(ambientMix({ plazaDistance: 0, commerceDistance: 0, inTunnel: true }).plaza, 0);
+});
+
 test('el ambiente queda muy por debajo de los motores', () => {
-  const idle = Math.min(...['coche', 'tuktuk', 'moto', 'camioneta'].map((id) => engineSound(id, 0, 0, VEHICLES[id].top).level));
+  const idle = Math.min(...['coche', 'tuktuk', 'moto'].map((id) => engineSound(id, 0, 0, VEHICLES[id].top).level));
   for (const seaDistance of [0, 20, 100, 500, Infinity]) {
     for (const roadDistance of [0, 30, 500]) {
       for (const speed of [0, -4, 50]) {

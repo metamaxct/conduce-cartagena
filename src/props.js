@@ -152,6 +152,38 @@ function lampHalos(lamps, ground) {
   return mesh;
 }
 
+function broadTreeLayers(trees, ground) {
+  return [
+    ...instances(new THREE.CylinderGeometry(0.16, 0.26, 2.6, 6), lambert('#6b4a2f'), trees, ground, 1.3),
+    ...instances(new THREE.IcosahedronGeometry(1.9, 1), lambert('#4f7a36', { flatShading: true }), trees, ground, 3.7),
+  ];
+}
+
+function addLamps(group, world, lamps, ground) {
+  const lampGlass = lambert('#d8caa2', { emissive: '#ffcb72', emissiveIntensity: 0 });
+  const poles = instances(merge([
+    new THREE.CylinderGeometry(0.06, 0.11, 4.2, 6).translate(0, 2.1, 0),
+    new THREE.BoxGeometry(0.08, 0.08, 0.7).translate(0, 4.15, 0.3),
+  ]), lambert('#20272b'), lamps, ground);
+  const bulbs = instances(new THREE.BoxGeometry(0.28, 0.34, 0.28).translate(0, 3.98, 0.62), lampGlass, lamps, ground);
+  const illumination = [lampPools(world, lamps), lampHalos(lamps, ground)];
+  group.add(...poles, ...bulbs, ...illumination);
+  group.userData.setNight = (level) => {
+    lampGlass.emissiveIntensity = level * 1.65;
+    for (const mesh of illumination) {
+      mesh.visible = level > 0;
+      mesh.material.uniforms.night.value = level;
+    }
+  };
+  group.userData.setNight(0);
+}
+
+export function addEditedTreesAndLamps(group, world, trees, lamps) {
+  const ground = (x, z) => world.groundAt(x, z) + 0.18;
+  if (trees.length) group.add(...broadTreeLayers(trees, ground));
+  if (lamps.length) addLamps(group, world, lamps, ground);
+}
+
 export function buildProps(world, vegetation) {
   const { trees, lamps } = placeFurniture(world, vegetation);
   const ground = (x, z) => world.heightAt(x, z);
@@ -161,10 +193,7 @@ export function buildProps(world, vegetation) {
   const date = trees.filter((t) => t.kind === 'date');
   const fan = trees.filter((t) => t.kind === 'fan');
   const group = new THREE.Group();
-  const lampGlass = lambert('#d8caa2', { emissive: '#ffcb72', emissiveIntensity: 0 });
   const layers = [
-    instances(new THREE.CylinderGeometry(0.16, 0.26, 2.6, 6), lambert('#6b4a2f'), broad, ground, 1.3),
-    instances(new THREE.IcosahedronGeometry(1.9, 1), lambert('#4f7a36', { flatShading: true }), broad, ground, 3.7),
     instances(new THREE.CylinderGeometry(0.38, 0.56, 4.65, 8), lambert('#74644c'), laurels, ground, 2.325),
     instances(laurelCrown(), lambert('#455b3b', { flatShading: true }), laurels, ground, 4.6),
     instances(new THREE.CylinderGeometry(0.17, 0.27, 6.4, 7), lambert('#8a6b4a'), palms, ground, 3.2),
@@ -173,22 +202,8 @@ export function buildProps(world, vegetation) {
     instances(palmCrown('date'), lambert('#547841', { side: THREE.DoubleSide }), date, ground, 6.35),
     instances(new THREE.CylinderGeometry(0.15, 0.29, 7.6, 8), lambert('#86745d'), fan, ground, 3.8),
     instances(palmCrown('fan'), lambert('#657e47', { side: THREE.DoubleSide }), fan, ground, 7.54),
-    instances(merge([
-      new THREE.CylinderGeometry(0.06, 0.11, 4.2, 6).translate(0, 2.1, 0),
-      new THREE.BoxGeometry(0.08, 0.08, 0.7).translate(0, 4.15, 0.3),
-    ]), lambert('#20272b'), lamps, ground),
-    instances(new THREE.BoxGeometry(0.28, 0.34, 0.28).translate(0, 3.98, 0.62), lampGlass, lamps, ground),
   ];
-  for (const mesh of layers.flat()) group.add(mesh);
-  const illumination = [lampPools(world, lamps), lampHalos(lamps, ground)];
-  group.add(...illumination);
-  group.userData.setNight = (level) => {
-    lampGlass.emissiveIntensity = level * 1.65;
-    for (const mesh of illumination) {
-      mesh.visible = level > 0;
-      mesh.material.uniforms.night.value = level;
-    }
-  };
-  group.userData.setNight(0);
+  group.add(...broadTreeLayers(broad, ground), ...layers.flat());
+  addLamps(group, world, lamps, ground);
   return group;
 }

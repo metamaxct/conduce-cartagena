@@ -12,8 +12,6 @@ export const VEHICLES = {
   tesla: { name: 'Tesla', top: 50, reverse: 9, accel: 17, back: 7, brake: 28, turn: 1.9, grip: 11, half: [1, 2.35], camera: [9.5, 4], lean: 0 },
   // Bicicleta eléctrica: la asistencia corta a 25 km/h, como manda la norma europea.
   bici: { name: 'Bici eléctrica', bike: true, top: 25 / 3.6, reverse: 1.2, accel: 2.8, back: 1.2, brake: 9, turn: 2.6, grip: 12, half: [0.32, 0.9], camera: [4.8, 2.6], lean: 0.07 },
-  // Furgoneta de reparto urbano: 5,2 x 2 m y 2,75 m de alto; pesada, de arranque lento y giro amplio.
-  camioneta: { name: 'Camioneta de reparto', top: 30, reverse: 6, accel: 5.5, back: 5, brake: 15, turn: 1.4, grip: 7, half: [1, 2.6], height: 2.75, camera: [12, 5.6], lean: 0 },
   // Dron: no usa la calzada. Velocidad horizontal máxima 18 m/s, sube a 6 m/s y baja a 5 m/s, entre
   // 1,5 m sobre lo que tenga debajo y 150 m. Lo mueve stepDrone (drone.js).
   dron: { name: 'Dron', fly: true, top: 18, reverse: 9, accel: 9, back: 9, brake: 9, turn: 2, grip: 3, half: [0.65, 0.65], climb: 6, sink: 5, ceiling: 150, floor: 1.5, camera: [10, 3.8], lean: 0 },
@@ -191,48 +189,6 @@ function moto() {
   return group;
 }
 
-// Camioneta de reparto urbano: cabina baja con parabrisas inclinado y caja cerrada blanca con
-// puertas traseras, franja azul y un paquete genérico en el lateral. Sin marcas.
-function camioneta() {
-  const { group, box, ball, wheel, side } = kit();
-  const white = '#f2f3f1';
-  const dark = '#2a2e33';
-  const glass = '#26323c';
-  const blue = '#2f6fb0';
-  // Caja y cabina (perfil [z, y] extruido a lo ancho).
-  side([[-2.58, 0.6], [0.55, 0.6], [0.55, 2.72], [-2.5, 2.74], [-2.6, 2.62]], 1.94, white, 0.08);
-  side([[0.45, 0.6], [2.52, 0.6], [2.6, 0.95], [2.46, 1.25], [1.95, 1.4], [1.25, 2.2], [0.45, 2.34]], 1.92, white, 0.1);
-  box(1.86, 0.22, 5.1, dark, 0, 0.5, 0);
-  // Cristales: parabrisas inclinado y ventanillas.
-  box(1.64, 1.04, 0.04, glass, 0, 1.82, 1.62).rotation.x = -0.72;
-  for (const s of [-1, 1]) box(0.03, 0.6, 0.78, glass, s * 0.965, 1.85, 0.93);
-  // Conductor, a la izquierda según el sentido de la marcha.
-  box(0.4, 0.55, 0.24, '#3b6ea5', 0.42, 1.55, 0.7);
-  ball(0.15, '#d9a77c', 0.42, 1.98, 0.7);
-  box(0.4, 0.06, 0.36, '#2c3033', 0.42, 1.3, 1.05).rotation.x = -0.4;
-  // Morro: paragolpes, calandra y faros.
-  box(1.94, 0.26, 0.2, dark, 0, 0.62, 2.52);
-  box(0.9, 0.22, 0.04, dark, 0, 0.98, 2.6);
-  for (const s of [-1, 1]) lens(box(0.3, 0.14, 0.05, '#fff4c2', s * 0.7, 1.08, 2.57), true);
-  for (const s of [-1, 1]) box(0.1, 0.3, 0.06, dark, s * 1.06, 1.7, 1.55);
-  // Lateral de la caja: franja azul y paquete.
-  for (const s of [-1, 1]) {
-    box(0.02, 0.32, 3.0, blue, s * 0.975, 1.2, -1.05);
-    box(0.02, 0.62, 0.62, '#c9a066', s * 0.975, 2.1, -1.3);
-    box(0.022, 0.62, 0.07, '#8d6b3c', s * 0.975, 2.1, -1.3);
-    box(0.022, 0.07, 0.62, '#8d6b3c', s * 0.975, 2.1, -1.3);
-  }
-  // Puertas traseras, manillas, luces y paragolpes.
-  box(0.03, 1.9, 0.03, '#b8bcc0', 0, 1.65, -2.6);
-  for (const s of [-1, 1]) {
-    box(0.05, 0.22, 0.04, dark, s * 0.1, 1.5, -2.62);
-    lens(box(0.12, 0.42, 0.05, '#d02a2a', s * 0.86, 0.98, -2.62), false);
-  }
-  box(1.94, 0.24, 0.2, dark, 0, 0.6, -2.62);
-  box(0.5, 0.12, 0.02, '#f4f4f0', 0, 0.86, -2.65);
-  for (const z of [-1.45, 1.65]) for (const s of [-1, 1]) wheel(0.4, 0.26, s * 0.86, z);
-  return group;
-}
 
 // Dron cuadricóptero: cuerpo blanco con cúpula oscura, cuatro brazos con hélices que giran
 // (model.userData.rotors), cámara bajo el morro y patines. Mira hacia +z.
@@ -396,7 +352,7 @@ function lancha() {
   return group;
 }
 
-const MODELS = { coche, tuktuk, moto, tesla, bici, camioneta, dron, lancha };
+const MODELS = { coche, tuktuk, moto, tesla, bici, dron, lancha };
 
 export function vehicleModel(id) {
   const model = MODELS[id]();

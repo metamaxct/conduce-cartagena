@@ -1,6 +1,5 @@
 import * as THREE from '../vendor/three.module.js';
 import { drawSign } from './elevations.js';
-import { windowFrame } from './facade-kit.js';
 import { beam, box, cap, edgesOf, frame, lathe, mesher, noise, quad, ringDistance, shade, wall } from './landmarks-kit.js';
 import { INMACULADA_MONUMENT, MANDARACHE, MANDARACHE_MONOLITH, MANDARACHE_POOL, RISUENO } from './plazas-plan.js';
 import { monumentTurn } from './map-edits.js';
@@ -16,6 +15,89 @@ const PALM_GROUPS=[[-44.2,-1773.5],[-41.5,-1783.5],[-37.0,-1791.3],[-32,-1794],[
   [-23,-1786.2],[-14,-1774.0],[-10.5,-1768.7],[-23.5,-1755.8],[-35.9,-1759.4],[-4.7,-1781.2],
   [11,-1824.8],[17.7,-1827.5],[24.6,-1825.5],[31.2,-1823.8],[37.6,-1819.4],[41.4,-1813.4],
   [42.4,-1800.9],[38.1,-1795.3],[29,-1787.7],[23.6,-1781.2],[11.3,-1776.4],[-9,-1803.6]];
+const FORTUNA_DOOR = 6.85;
+const FORTUNA_THRESHOLD = 0.23;
+const MUSEUM_BLUE = '#253447';
+const plazaMaterial = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+
+function fortunaFront(world) {
+  const building = world.data.buildings.find(({ id }) => id === 'w224102554');
+  return building && edgesOf(building.p)[4]?.f;
+}
+
+export function fortunaEntrance(world) {
+  const f = fortunaFront(world);
+  if (!f) return;
+  const point = (t) => {
+    const [x, , z] = f.at(FORTUNA_DOOR, 0, t);
+    return [x, z];
+  };
+  return { threshold: point(FORTUNA_THRESHOLD), approach: point(2) };
+}
+
+function casaFortuna(group, world) {
+  const f = fortunaFront(world);
+  if (!f) return;
+  const m = mesher();
+  const entrance = fortunaEntrance(world);
+  const s = FORTUNA_DOOR;
+  const y = world.groundAt(...entrance.threshold) + 0.17;
+  const portal = new THREE.Group();
+  portal.name = 'Casa de la Fortuna · acceso de la plaza del Risueño';
+  portal.userData.entrance = entrance;
+  group.add(portal);
+
+  // El acceso contemporáneo acristalado abre a la escalera del yacimiento (pliego 25305
+  // de Cartagena Puerto de Culturas). La señal azul exenta guía desde la plaza.
+  box(m, f, s - 1.65, s + 1.65, y - 0.11, y + 2.85, 0.08, 0.21, '#383d3e');
+  const metal = '#77807d';
+  const glass = ['#435351', '#586966', '#4b5c5a', '#62716c'];
+  for (const [i, [lo, hi]] of [[-1.42, -0.75], [-0.75, 0], [0, 0.75], [0.75, 1.42]].entries()) {
+    wall(m, f, s + lo, s + hi, y + 0.11, y + 2.15, glass[i], 0.225);
+    wall(m, f, s + lo, s + hi, y + 2.18, y + 2.57, glass[(i + 1) % glass.length], 0.227);
+    box(m, f, s + lo - 0.024, s + lo + 0.024, y, y + 2.60, 0.21, 0.28, metal);
+    quad(m, f.at(s + lo + 0.08, y + 1.58, 0.229), f.at(s + hi - 0.09, y + 2.02, 0.229),
+      f.at(s + hi - 0.09, y + 2.10, 0.229), f.at(s + lo + 0.08, y + 1.66, 0.229), '#71817a');
+  }
+  for (const side of [-1, 1]) {
+    const x = s + side * 1.53;
+    box(m, f, x - 0.13, x + 0.13, y - 0.12, y + 2.72, 0.20, 0.36, '#77766e');
+    const handle = s + side * 0.12;
+    box(m, f, handle - 0.017, handle + 0.017, y + 0.87, y + 1.15, 0.248, 0.291, '#bdbfb2');
+  }
+  for (const height of [0.08, 2.15, 2.57]) box(m, f, s - 1.43, s + 1.43, y + height, y + height + 0.034, 0.21, 0.28, metal);
+  box(m, f, s - 1.65, s + 1.65, y + 2.62, y + 2.97, 0.19, 0.37, MUSEUM_BLUE);
+  drawSign(portal, f, s, y + 2.80, 2.80, 'CASA DE LA FORTUNA', '#f4f4e9', { height: 0.27, depth: 0.376 });
+  box(m, f, s - 0.82, s + 0.82, y - 0.08, y + 0.035, 0.23, 0.52, '#a29987');
+  box(m, f, s - 1.11, s + 1.11, y - 0.13, y - 0.06, 0.48, 0.79, '#918b7d');
+
+  // Vitrina de información integrada en el acceso, junto a la puerta.
+  box(m, f, s + 1.80, s + 2.65, y + 0.75, y + 2.10, 0.13, 0.28, MUSEUM_BLUE);
+  wall(m, f, s + 1.87, s + 2.58, y + 0.82, y + 2.02, '#cfc8ad', 0.283);
+  wall(m, f, s + 1.87, s + 2.58, y + 1.58, y + 1.74, '#963d30', 0.286);
+  drawSign(portal, f, s + 2.22, y + 1.89, 0.66, 'FORTVNA PROPITIA', '#393831', { height: 0.12, depth: 0.287 });
+  for (const [i, width] of [0.46, 0.53, 0.37, 0.45].entries()) {
+    wall(m, f, s + 1.96, s + 1.96 + width, y + 1.35 - i * 0.10, y + 1.367 - i * 0.10, '#7b7465', 0.287);
+  }
+
+  fortunaWayfinding(m, portal, world, f);
+  portal.add(new THREE.Mesh(m.geometry().deleteAttribute('uv'), plazaMaterial));
+}
+
+function fortunaWayfinding(m, portal, world, f) {
+  const [x, , z] = f.at(4, 0, 3.8);
+  if (world.onRoad(x, z) || world.buildingAt(x, z)) return;
+  const post = frame([x, z], f.along, f.out);
+  const low = world.groundAt(x, z) + 0.19;
+  box(m, post, -0.46, 0.46, low - 0.19, low + 0.04, -0.10, 0.10, '#77736a');
+  box(m, post, -0.38, 0.38, low, low + 1.72, -0.055, 0.055, MUSEUM_BLUE);
+  drawSign(portal, post, 0, low + 1.47, 0.70, 'CASA DE LA', '#f3f0e2', { height: 0.14, depth: 0.060 });
+  drawSign(portal, post, 0, low + 1.34, 0.69, 'FORTUNA', '#f3f0e2', { height: 0.14, depth: 0.060 });
+  drawSign(portal, post, 0, low + 0.95, 0.61, 'ENTRADA / ENTRY', '#f3f0e2', { height: 0.12, depth: 0.060 });
+  wall(m, post, -0.21, 0.13, low + 0.73, low + 0.77, '#f3f0e2', 0.061);
+  m.tri(post.at(0.13, low + 0.68, 0.061), post.at(0.24, low + 0.75, 0.061), post.at(0.13, low + 0.82, 0.061), '#f3f0e2');
+  world.addObstacle(x, z, 0.43);
+}
 
 export function managesPlazaTrees(x,z) {
   return x>=205 && x<=258 && z>=-283 && z<=-222 && pointInRing(x,z,RISUENO) ||
@@ -111,15 +193,7 @@ function risueno(m, group, world) {
     box(m,f,-1.05,1.05,y+0.68,y+0.97,-0.28,-0.18,'#8a6e53');
     world.addObstacle(a,b,t);
   }
-  const fortuna=world.data.buildings.find(({id})=>id==='w224102554');
-  if(fortuna) {
-    const {f}=edgesOf(fortuna.p)[4], s=6.85;
-    const [a,,b]=f.at(s,0,0.15), y=world.heightAt(a,b);
-    box(m,f,s-1.23,s+1.23,y+0.19,y+2.76,0.079,0.152,'#6b6c66');
-    windowFrame(m,f,s,y+0.26,1.52,2.06,'#aaaba2',{depth:0.154,glass:'#596767'});
-    drawSign(group,f,s,y+2.57,2.19,'CASA DE LA FORTUNA','#f4e4ae',{height:0.22,depth:0.157});
-    drawSign(group,f,s-1.34,y+1.84,0.83,'PUERTO DE CULTURAS','#ddd4ad',{height:0.21,depth:0.17});
-  }
+  casaFortuna(group, world);
 }
 
 function mandarache(m, group, world) {
@@ -189,12 +263,11 @@ function mandarache(m, group, world) {
 export function buildPlazaSpaces(world) {
   const group = new THREE.Group();
   group.name = 'Plaza de Risueño y rotonda del Mandarache';
-  const material = new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
   for (const [name,draw] of [['Plaza del Risueño',risueno],['Rotonda del Mandarache',mandarache]]) {
     const m=mesher(), plaza=new THREE.Group();
     plaza.name=name;
     draw(m,plaza,world);
-    plaza.add(new THREE.Mesh(m.geometry().deleteAttribute('uv'),material));
+    plaza.add(new THREE.Mesh(m.geometry().deleteAttribute('uv'),plazaMaterial));
     group.add(plaza);
   }
   return group;

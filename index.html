@@ -4,6 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
   <title>Cartagena Virtual</title>
+  <link rel="preload" href="./assets/puerto-cartagena.webp" as="image">
+  <link rel="stylesheet" href="./src/explore.css">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <meta name="theme-color" content="#102331">
   <link rel="icon" href="data:,">
   <style>
     html, body { margin: 0; overflow: hidden; background: #0c1620; color: #fff; font: 14px system-ui, sans-serif; }
@@ -25,9 +29,20 @@
     #credits-dialog a { color: #9fd0ff; }
     #credits-dialog form { float: right; }
     #credits-dialog li { margin-bottom: 6px; }
-    #status { position: fixed; inset: 0; z-index: 20; display: grid; place-content: center; padding: 24px; background: #0c1620; }
-    #load-card { width: min(390px, calc(100vw - 48px)); }
-    #load-card strong { display: block; margin-bottom: 20px; font-size: 21px; }
+    #status { position: fixed; inset: 0; z-index: 20; display: grid; align-content: end;
+      padding: clamp(22px,6vw,108px); background: linear-gradient(0deg,#031321 0%,rgba(3,19,33,.88) 16%,transparent 65%),
+      linear-gradient(90deg,rgba(3,19,33,.66),transparent 75%),#0c1620 url('./assets/puerto-cartagena.webp') center / cover; }
+    #status[role=alert] { font-size: 18px; }
+    #load-card { width: min(550px,100%); min-width: 0; }
+    #load-card strong { display: block; font-size: clamp(28px,5.1vw,58px); letter-spacing: -.045em; line-height: 1.1; }
+    #load-year { display: block; margin: 24px 0 6px; color: #ffda90; font-size: 14px; letter-spacing: .12em; font-weight: 750; text-transform: uppercase; }
+    #load-fact { margin: 0 0 18px; min-height: 4.3em; font: 500 clamp(16px,1.6vw,20px)/1.42 system-ui,sans-serif; text-wrap: pretty; }
+    @media (max-height: 490px) {
+      #status { padding: 16px 5vw; }
+      #load-card strong { font-size: 28px; }
+      #load-year { margin-top: 12px; }
+      #load-fact { margin-bottom: 12px; min-height: 3em; font-size: 15px; }
+    }
     #load-info { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; color: #b8c7d3; }
     #load-percent { color: #fff; font-variant-numeric: tabular-nums; }
     #load-bar { display: block; width: 100%; height: 8px; appearance: none; border: 0; border-radius: 6px; background: #263d4e; overflow: hidden; }
@@ -134,10 +149,44 @@
   </style>
 </head>
 <body>
+  <button id="explore" aria-haspopup="dialog">Explorar</button>
+  <dialog id="options" aria-labelledby="options-title">
+    <header><h2 id="options-title">Cartagena Virtual</h2><button id="return-game">Volver</button></header>
+    <label for="destination">Viaje rápido</label>
+    <div class="pair"><select id="destination"></select><button id="travel">Ir allí</button></div>
+    <div class="pair"><button id="walk">Bajar del vehículo</button><button id="cockpit">Cámara interior</button></div>
+    <div class="pair"><button id="photo">Fotografía libre</button><button id="fullscreen">Pantalla completa</button></div>
+    <div class="pair"><button id="save-game">Guardar partida</button><button id="load-game">Recuperar partida</button></div>
+    <label>Calidad gráfica<select id="quality"><option value="auto">Automática</option><option value="low">Ahorro</option><option value="medium">Media</option><option value="high">Alta con sombras</option></select></label>
+    <label>Tiempo<select id="weather"><option value="clear">Despejado</option><option value="cloud">Nublado</option><option value="rain">Lluvia</option><option value="fog">Niebla</option></select></label>
+    <label><input id="realism" type="checkbox"> Avisar de infracciones</label>
+    <label>Idioma de la guía<select id="language"><option value="es">Español</option><option value="en">English</option><option value="fr">Français</option></select></label>
+    <label><input id="guide" type="checkbox" checked> Balizas y audioguía al detenerme</label>
+    <output id="feedback" aria-live="polite"></output>
+  </dialog>
+  <div id="photo-tools" hidden>
+    <span>Arrastra para mirar · WASD para moverte · E/Q para subir y bajar</span>
+    <input id="lens" aria-label="Ángulo de visión" type="range" min="22" max="90" value="62">
+    <button data-key="KeyW" aria-label="Avanzar cámara">▲</button>
+    <button data-key="KeyS" aria-label="Retroceder cámara">▼</button>
+    <button data-key="KeyE" aria-label="Subir cámara">⇧</button>
+    <button data-key="KeyQ" aria-label="Bajar cámara">⇩</button>
+    <button id="capture">Guardar foto</button><button id="exit-photo">Volver</button>
+  </div>
+  <div id="drive-info" hidden></div>
+  <aside id="audioguide" hidden>
+    <div><b id="guide-place"></b><span id="guide-time"></span></div>
+    <p id="guide-caption"></p>
+    <div><button id="guide-lang" aria-label="Cambiar idioma de la audioguía">ES</button>
+      <button id="guide-replay">Repetir</button><button id="guide-skip">Siguiente</button>
+      <button id="guide-tour">Pausar ruta</button></div>
+  </aside>
+  <div id="camera-buttons"><button id="switch-view" title="Primera o tercera persona (V)">Vista · V</button><button id="snap" hidden>Foto · F</button></div>
+  <div id="dashboard" hidden><canvas id="mirror" width="360" height="90"></canvas><div id="instruments"></div></div>
   <button type="button" id="ui-toggle" aria-label="Ocultar o mostrar la interfaz (O)" title="Ocultar o mostrar la interfaz (O)">👁</button>
   <div class="panel" id="title">
     <h1>Cartagena Virtual</h1>
-    <p>WASD o flechas · Espacio freno · C cámara · R recolocar · 1–8 vehículo · M sonido · T recorridos en tuk-tuk · N mapa y destinos · X cancelar ruta · O ocultar esta ayuda</p>
+    <p>WASD o flechas · Espacio freno · C distancia · V vista · F foto · R recolocar · 1–7 vehículo · M sonido · T ruta automática · N mapa · X cancelar ruta · O ocultar</p>
     <div id="street"></div>
     <p id="place"></p>
     <p id="pad"></p>
@@ -148,11 +197,40 @@
   <div class="panel" id="dash"><span id="turbo-mode" role="status" hidden>Dron turbo<br></span><span id="speed">0</span> km/h<br><span id="altitude">Altitud <b id="alt">0</b> m<br></span><button type="button" id="day-clock" title="Pasar al siguiente momento del día">09:30</button> <button type="button" id="mute">🔊 Sonido</button><span id="boat-actions"><button type="button" id="boat-reset">Volver al puerto</button></span></div>
   <div id="status">
     <div id="load-card">
-      <strong>Cargando Cartagena Virtual</strong>
+      <strong>Cartagena Virtual</strong>
+      <span id="load-year"></span>
+      <p id="load-fact"></p>
       <div id="load-info"><span id="load-stage" role="status">Preparando el juego…</span><span id="load-percent" aria-hidden="true">0 %</span></div>
       <progress id="load-bar" aria-label="Carga del juego" max="100" value="0"></progress>
     </div>
   </div>
+  <script>
+    (() => {
+      const screen = document.getElementById('status');
+      const year = document.getElementById('load-year'), fact = document.getElementById('load-fact');
+      const history = [
+        ['5–1 a. C.', 'En tiempos de Augusto se levantó el Teatro Romano de Cartagena, aprovechando la ladera del cerro de la Concepción.'],
+        ['Siglo I', 'La Casa de la Fortuna debe su nombre a dos palabras que aún se leen en su suelo. «Fortuna propitia» daba la bienvenida a quien entraba por la puerta trasera.'],
+        ['1888', 'Ese año se botó el submarino diseñado por el cartagenero Isaac Peral. Hoy puedes ver el original en el Museo Naval.'],
+        ['1907', 'El Palacio Consistorial abrió sus puertas junto al puerto. Su planta triangular se adapta a la forma de la plaza.'],
+        ['1937', 'Bajo el cerro de la Concepción comenzaron a excavarse los refugios de la calle Gisbert para proteger a la población de los bombardeos.'],
+        ['1991–1992', 'Las excavaciones previas a un aparcamiento en la calle Caballero descubrieron el Augusteum, donde se rendía culto al emperador Augusto.']
+      ];
+      let i = Math.floor(Math.random() * history.length);
+      function next() {
+        if (!fact.isConnected) return;
+        [year.textContent, fact.textContent] = history[i];
+        i = (i + 1) % history.length;
+      }
+      next();
+      const timer = setInterval(next, 7800);
+      const observer = new MutationObserver(() => {
+        if (!fact.isConnected) { clearInterval(timer); observer.disconnect(); }
+      });
+      observer.observe(screen, { childList: true });
+      observer.observe(document.body, { childList: true });
+    })();
+  </script>
   <button type="button" id="peral-visit" hidden>Ver el submarino Peral</button>
   <div class="panel" id="vehicles" role="group" aria-label="Vehículo">
     <button type="button" data-vehicle="coche">1 Coche</button>
@@ -160,9 +238,8 @@
     <button type="button" data-vehicle="moto">3 Moto</button>
     <button type="button" data-vehicle="tesla">4 Tesla</button>
     <button type="button" data-vehicle="bici">5 Bici</button>
-    <button type="button" data-vehicle="camioneta">6 Camioneta</button>
-    <button type="button" data-vehicle="dron">7 Dron</button>
-    <button type="button" data-vehicle="lancha">8 Lancha</button>
+    <button type="button" data-vehicle="dron">6 Dron</button>
+    <button type="button" data-vehicle="lancha">7 Lancha</button>
   </div>
   <div id="touch">
     <button data-key="ArrowLeft" style="left:16px;bottom:44px" aria-label="Izquierda">◀</button>
@@ -221,7 +298,20 @@
     if (location.protocol === 'file:') {
       document.getElementById('status').textContent = 'Para jugar, haz doble clic en jugar.cmd desde la carpeta del proyecto.';
     } else {
-      import('./src/main.js').catch((error) => {
+      async function startGame() {
+        if ('serviceWorker' in navigator && location.protocol === 'https:') {
+          const sw = navigator.serviceWorker;
+          const registration = sw.register('./sw.js').catch(error => console.warn('Caché sin conexión', error));
+          // Give the first install a chance to cache module requests, even on a fresh browser.
+          if (!sw.controller) await Promise.race([
+            registration.then(() => sw.ready).then(() => sw.controller || new Promise(resolve =>
+              sw.addEventListener('controllerchange', resolve, { once: true }))),
+            new Promise(resolve => setTimeout(resolve, 2000))
+          ]);
+        }
+        return import('./src/main.js');
+      }
+      startGame().catch((error) => {
         const status = document.getElementById('status');
         status.setAttribute('role', 'alert');
         status.textContent = 'No se pudieron cargar los archivos del juego. Recarga la página para volver a intentarlo.';
